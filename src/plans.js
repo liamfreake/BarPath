@@ -1,4 +1,4 @@
-/* ---------- plans: optional blocks, repeating workouts, one-off edits ---------- */
+/* ---------- the plan: blocks strung together, repeating workouts, one-off edits ---------- */
 const TYPES = [['primer','Primer'],['workout','Workout'],['finisher','Finisher'],['cardio','Cardio']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[1])[1];
 const EMPHASES = ['Hypertrophy','Strength (general)','Strength (concentric)','Strength (eccentric)','Strength (isometric)','Power','Speed'];
@@ -16,11 +16,20 @@ function prune(){
   S.workouts = S.workouts.filter(w => !w.planOnly || used.has(w.id));
 }
 
-SCREENS.build = () => head('Plans') + `<p class="mute">A workout is one session. A plan puts workouts on your calendar, with or without training blocks.</p>
-  <h2>Plans</h2>${S.plans.length ? `<div class="list">${S.plans.map(p => `<button class="item" data-act="plan" data-id="${p.id}"><span class="grow"><b>${esc(p.name || 'Untitled plan')}</b><span class="mute">${p.entries.length} scheduled ${p.entries.length === 1 ? 'workout' : 'workouts'}${p.blocks.length ? `, ${p.blocks.length} ${p.blocks.length === 1 ? 'block' : 'blocks'}` : ''}</span></span></button>`).join('')}</div>` : ''}
-  <button class="btn wide" data-act="newplan">New plan</button>
-  <h2>Workouts</h2>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
-  <button class="btn wide" data-act="newworkout">New workout</button>`;
+/* There is one plan. Data from before may hold several; the one in use is remembered and the rest are kept aside. */
+function mainPlan(){
+  let p = S.plans.find(x => x.id === S.planId);
+  if (!p){
+    const now = today();
+    const covers = x => { const r = blockRanges(x); return x.blocks.some(b => now >= r[b.id].start && now <= r[b.id].end); };
+    const used = [...S.plans].reverse().filter(x => x.blocks.length || x.entries.length);
+    const lastTrained = [...S.sessions].reverse().map(s => s.planRef && used.find(x => x.id === s.planRef.planId)).find(Boolean);
+    p = used.find(covers) || lastTrained || used[0];
+    if (!p){ p = { id:uid(), name:'', start:mondayOf(now), blocks:[], entries:[], overrides:{} }; S.plans.push(p); }
+    S.planId = p.id; save();
+  }
+  return p;
+}
 
 function entryText(p, e){
   const span = entrySpan(p, e), rep = (REPEATS.find(r => r[0] === e.repeat) || REPEATS[0])[1];
@@ -28,12 +37,10 @@ function entryText(p, e){
   return `${rep} from ${day(span.start, { month:'short', day:'numeric' })} to ${day(span.until, { month:'short', day:'numeric' })}`;
 }
 
-SCREENS.plan = id => {
-  const p = planById(id);
-  if (!p) return head('Plan deleted');
-  const ranges = blockRanges(p);
-  let h = head('Edit plan') + `<label class="field"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="e.g. Winter strength"></label><h2>Blocks</h2>`;
-  if (!p.blocks.length) h += '<p class="mute">A plan is a string of training blocks, one after another. Add the first one.</p>';
+SCREENS.build = () => {
+  const p = mainPlan(), ranges = blockRanges(p);
+  let h = head('Plan') + '<h2>Blocks</h2>';
+  if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
   p.blocks.forEach((b, i) => {
     const open = view.open === b.id, r = ranges[b.id];
     h += `<section class="blk ${open ? 'open' : ''}" id="blk-${b.id}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
@@ -43,13 +50,17 @@ SCREENS.plan = id => {
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
-  return h + '<button class="btn wide bad" data-act="delplan">Delete plan</button>';
+  h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
+    <button class="btn wide" data-act="newworkout">New workout</button>`;
+  const older = S.plans.filter(x => x !== p && (x.blocks.length || x.entries.length));
+  if (older.length) h += `<h2>Earlier plans</h2><p class="mute">Made before there was a single plan. They are kept here and do not show on your Train screen.</p><div class="list">${older.map(x => `<div class="item"><span class="grow"><b>${esc(x.name || (x.blocks[0] ? blockTitle(x.blocks[0], 0) : 'Plan'))}</b><span class="mute">${x.blocks.length} ${x.blocks.length === 1 ? 'block' : 'blocks'}, ${x.entries.length} scheduled</span></span><button class="btn sm" data-act="useplan" data-id="${x.id}">Use</button><button class="btn sm bad" data-act="dropplan" data-id="${x.id}">Delete</button></div>`).join('')}</div>`;
+  return h;
 };
 
 /* The pop-up that asks what a block is, for a new one or one being changed. */
 function blockSheet(p, b){
   const i = b ? p.blocks.indexOf(b) : p.blocks.length, ranges = blockRanges(p);
-  const start = i === 0 ? p.start : b ? ranges[b.id].start : addDays(ranges[p.blocks[i - 1].id].end, 1);
+  const start = i === 0 ? (p.blocks.length ? p.start : mondayOf(today())) : b ? ranges[b.id].start : addDays(ranges[p.blocks[i - 1].id].end, 1);
   const types = b ? b.emph : [];
   sheet(`<h2>${b ? 'Edit block' : 'Add block'}</h2><p class="mute">Block type. Pick one or combine several.</p>
     <div class="chips" role="group" aria-label="Block type">${EMPHASES.map(x => `<button data-act="spectype" data-k="${x}" aria-pressed="${types.includes(x)}">${x}</button>`).join('')}</div>
@@ -84,7 +95,8 @@ function entrySheet(p, e, at = {}){
 }
 
 Object.assign(ACT, {
-  newplan(){ const p = { id:uid(), name:'', start:mondayOf(today()), blocks:[], entries:[], overrides:{} }; S.plans.push(p); save(); go('plan', p.id); },
+  useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); scrollTo(0, 0); },
+  dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
   editblock(d){ const p = curPlan(); blockSheet(p, p.blocks.find(b => b.id === d.bid)); },
   spectype(d, el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); },
@@ -176,6 +188,5 @@ Object.assign(ACT, {
     save(); closeSheet(); go('occedit', { pid:p.id, key, wid:e.workoutId, date:occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n).date });
   },
   skipocc(d){ const p = planById(d.pid), ov = p.overrides[occKey(d.e, +d.n)]; setOverride(p, d.e, +d.n, { skip: ov && ov.skip ? undefined : true }); save(); closeSheet(); render(); },
-  resetocc(d){ delete planById(d.pid).overrides[occKey(d.e, +d.n)]; save(); closeSheet(); render(); },
-  delplan(){ const id = view.arg; ask('Delete this plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== id); prune(); save(); back(); }); }
+  resetocc(d){ delete planById(d.pid).overrides[occKey(d.e, +d.n)]; save(); closeSheet(); render(); }
 });

@@ -9,7 +9,7 @@ function rxText(it){
   }).join('; ');
 }
 
-const curBlockPlan = () => planById(view.arg);
+const curBlockPlan = () => mainPlan();
 const curBlock = () => curBlockPlan().blocks.find(b => b.id === view.open);
 const occAt = (p, entryId, n) => occurrences(p).find(o => o.entry.id === entryId && o.n === n);
 const nameOf = o => (workoutById(o.entry.workoutId) || {}).name || 'Workout';

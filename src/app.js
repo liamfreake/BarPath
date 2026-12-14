@@ -129,9 +129,9 @@ function render(){
   cache = new Map();
   if (!S) return;
   const y = scrollY;
-  const tabs = [['train','Train'],['build','Plans'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
+  const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
-  $('#app').classList.toggle('wide', view.name === 'plan');
+  $('#app').classList.toggle('wide', view.name === 'build');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
     + `<nav>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
@@ -378,12 +378,12 @@ const SCREENS = {
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
     if (S.active) h += `<div class="card"><h3>${esc(S.active.name)}</h3><p class="mute">In progress, ${elapsed()}</p><button class="btn pri wide" data-act="resume">Resume workout</button></div>`;
-    const now = today(), next = S.plans.flatMap(p => occurrences(p, addDays(now, -3), addDays(now, 7)).map(o => ({ p, o })))
+    const now = today(), next = [mainPlan()].flatMap(p => occurrences(p, addDays(now, -3), addDays(now, 7)).map(o => ({ p, o })))
       .filter(({ p, o }) => !(o.override && o.override.skip) && !doneSession(p.id, o.entry.id, o.n) && workoutById(o.entry.workoutId))
       .sort((a, b) => (a.o.date < now) - (b.o.date < now) || (a.o.date < b.o.date ? -1 : 1)).slice(0, 4);
     if (next.length) h += '<h2>Scheduled</h2>' + next.map(({ p, o }) => {
       const w = workoutById(o.entry.workoutId), at = `data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"`;
-      return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">${o.date === now ? 'Today' : (o.date < now ? 'Missed, ' : '') + day(o.date)}. ${esc(p.name || 'Plan')}, ${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
+      return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">${o.date === now ? 'Today' : (o.date < now ? 'Missed, ' : '') + day(o.date)}. ${o.block ? `${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}, ` : ''}${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
         <div class="row"><button class="btn ${o.date === now ? 'pri' : ''}" data-act="startocc" ${at}>Start</button><button class="btn" data-act="occ" ${at}>Options</button></div></div>`;
     }).join('');
     if (saved().length) h += `<h2>Workouts</h2><div class="list">${saved().map(w => `<button class="item" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Workout')}</b><span class="mute">${typeName(w.type)}. ${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="num">Start</span></button>`).join('')}</div>`;
@@ -574,7 +574,7 @@ const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } 
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
 const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
-const curPlan = () => S.plans.find(x => x.id === view.arg);
+const curPlan = () => mainPlan();
 const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
@@ -593,7 +593,6 @@ const ACT = {
   exercise(d){ closeSheet(); go('exercise', d.id); },
   session(d){ go('session', d.id); },
   workout(d){ go('workout', d.id); },
-  plan(d){ go('plan', d.id); },
   newworkout(){ const w = { id:uid(), name:'', type:'workout', items:[] }; S.workouts.push(w); save(); go('workout', w.id); },
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ startSession({ workout:workoutById(d.id) }); },
@@ -701,10 +700,6 @@ function onEdit(el, committed){
       if (d.w === 'val' && el.value === '') r.val = '';
       const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r); }
     }
-    save();
-  } else if (d.p){                            /* plan editor */
-    const p = curPlan();
-    if (d.p === 'name') p.name = el.value;
     save();
   } else if (d.x && committed){               /* exercise settings */
     const e = exOf(d.id);
