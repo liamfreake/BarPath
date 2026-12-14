@@ -107,11 +107,18 @@ function ask(title, body, okLabel, fn, danger = true){
 const head = (title, right = '') => `<div class="top">${trail.length ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
 const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join('');
 
-/* A one-off edit that changed nothing is not kept. */
+/* An edit that changed nothing is not kept. */
 function tidy(){
-  if (view.name !== 'occedit' || !S) return;
-  const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
-  if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ if (ov.date) delete ov.items; else delete p.overrides[view.arg.key]; save(); }
+  if (!S) return;
+  if (view.name === 'occedit'){
+    const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
+    if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ setOverride(p, ...view.arg.key.split('|'), { items:undefined, deload:undefined }); save(); }
+  } else if (view.name === 'blockedit' && view.arg.from){
+    const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), was = workoutById(a.from), now = workoutById(a.wid);
+    if (e && was && now && was.name === now.name && JSON.stringify(was.items) === JSON.stringify(now.items)){
+      e.workoutId = was.id; a.frozen.forEach(k => delete p.overrides[k]); prune(); save();
+    }
+  }
 }
 function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; render(); scrollTo(0, p.y || 0); }
@@ -417,6 +424,16 @@ const SCREENS = {
       + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
   },
 
+  blockedit(a){
+    const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), w = workoutById(a.wid);
+    if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
+    const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
+    return head(w.name || 'Workout') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
+      ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
+      <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}"></label>`
+      + editorItems(w.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+  },
+
   exercises(){
     return head('Exercises', '<button class="btn" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
   },
@@ -539,8 +556,8 @@ function convertUnit(to){
 
 /* ---------- actions ---------- */
 const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
-const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.arg);
-const curType = () => (workoutById(view.name === 'occedit' ? view.arg.wid : view.arg) || {}).type;
+const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
+const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
 const curPlan = () => S.plans.find(x => x.id === (view.name === 'block' ? view.arg.pid : view.arg));
 const ACT = {

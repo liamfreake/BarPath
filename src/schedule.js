@@ -53,7 +53,8 @@ const occKey = (entryId, n) => entryId + '|' + n;
 function occurrences(plan, from, to){
   const out = [];
   (plan.entries || []).forEach(e => entryDates(plan, e).forEach(o => {
-    const override = (plan.overrides || {})[occKey(e.id, o.n)] || null, date = (override && override.date) || o.date;
+    const override = (plan.overrides || {})[occKey(e.id, o.n)] || null;
+    const date = override && override.shift ? addDays(o.date, override.shift) : (override && override.date) || o.date;
     if ((from && date < from) || (to && date > to)) return;
     out.push({ entry:e, n:o.n, date, home:o.date, override });
   }));
@@ -123,32 +124,22 @@ function moveItem(items, i, by){
 /* A block is called by its type. */
 const blockTitle = (b, i) => [...(b.emph || []), b.note].filter(Boolean).join(' + ') || `Block ${i + 1}`;
 
-/* ---- dragging things around the block calendar ---- */
+/* ---- rearranging, editing and copying on the block calendar ---- */
 const copy = x => JSON.parse(JSON.stringify(x));
 const findOcc = (plan, entryId, n) => occurrences(plan).find(o => o.entry.id === entryId && o.n === n);
 const itemsOn = (state, o) => (o.override && o.override.items) || (state.workouts.find(w => w.id === o.entry.workoutId) || { items:[] }).items;
-function takeOut(items, i){ const [it] = items.splice(i, 1); if (items[i] && !it.ss) items[i].ss = false; if (items[0]) items[0].ss = false; return it; }
-function setOverride(plan, entryId, n, patch){ const k = occKey(entryId, n); plan.overrides[k] = { ...plan.overrides[k], ...patch }; }
+const ofEntry = (plan, entry) => occurrences(plan).filter(o => o.entry === entry);
+/* Keys set to undefined are removed, and an override with nothing left in it goes too. */
+function setOverride(plan, entryId, n, patch){
+  const k = occKey(entryId, n), ov = { ...plan.overrides[k], ...patch };
+  Object.keys(ov).forEach(x => { if (ov[x] === undefined) delete ov[x]; });
+  if (Object.keys(ov).length) plan.overrides[k] = ov; else delete plan.overrides[k];
+}
 function dropEntry(plan, entry){
   plan.entries = plan.entries.filter(e => e !== entry);
   Object.keys(plan.overrides).forEach(k => { if (k.startsWith(entry.id + '|')) delete plan.overrides[k]; });
 }
-/* A change to later weeks leaves the earlier ones as they were, so training history stays put. */
-function keepEarlier(state, plan, entry, n){
-  occurrences(plan).filter(o => o.entry === entry && o.n < n).forEach(o => {
-    if (o.override && o.override.skip) setOverride(plan, entry.id, o.n, { date:o.date });
-    else setOverride(plan, entry.id, o.n, { date:o.date, items:copy(itemsOn(state, o)) });
-  });
-}
-/* Stop an entry repeating from occurrence `o` on; drop it if nothing visible is left. */
-function endBefore(plan, entry, o){
-  const range = entry.blockId && blockRanges(plan)[entry.blockId];
-  if (range) entry.untilOffset = diffDays(range.start, o.home) - 1;
-  else entry.until = addDays(o.home, -1);
-  Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === entry.id && +n >= o.n) delete plan.overrides[k]; });
-  if (occurrences(plan).every(x => x.entry !== entry || (x.override && x.override.moved))) dropEntry(plan, entry);
-}
-/* Changing later weeks must not alter a saved workout or one shared with another date, so take a private copy. */
+/* Changing a block must not alter a saved workout or one shared with another day, so take a private copy. */
 function ownWorkout(state, entry, newId){
   const w = state.workouts.find(x => x.id === entry.workoutId);
   const uses = state.plans.flatMap(p => p.entries).filter(e => e.workoutId === w.id).length;
@@ -157,11 +148,21 @@ function ownWorkout(state, entry, newId){
   state.workouts.push(mine); entry.workoutId = mine.id;
   return mine;
 }
-/* Where a new entry goes: the same kind of position as `like`, landing on `date`. */
-function placed(plan, like, date, repeat, workoutId, id){
-  const range = like.blockId && blockRanges(plan)[like.blockId];
-  if (range && date >= range.start && date <= range.end) return { id, workoutId, blockId:like.blockId, repeat, offset:diffDays(range.start, date), untilOffset:null };
-  return { id, workoutId, blockId:null, repeat, date, until:repeat === 'none' ? null : entrySpan(plan, like).until };
+/* Before editing every week: dates already trained keep showing what was planned then. */
+function freezeDone(state, plan, entry, isDone){
+  const keys = [];
+  ofEntry(plan, entry).forEach(o => {
+    if (!isDone(o.n) || (o.override && o.override.items)) return;
+    setOverride(plan, entry.id, o.n, { items:copy(itemsOn(state, o)), frozen:true });
+    keys.push(occKey(entry.id, o.n));
+  });
+  return keys;
+}
+/* Where a new entry goes: inside the block if the date is, otherwise on the date itself. */
+function placed(plan, blockId, date, repeat, workoutId, id){
+  const range = blockId && blockRanges(plan)[blockId];
+  if (range && date >= range.start && date <= range.end) return { id, workoutId, blockId, repeat, offset:diffDays(range.start, date), untilOffset:null };
+  return { id, workoutId, blockId:null, repeat, date, until:null };
 }
 function shiftEntry(plan, e, delta){
   const range = e.blockId && blockRanges(plan)[e.blockId];
@@ -173,64 +174,67 @@ function shiftEntry(plan, e, delta){
   }
 }
 
-/* scope 'one' changes this date only; 'all' changes this week and every later one. */
+/* scope 'one' moves this date only; 'all' moves this week's and every later one to the same weekday. */
 function moveWorkout(state, plan, from, toDate, scope){
   const o = findOcc(plan, from.entryId, from.n); if (!o || o.date === toDate) return false;
-  if (scope === 'all' && o.entry.repeat !== 'none'){
-    const delta = diffDays(o.date, toDate);
-    keepEarlier(state, plan, o.entry, o.n);
-    Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === o.entry.id && +n >= o.n) delete plan.overrides[k].date; });
+  const delta = diffDays(o.home, toDate);
+  if (o.entry.repeat === 'none'){ setOverride(plan, o.entry.id, o.n, { shift:undefined, date:undefined }); shiftEntry(plan, o.entry, delta); }
+  else if (scope === 'all'){
+    ofEntry(plan, o.entry).forEach(x => setOverride(plan, o.entry.id, x.n, { date:undefined, shift: x.n < o.n ? (diffDays(x.home, x.date) - delta) || undefined : undefined }));
     shiftEntry(plan, o.entry, delta);
-  } else setOverride(plan, o.entry.id, o.n, { date: toDate === o.home ? undefined : toDate });
+  } else setOverride(plan, o.entry.id, o.n, { date:undefined, shift:delta || undefined });
   return true;
 }
 
-/* to = { date, entryId?, n? }; without a workout named, the first one on that date takes the exercise. */
-function moveExercise(state, plan, from, index, to, scope, newId){
-  const o = findOcc(plan, from.entryId, from.n); if (!o) return false;
-  const src = state.workouts.find(w => w.id === o.entry.workoutId), item = copy(itemsOn(state, o)[index]);
-  if (!item) return false;
-  const there = occurrences(plan, to.date, to.date).filter(x => !(x.override && x.override.skip));
-  const target = there.find(x => x.entry.id === to.entryId && x.n === to.n) || there.find(x => !(x.entry === o.entry && x.n === o.n));
-  if (to.date === o.date && (!target || (target.entry === o.entry && target.n === o.n))) return false;
-  const moved = { ...item, ss:false };
-
-  const inBase = src.items.findIndex((it, k) => it.exId === item.exId && (k === index || !src.items[index] || src.items[index].exId !== item.exId));
-  if (scope === 'all' && o.entry.repeat !== 'none' && inBase >= 0){
-    const later = (entry, n) => Object.keys(plan.overrides).filter(k => k.startsWith(entry.id + '|') && +k.split('|')[1] >= n).map(k => plan.overrides[k]);
-    const delta = diffDays(o.date, to.date);
-    let dest = target && target.entry !== o.entry && target.entry.repeat === o.entry.repeat ? target.entry : null;
-    keepEarlier(state, plan, o.entry, o.n);
-    if (dest) keepEarlier(state, plan, dest, target.n);
-    const mine = ownWorkout(state, o.entry, newId);
-    takeOut(mine.items, inBase);
-    later(o.entry, o.n).forEach(ov => { const at = ov.items ? ov.items.findIndex(it => it.exId === item.exId) : -1; if (at >= 0) takeOut(ov.items, at); });
-    if (dest){
-      ownWorkout(state, dest, newId).items.push(copy(moved));
-      later(dest, target.n).forEach(ov => { if (ov.items) ov.items.push(copy(moved)); });
-    } else {
-      const w = { id:newId(), name:src.name, type:src.type, planOnly:true, items:[copy(moved)] };
-      state.workouts.push(w);
-      const next = { ...o.entry, id:newId(), workoutId:w.id };
-      shiftEntry(plan, next, delta); plan.entries.push(next);
-      for (let n = 0; n < o.n; n++) setOverride(plan, next.id, n, { skip:true, moved:true });
-    }
-    if (!mine.items.length) endBefore(plan, o.entry, o);   /* nothing left to do on the old day */
-    return true;
+/* A copy of one session, on another date. It can then be changed without touching the original. */
+function copySession(state, plan, blockId, from, toDate, repeat, newId){
+  const o = findOcc(plan, from.entryId, from.n); if (!o) return null;
+  const w = state.workouts.find(x => x.id === o.entry.workoutId); if (!w) return null;
+  let workoutId = w.id;
+  if (w.planOnly || (o.override && o.override.items)){
+    const mine = { id:newId(), name:w.name, type:w.type, planOnly:true, items:copy(itemsOn(state, o)) };
+    state.workouts.push(mine); workoutId = mine.id;
   }
+  const entry = placed(plan, blockId, toDate, repeat, workoutId, newId());
+  plan.entries.push(entry);
+  if (o.override && o.override.deload) setOverride(plan, entry.id, 0, { items:copy(itemsOn(state, o)), deload:true });
+  return entry;
+}
 
-  const left = copy(itemsOn(state, o)); takeOut(left, index);
-  if (target){
-    setOverride(plan, target.entry.id, target.n, { items:[...copy(itemsOn(state, target)), moved] });
-  } else {
-    const w = { id:newId(), name:src.name, type:src.type, planOnly:true, items:[moved] };
-    state.workouts.push(w);
-    plan.entries.push(placed(plan, o.entry, to.date, 'none', w.id, newId()));
-  }
-  if (left.length) setOverride(plan, o.entry.id, o.n, { items:left });
-  else if (o.entry.repeat === 'none') dropEntry(plan, o.entry);
-  else plan.overrides[occKey(o.entry.id, o.n)] = { skip:true, moved:true };
-  return true;
+/* Removing hides dates rather than deleting them when some of them have already been trained. */
+function removeSession(plan, from, scope, isDone){
+  const entry = plan.entries.find(e => e.id === from.entryId); if (!entry) return;
+  if (entry.repeat === 'none') return dropEntry(plan, entry);
+  const all = ofEntry(plan, entry);
+  all.filter(o => scope === 'all' ? !isDone(o.n) : o.n === from.n).forEach(o => setOverride(plan, entry.id, o.n, { skip:true, moved:true }));
+  if (ofEntry(plan, entry).every(o => o.override && o.override.moved)) dropEntry(plan, entry);
+}
+
+/* A second copy of a block, added after the last one, with everything that was scheduled in it. */
+function copyBlock(state, plan, blockId, newId){
+  const src = plan.blocks.find(b => b.id === blockId), from = blockRanges(plan)[blockId];
+  const block = { ...copy(src), id:newId() };
+  plan.blocks.push(block);
+  const delta = diffDays(from.start, blockRanges(plan)[block.id].start);
+  plan.entries.slice().forEach(e => {
+    const span = entrySpan(plan, e);
+    if (!(e.blockId === blockId || (!e.blockId && span.start >= from.start && span.until <= from.end))) return;
+    const w = state.workouts.find(x => x.id === e.workoutId);
+    const next = { ...copy(e), id:newId() };
+    if (w && w.planOnly){ const mine = { ...copy(w), id:newId() }; state.workouts.push(mine); next.workoutId = mine.id; }
+    if (e.blockId) next.blockId = block.id;
+    else { next.date = addDays(e.date, delta); if (e.until) next.until = addDays(e.until, delta); }
+    plan.entries.push(next);
+    Object.keys(plan.overrides).forEach(k => {
+      const [id, n] = k.split('|'); if (id !== e.id) return;
+      const ov = copy(plan.overrides[k]);
+      if (ov.skip && !ov.moved) return;                 /* a skipped day is not part of the plan */
+      if (ov.frozen){ delete ov.items; delete ov.frozen; }
+      if (ov.date) ov.date = addDays(ov.date, delta);
+      if (Object.keys(ov).length) plan.overrides[occKey(next.id, +n)] = ov;
+    });
+  });
+  return block;
 }
 
 const workingSets = it => it.sets.filter(x => x.done && !x.warm && +x.r >= 1);
@@ -258,4 +262,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, moveExercise, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

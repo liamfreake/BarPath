@@ -35,13 +35,13 @@ SCREENS.plan = id => {
   let h = head('Edit plan') + `<label class="field"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="e.g. Winter strength"></label>`;
   h += `<h2>Blocks</h2>`;
   if (!p.blocks.length) h += '<p class="mute">Optional. Add blocks to split the plan into phases, each with its own type, length and calendar.</p>';
-  else h += `<div class="list">${p.blocks.map((b, i) => `<button class="item" data-act="block" data-pid="${p.id}" data-bid="${b.id}"><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">Calendar</span></button>`).join('')}</div>`;
+  else h += `<div class="list">${p.blocks.map((b, i) => `<button class="item" data-act="block" data-pid="${p.id}" data-bid="${b.id}"><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">Edit or copy</span></button>`).join('')}</div>`;
   h += `<button class="btn wide" data-act="addblock">Add block</button><h2>Workouts in this plan</h2>`;
   if (p.entries.length) h += `<div class="list">${p.entries.map(e => { const w = workoutById(e.workoutId) || {}, b = p.blocks.find(x => x.id === e.blockId);
     return `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}${b ? `, ${esc(blockTitle(b, p.blocks.indexOf(b)))}` : ''}</span></span><span class="mute">Edit</span></button>`; }).join('')}</div>`;
   h += `<button class="btn wide pri" data-act="entry">Add workout to plan</button>`;
 
-  const occ = occurrences(p), from = view.allDates ? null : addDays(today(), -14);
+  const occ = occurrences(p).filter(o => !(o.override && o.override.moved)), from = view.allDates ? null : addDays(today(), -14);
   const shown = occ.filter(o => !from || o.date >= from), list = shown.slice(0, view.allDates ? 600 : 24);
   if (occ.length){
     h += '<h2>Schedule</h2><p class="mute">Tap a date to start it, change that one only, or skip it.</p>';
@@ -54,7 +54,7 @@ SCREENS.plan = id => {
         week = m;
       }
       const w = workoutById(o.entry.workoutId) || {}, ov = o.override;
-      const state = doneSession(p.id, o.entry.id, o.n) ? 'Done' : ov && ov.skip ? 'Skipped' : ov ? (ov.deload ? 'Deload' : 'Changed') : '';
+      const state = doneSession(p.id, o.entry.id, o.n) ? 'Done' : !ov ? '' : ov.skip ? 'Skipped' : ov.deload ? 'Deload' : ov.items && !ov.frozen ? 'Changed' : ov.shift || ov.date ? 'Moved' : '';
       h += `<button class="item" data-act="occ" data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${day(o.date)}</span></span><span class="mute">${state}</span></button>`;
     });
     h += '</div>';
@@ -81,7 +81,18 @@ Object.assign(ACT, {
   newplan(){ const p = { id:uid(), name:'', start:mondayOf(today()), blocks:[], entries:[], overrides:{} }; S.plans.push(p); save(); go('plan', p.id); },
   alldates(){ view.allDates = true; render(); },
   addblock(){ const p = curPlan(), b = { id:uid(), weeks:4, emph:[], note:'' }; p.blocks.push(b); save(); go('block', { pid:p.id, bid:b.id }); },
-  block(d){ go('block', { pid:d.pid, bid:d.bid }); },
+  block(d){
+    const p = planById(d.pid), i = p.blocks.findIndex(b => b.id === d.bid), r = blockRanges(p)[d.bid];
+    const at = `data-pid="${p.id}" data-bid="${d.bid}"`;
+    sheet(`<h2>${esc(blockTitle(p.blocks[i], i))}</h2><p class="mute">${day(r.start)} to ${day(r.end)}</p>
+      <button class="btn pri wide" data-act="openblock" ${at}>Edit</button><button class="btn wide" data-act="copyblock" ${at}>Copy</button><button class="btn wide" data-act="close">Cancel</button>`);
+  },
+  openblock(d){ closeSheet(); go('block', { pid:d.pid, bid:d.bid }); },
+  copyblock(d){
+    const p = planById(d.pid), b = copyBlock(S, p, d.bid, uid);
+    save(); closeSheet(); render();
+    toast(`Copied. The new block starts ${day(blockRanges(p)[b.id].start)}.`);
+  },
   emph(d){ const b = curPlan().blocks[d.i]; b.emph = b.emph.includes(d.k) ? b.emph.filter(x => x !== d.k) : [...b.emph, d.k]; save(); render(); },
   rmblock(d){
     const p = curPlan(), b = p.blocks[d.i];
@@ -123,7 +134,7 @@ Object.assign(ACT, {
       ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">See what you did</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
       <button class="btn wide" data-act="editocc" ${at}>Change sets, reps or weight for this date</button>
       <button class="btn wide" data-act="skipocc" ${at}>${ov && ov.skip ? 'Put it back' : 'Skip this date'}</button>
-      ${ov && !ov.skip ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
+      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
       <button class="btn wide" data-act="close">Close</button>`);
   },
   startocc(d){
@@ -137,9 +148,10 @@ Object.assign(ACT, {
     const p = planById(d.pid), e = p.entries.find(x => x.id === d.e), key = occKey(d.e, +d.n);
     const old = p.overrides[key] && !p.overrides[key].skip ? p.overrides[key] : {};
     p.overrides[key] = { deload:false, ...old, items:old.items || JSON.parse(JSON.stringify(workoutById(e.workoutId).items)) };
+    delete p.overrides[key].frozen;
     save(); closeSheet(); go('occedit', { pid:p.id, key, wid:e.workoutId, date:occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n).date });
   },
-  skipocc(d){ const p = planById(d.pid), k = occKey(d.e, +d.n); if (p.overrides[k] && p.overrides[k].skip) delete p.overrides[k]; else p.overrides[k] = { skip:true }; save(); closeSheet(); render(); },
+  skipocc(d){ const p = planById(d.pid), ov = p.overrides[occKey(d.e, +d.n)]; setOverride(p, d.e, +d.n, { skip: ov && ov.skip ? undefined : true }); save(); closeSheet(); render(); },
   resetocc(d){ delete planById(d.pid).overrides[occKey(d.e, +d.n)]; save(); closeSheet(); render(); },
   delplan(){ const id = view.arg; ask('Delete this plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== id); prune(); save(); back(); }); }
 });

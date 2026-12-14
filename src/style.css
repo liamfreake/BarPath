@@ -102,32 +102,36 @@ th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);whit
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
 td.num{font-size:18px}
-/* block calendar: days stack on a phone, seven columns on a wide screen */
-.weeknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.weeknav b{flex:1;text-align:center}
-.week{display:grid;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.day{background:var(--card);border-radius:12px;padding:8px 10px;border:2px solid transparent;min-width:0}
-.day.over-drop{border-color:var(--blue)}
-.day header{display:flex;justify-content:space-between;align-items:center}
-.day header b{font-family:var(--num);font-size:18px}
-.day.today header b{color:var(--blue)}
-.wo{border:1px solid var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
-.wo.over-drop{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
-.wo.skipped{opacity:.5;text-decoration:line-through}
-.wohead,.lift{display:flex;align-items:center;gap:4px;min-width:0}
-.wohead{background:var(--field)}
-.lift{border-top:1px solid var(--line)}
-.grip{flex:none;width:36px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:18px;touch-action:none;cursor:grab}
-.lift button,.wohead button{flex:1;min-width:0;background:none;border:0;text-align:left;padding:5px 8px 5px 0;min-height:40px;overflow-wrap:anywhere}
-.wohead button{font-weight:700}
-.lift small{display:block;color:var(--mute);font-size:12px}
+/* block calendar: every week of the block, seven days across */
+.calbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.setupbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dow{text-align:center;font-size:11px;color:var(--mute)}
+.wk{grid-column:1/-1;margin-top:8px;font-size:13px;color:var(--mute)}
+.day{background:var(--card);border-radius:8px;padding:2px;border:2px solid transparent;min-width:0;min-height:62px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.day.over-drop{border-color:var(--blue);background:var(--field)}
+.daynum{align-self:stretch;background:none;border:0;padding:1px 2px;text-align:left;font-family:var(--num);font-weight:700;font-size:15px;min-height:22px}
+.day.today .daynum{color:var(--blue)}
+.sess{display:block;width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 2px;text-align:left;font-size:11px;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;cursor:grab}
+.sess b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.sess small{display:none}
+.sess.done{background:var(--card);border-color:var(--green);border-width:2px}
+.sess.skipped{opacity:.5;text-decoration:line-through}
+.sess.changed{border-style:dashed;border-color:var(--mute)}
 .ghost{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-weight:700;transform:translate(-20px,-120%);max-width:70vw}
 .dragging{opacity:.35}
+.calbar{position:sticky;top:6px;z-index:10;background:var(--card);border:2px solid var(--blue);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calbar span{flex:1;min-width:140px}
+.lifts{margin:0 0 12px;padding:0;list-style:none}
+.lifts li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lifts li span:last-child{color:var(--mute);text-align:right}
+@media (max-width:859px){ #app.wide{padding-left:8px;padding-right:8px} }
 @media (min-width:860px){
   #app.wide{max-width:1240px}
-  .week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch}
-  .day{padding:6px}
-  .grip{width:22px}
-  .lift button,.wohead button{font-size:13px}
+  .week{gap:6px}
+  .dow{font-size:13px}
+  .day{min-height:96px;padding:4px}
+  .sess{font-size:13px;padding:5px 6px}
+  .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

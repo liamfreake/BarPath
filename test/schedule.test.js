@@ -16,30 +16,55 @@ assert.strictEqual(show(s.moveItem(mk(), 0, 1)), 'a +b x y');
 assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
 {
   let k = 0; const id = () => 'new' + (++k);
-  const fresh = () => ({ workouts:[{ id:'w', name:'Lower', type:'workout', items:[{exId:'squat'},{exId:'rdl', ss:true},{exId:'calf'}] }],
+  const fresh = () => ({ workouts:[{ id:'w', name:'Lower', type:'workout', items:[{exId:'squat', rows:[{reps:5}]}] }],
     plans:[{ start:'2026-12-14', blocks:[{id:'b', weeks:3, emph:['Power'], note:''}], overrides:{}, entries:[{id:'e', workoutId:'w', blockId:'b', offset:0, repeat:'weekly'}] }] });
-  const on = (st, d) => s.occurrences(st.plans[0], d, d).filter(o => !(o.override && o.override.skip)).map(o => s.itemsOn(st, o).map(i => i.exId).join(','));
-  let st = fresh(); s.moveExercise(st, st.plans[0], {entryId:'e', n:0}, 0, {date:'2026-12-16'}, 'one', id);
-  assert.deepStrictEqual([on(st,'2026-12-14'), on(st,'2026-12-16'), on(st,'2026-12-21')], [['rdl,calf'], ['squat'], ['squat,rdl,calf']]);
-  assert.strictEqual(st.plans[0].overrides['e|0'].items[0].ss, false, 'superset partner stands alone');
-  st = fresh(); s.moveExercise(st, st.plans[0], {entryId:'e', n:1}, 2, {date:'2026-12-25'}, 'all', id);
-  assert.deepStrictEqual([on(st,'2026-12-14'), on(st,'2026-12-18'), on(st,'2026-12-21'), on(st,'2026-12-25'), on(st,'2027-01-01')], [['squat,rdl,calf'], [], ['squat,rdl'], ['calf'], ['calf']]);
-  assert.strictEqual(st.workouts[0].items.length, 3, 'saved workout untouched');
-  s.moveExercise(st, st.plans[0], {entryId:st.plans[0].entries[1].id, n:1}, 0, {date:'2026-12-21'}, 'all', id);
-  assert.deepStrictEqual([on(st,'2026-12-21'), on(st,'2026-12-25'), on(st,'2027-01-01')], [['squat,rdl,calf'], [], []]);
-  assert.strictEqual(st.plans[0].entries.length, 1, 'emptied day is removed');
-  st = fresh(); s.moveWorkout(st, st.plans[0], {entryId:'e', n:0}, '2026-12-15', 'one');
-  assert.deepStrictEqual([on(st,'2026-12-14').length, on(st,'2026-12-15').length, on(st,'2026-12-21').length], [0,1,1]);
-  s.moveWorkout(st, st.plans[0], {entryId:'e', n:1}, '2026-12-24', 'all');
-  assert.deepStrictEqual([on(st,'2026-12-15').length, on(st,'2026-12-17').length, on(st,'2026-12-24').length, on(st,'2026-12-31').length], [1,0,1,1]);
-  assert.strictEqual(s.blockTitle(st.plans[0].blocks[0], 0), 'Power');
-  /* moving from week 2 leaves week 1 exactly as it was */
-  st = fresh(); s.moveExercise(st, st.plans[0], {entryId:'e', n:1}, 0, {date:'2026-12-23'}, 'all', id);
-  assert.deepStrictEqual([on(st,'2026-12-14'), on(st,'2026-12-16'), on(st,'2026-12-23'), on(st,'2026-12-30')], [['squat,rdl,calf'], [], ['squat'], ['squat']]);
-  st = fresh(); s.moveWorkout(st, st.plans[0], {entryId:'e', n:1}, '2026-12-23', 'all');
-  assert.deepStrictEqual([on(st,'2026-12-14').length, on(st,'2026-12-16').length, on(st,'2026-12-21').length, on(st,'2026-12-23').length, on(st,'2026-12-30').length], [1,0,0,1,1]);
-  st = fresh(); st.workouts[0].items = [{exId:'squat'}]; s.moveExercise(st, st.plans[0], {entryId:'e', n:1}, 0, {date:'2026-12-22'}, 'all', id);
-  assert.deepStrictEqual([on(st,'2026-12-14'), on(st,'2026-12-21'), on(st,'2026-12-22'), on(st,'2026-12-29')], [['squat'], [], ['squat'], ['squat']]);
-  assert.strictEqual(st.plans[0].entries.length, 2, 'week 1 keeps the old entry');
+  const dates = st => s.occurrences(st.plans[0]).filter(o => !(o.override && o.override.skip)).map(o => o.date.slice(5));
+  let st = fresh(), p = st.plans[0];
+  s.moveWorkout(st, p, {entryId:'e', n:0}, '2026-12-16', 'one');
+  assert.deepStrictEqual(dates(st), ['12-16','12-21','12-28']);
+  assert.strictEqual(p.overrides['e|0'].shift, 2);
+  p.start = '2027-01-04';
+  assert.deepStrictEqual(dates(st), ['01-06','01-11','01-18'], 'a moved date travels with its block');
+
+  st = fresh(); p = st.plans[0];
+  s.moveWorkout(st, p, {entryId:'e', n:1}, '2026-12-23', 'all');
+  assert.deepStrictEqual(dates(st), ['12-14','12-23','12-30'], 'earlier weeks stay put');
+  s.moveWorkout(st, p, {entryId:'e', n:2}, '2026-12-19', 'one');   /* across weeks */
+  assert.deepStrictEqual(dates(st), ['12-14','12-19','12-23']);
+
+  st = fresh(); p = st.plans[0];
+  s.moveWorkout(st, p, {entryId:'e', n:0}, '2026-12-15', 'one');
+  s.moveWorkout(st, p, {entryId:'e', n:0}, '2026-12-14', 'one');
+  assert.deepStrictEqual(p.overrides, {}, 'moving back leaves nothing behind');
+
+  /* edit for the whole block: trained dates keep the old plan, the saved workout is untouched */
+  st = fresh(); p = st.plans[0];
+  s.freezeDone(st, p, p.entries[0], n => n === 0);
+  s.ownWorkout(st, p.entries[0], id).items[0].rows[0].reps = 3;
+  const reps = x => s.occurrences(x.plans[0]).map(o => s.itemsOn(x, o)[0].rows[0].reps);
+  assert.deepStrictEqual(reps(st), [5,3,3]);
+  assert.strictEqual(st.workouts[0].items[0].rows[0].reps, 5);
+
+  /* copying a block gives independent sessions on the following weeks */
+  const b = s.copyBlock(st, p, 'b', id);
+  assert.deepStrictEqual(dates(st), ['12-14','12-21','12-28','01-04','01-11','01-18']);
+  assert.deepStrictEqual(reps(st), [5,3,3,3,3,3], 'the copy takes the plan, not the trained history');
+  s.ownWorkout(st, p.entries[1], id).items[0].rows[0].reps = 8;
+  assert.deepStrictEqual(reps(st), [5,3,3,8,8,8]);
+  assert.strictEqual(s.blockTitle(b, 1), 'Power');
+
+  st = fresh(); p = st.plans[0];
+  s.copySession(st, p, 'b', {entryId:'e', n:0}, '2026-12-17', 'none', id);
+  assert.deepStrictEqual(dates(st), ['12-14','12-17','12-21','12-28']);
+  s.copySession(st, p, 'b', {entryId:'e', n:0}, '2026-12-18', 'weekly', id);
+  assert.deepStrictEqual(dates(st), ['12-14','12-17','12-18','12-21','12-25','12-28','01-01']);
+
+  st = fresh(); p = st.plans[0];
+  s.removeSession(p, {entryId:'e', n:1}, 'one', () => false);
+  assert.deepStrictEqual(dates(st), ['12-14','12-28']);
+  s.removeSession(p, {entryId:'e', n:2}, 'all', n => n === 0);
+  assert.deepStrictEqual(dates(st), ['12-14'], 'the trained date stays');
+  s.removeSession(p, {entryId:'e', n:0}, 'all', () => false);
+  assert.strictEqual(p.entries.length, 0);
 }
 console.log('schedule ok');

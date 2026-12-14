@@ -118,33 +118,37 @@ th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);whit
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
 td.num{font-size:18px}
-/* block calendar: days stack on a phone, seven columns on a wide screen */
-.weeknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.weeknav b{flex:1;text-align:center}
-.week{display:grid;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.day{background:var(--card);border-radius:12px;padding:8px 10px;border:2px solid transparent;min-width:0}
-.day.over-drop{border-color:var(--blue)}
-.day header{display:flex;justify-content:space-between;align-items:center}
-.day header b{font-family:var(--num);font-size:18px}
-.day.today header b{color:var(--blue)}
-.wo{border:1px solid var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
-.wo.over-drop{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
-.wo.skipped{opacity:.5;text-decoration:line-through}
-.wohead,.lift{display:flex;align-items:center;gap:4px;min-width:0}
-.wohead{background:var(--field)}
-.lift{border-top:1px solid var(--line)}
-.grip{flex:none;width:36px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:18px;touch-action:none;cursor:grab}
-.lift button,.wohead button{flex:1;min-width:0;background:none;border:0;text-align:left;padding:5px 8px 5px 0;min-height:40px;overflow-wrap:anywhere}
-.wohead button{font-weight:700}
-.lift small{display:block;color:var(--mute);font-size:12px}
+/* block calendar: every week of the block, seven days across */
+.calbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.setupbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dow{text-align:center;font-size:11px;color:var(--mute)}
+.wk{grid-column:1/-1;margin-top:8px;font-size:13px;color:var(--mute)}
+.day{background:var(--card);border-radius:8px;padding:2px;border:2px solid transparent;min-width:0;min-height:62px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+.day.over-drop{border-color:var(--blue);background:var(--field)}
+.daynum{align-self:stretch;background:none;border:0;padding:1px 2px;text-align:left;font-family:var(--num);font-weight:700;font-size:15px;min-height:22px}
+.day.today .daynum{color:var(--blue)}
+.sess{display:block;width:100%;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:4px 2px;text-align:left;font-size:11px;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;cursor:grab}
+.sess b{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.sess small{display:none}
+.sess.done{background:var(--card);border-color:var(--green);border-width:2px}
+.sess.skipped{opacity:.5;text-decoration:line-through}
+.sess.changed{border-style:dashed;border-color:var(--mute)}
 .ghost{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-weight:700;transform:translate(-20px,-120%);max-width:70vw}
 .dragging{opacity:.35}
+.calbar{position:sticky;top:6px;z-index:10;background:var(--card);border:2px solid var(--blue);border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calbar span{flex:1;min-width:140px}
+.lifts{margin:0 0 12px;padding:0;list-style:none}
+.lifts li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.lifts li span:last-child{color:var(--mute);text-align:right}
+@media (max-width:859px){ #app.wide{padding-left:8px;padding-right:8px} }
 @media (min-width:860px){
   #app.wide{max-width:1240px}
-  .week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch}
-  .day{padding:6px}
-  .grip{width:22px}
-  .lift button,.wohead button{font-size:13px}
+  .week{gap:6px}
+  .dow{font-size:13px}
+  .day{min-height:96px;padding:4px}
+  .sess{font-size:13px;padding:5px 6px}
+  .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -434,7 +438,8 @@ const occKey = (entryId, n) => entryId + '|' + n;
 function occurrences(plan, from, to){
   const out = [];
   (plan.entries || []).forEach(e => entryDates(plan, e).forEach(o => {
-    const override = (plan.overrides || {})[occKey(e.id, o.n)] || null, date = (override && override.date) || o.date;
+    const override = (plan.overrides || {})[occKey(e.id, o.n)] || null;
+    const date = override && override.shift ? addDays(o.date, override.shift) : (override && override.date) || o.date;
     if ((from && date < from) || (to && date > to)) return;
     out.push({ entry:e, n:o.n, date, home:o.date, override });
   }));
@@ -504,32 +509,22 @@ function moveItem(items, i, by){
 /* A block is called by its type. */
 const blockTitle = (b, i) => [...(b.emph || []), b.note].filter(Boolean).join(' + ') || `Block ${i + 1}`;
 
-/* ---- dragging things around the block calendar ---- */
+/* ---- rearranging, editing and copying on the block calendar ---- */
 const copy = x => JSON.parse(JSON.stringify(x));
 const findOcc = (plan, entryId, n) => occurrences(plan).find(o => o.entry.id === entryId && o.n === n);
 const itemsOn = (state, o) => (o.override && o.override.items) || (state.workouts.find(w => w.id === o.entry.workoutId) || { items:[] }).items;
-function takeOut(items, i){ const [it] = items.splice(i, 1); if (items[i] && !it.ss) items[i].ss = false; if (items[0]) items[0].ss = false; return it; }
-function setOverride(plan, entryId, n, patch){ const k = occKey(entryId, n); plan.overrides[k] = { ...plan.overrides[k], ...patch }; }
+const ofEntry = (plan, entry) => occurrences(plan).filter(o => o.entry === entry);
+/* Keys set to undefined are removed, and an override with nothing left in it goes too. */
+function setOverride(plan, entryId, n, patch){
+  const k = occKey(entryId, n), ov = { ...plan.overrides[k], ...patch };
+  Object.keys(ov).forEach(x => { if (ov[x] === undefined) delete ov[x]; });
+  if (Object.keys(ov).length) plan.overrides[k] = ov; else delete plan.overrides[k];
+}
 function dropEntry(plan, entry){
   plan.entries = plan.entries.filter(e => e !== entry);
   Object.keys(plan.overrides).forEach(k => { if (k.startsWith(entry.id + '|')) delete plan.overrides[k]; });
 }
-/* A change to later weeks leaves the earlier ones as they were, so training history stays put. */
-function keepEarlier(state, plan, entry, n){
-  occurrences(plan).filter(o => o.entry === entry && o.n < n).forEach(o => {
-    if (o.override && o.override.skip) setOverride(plan, entry.id, o.n, { date:o.date });
-    else setOverride(plan, entry.id, o.n, { date:o.date, items:copy(itemsOn(state, o)) });
-  });
-}
-/* Stop an entry repeating from occurrence `o` on; drop it if nothing visible is left. */
-function endBefore(plan, entry, o){
-  const range = entry.blockId && blockRanges(plan)[entry.blockId];
-  if (range) entry.untilOffset = diffDays(range.start, o.home) - 1;
-  else entry.until = addDays(o.home, -1);
-  Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === entry.id && +n >= o.n) delete plan.overrides[k]; });
-  if (occurrences(plan).every(x => x.entry !== entry || (x.override && x.override.moved))) dropEntry(plan, entry);
-}
-/* Changing later weeks must not alter a saved workout or one shared with another date, so take a private copy. */
+/* Changing a block must not alter a saved workout or one shared with another day, so take a private copy. */
 function ownWorkout(state, entry, newId){
   const w = state.workouts.find(x => x.id === entry.workoutId);
   const uses = state.plans.flatMap(p => p.entries).filter(e => e.workoutId === w.id).length;
@@ -538,11 +533,21 @@ function ownWorkout(state, entry, newId){
   state.workouts.push(mine); entry.workoutId = mine.id;
   return mine;
 }
-/* Where a new entry goes: the same kind of position as `like`, landing on `date`. */
-function placed(plan, like, date, repeat, workoutId, id){
-  const range = like.blockId && blockRanges(plan)[like.blockId];
-  if (range && date >= range.start && date <= range.end) return { id, workoutId, blockId:like.blockId, repeat, offset:diffDays(range.start, date), untilOffset:null };
-  return { id, workoutId, blockId:null, repeat, date, until:repeat === 'none' ? null : entrySpan(plan, like).until };
+/* Before editing every week: dates already trained keep showing what was planned then. */
+function freezeDone(state, plan, entry, isDone){
+  const keys = [];
+  ofEntry(plan, entry).forEach(o => {
+    if (!isDone(o.n) || (o.override && o.override.items)) return;
+    setOverride(plan, entry.id, o.n, { items:copy(itemsOn(state, o)), frozen:true });
+    keys.push(occKey(entry.id, o.n));
+  });
+  return keys;
+}
+/* Where a new entry goes: inside the block if the date is, otherwise on the date itself. */
+function placed(plan, blockId, date, repeat, workoutId, id){
+  const range = blockId && blockRanges(plan)[blockId];
+  if (range && date >= range.start && date <= range.end) return { id, workoutId, blockId, repeat, offset:diffDays(range.start, date), untilOffset:null };
+  return { id, workoutId, blockId:null, repeat, date, until:null };
 }
 function shiftEntry(plan, e, delta){
   const range = e.blockId && blockRanges(plan)[e.blockId];
@@ -554,64 +559,67 @@ function shiftEntry(plan, e, delta){
   }
 }
 
-/* scope 'one' changes this date only; 'all' changes this week and every later one. */
+/* scope 'one' moves this date only; 'all' moves this week's and every later one to the same weekday. */
 function moveWorkout(state, plan, from, toDate, scope){
   const o = findOcc(plan, from.entryId, from.n); if (!o || o.date === toDate) return false;
-  if (scope === 'all' && o.entry.repeat !== 'none'){
-    const delta = diffDays(o.date, toDate);
-    keepEarlier(state, plan, o.entry, o.n);
-    Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === o.entry.id && +n >= o.n) delete plan.overrides[k].date; });
+  const delta = diffDays(o.home, toDate);
+  if (o.entry.repeat === 'none'){ setOverride(plan, o.entry.id, o.n, { shift:undefined, date:undefined }); shiftEntry(plan, o.entry, delta); }
+  else if (scope === 'all'){
+    ofEntry(plan, o.entry).forEach(x => setOverride(plan, o.entry.id, x.n, { date:undefined, shift: x.n < o.n ? (diffDays(x.home, x.date) - delta) || undefined : undefined }));
     shiftEntry(plan, o.entry, delta);
-  } else setOverride(plan, o.entry.id, o.n, { date: toDate === o.home ? undefined : toDate });
+  } else setOverride(plan, o.entry.id, o.n, { date:undefined, shift:delta || undefined });
   return true;
 }
 
-/* to = { date, entryId?, n? }; without a workout named, the first one on that date takes the exercise. */
-function moveExercise(state, plan, from, index, to, scope, newId){
-  const o = findOcc(plan, from.entryId, from.n); if (!o) return false;
-  const src = state.workouts.find(w => w.id === o.entry.workoutId), item = copy(itemsOn(state, o)[index]);
-  if (!item) return false;
-  const there = occurrences(plan, to.date, to.date).filter(x => !(x.override && x.override.skip));
-  const target = there.find(x => x.entry.id === to.entryId && x.n === to.n) || there.find(x => !(x.entry === o.entry && x.n === o.n));
-  if (to.date === o.date && (!target || (target.entry === o.entry && target.n === o.n))) return false;
-  const moved = { ...item, ss:false };
-
-  const inBase = src.items.findIndex((it, k) => it.exId === item.exId && (k === index || !src.items[index] || src.items[index].exId !== item.exId));
-  if (scope === 'all' && o.entry.repeat !== 'none' && inBase >= 0){
-    const later = (entry, n) => Object.keys(plan.overrides).filter(k => k.startsWith(entry.id + '|') && +k.split('|')[1] >= n).map(k => plan.overrides[k]);
-    const delta = diffDays(o.date, to.date);
-    let dest = target && target.entry !== o.entry && target.entry.repeat === o.entry.repeat ? target.entry : null;
-    keepEarlier(state, plan, o.entry, o.n);
-    if (dest) keepEarlier(state, plan, dest, target.n);
-    const mine = ownWorkout(state, o.entry, newId);
-    takeOut(mine.items, inBase);
-    later(o.entry, o.n).forEach(ov => { const at = ov.items ? ov.items.findIndex(it => it.exId === item.exId) : -1; if (at >= 0) takeOut(ov.items, at); });
-    if (dest){
-      ownWorkout(state, dest, newId).items.push(copy(moved));
-      later(dest, target.n).forEach(ov => { if (ov.items) ov.items.push(copy(moved)); });
-    } else {
-      const w = { id:newId(), name:src.name, type:src.type, planOnly:true, items:[copy(moved)] };
-      state.workouts.push(w);
-      const next = { ...o.entry, id:newId(), workoutId:w.id };
-      shiftEntry(plan, next, delta); plan.entries.push(next);
-      for (let n = 0; n < o.n; n++) setOverride(plan, next.id, n, { skip:true, moved:true });
-    }
-    if (!mine.items.length) endBefore(plan, o.entry, o);   /* nothing left to do on the old day */
-    return true;
+/* A copy of one session, on another date. It can then be changed without touching the original. */
+function copySession(state, plan, blockId, from, toDate, repeat, newId){
+  const o = findOcc(plan, from.entryId, from.n); if (!o) return null;
+  const w = state.workouts.find(x => x.id === o.entry.workoutId); if (!w) return null;
+  let workoutId = w.id;
+  if (w.planOnly || (o.override && o.override.items)){
+    const mine = { id:newId(), name:w.name, type:w.type, planOnly:true, items:copy(itemsOn(state, o)) };
+    state.workouts.push(mine); workoutId = mine.id;
   }
+  const entry = placed(plan, blockId, toDate, repeat, workoutId, newId());
+  plan.entries.push(entry);
+  if (o.override && o.override.deload) setOverride(plan, entry.id, 0, { items:copy(itemsOn(state, o)), deload:true });
+  return entry;
+}
 
-  const left = copy(itemsOn(state, o)); takeOut(left, index);
-  if (target){
-    setOverride(plan, target.entry.id, target.n, { items:[...copy(itemsOn(state, target)), moved] });
-  } else {
-    const w = { id:newId(), name:src.name, type:src.type, planOnly:true, items:[moved] };
-    state.workouts.push(w);
-    plan.entries.push(placed(plan, o.entry, to.date, 'none', w.id, newId()));
-  }
-  if (left.length) setOverride(plan, o.entry.id, o.n, { items:left });
-  else if (o.entry.repeat === 'none') dropEntry(plan, o.entry);
-  else plan.overrides[occKey(o.entry.id, o.n)] = { skip:true, moved:true };
-  return true;
+/* Removing hides dates rather than deleting them when some of them have already been trained. */
+function removeSession(plan, from, scope, isDone){
+  const entry = plan.entries.find(e => e.id === from.entryId); if (!entry) return;
+  if (entry.repeat === 'none') return dropEntry(plan, entry);
+  const all = ofEntry(plan, entry);
+  all.filter(o => scope === 'all' ? !isDone(o.n) : o.n === from.n).forEach(o => setOverride(plan, entry.id, o.n, { skip:true, moved:true }));
+  if (ofEntry(plan, entry).every(o => o.override && o.override.moved)) dropEntry(plan, entry);
+}
+
+/* A second copy of a block, added after the last one, with everything that was scheduled in it. */
+function copyBlock(state, plan, blockId, newId){
+  const src = plan.blocks.find(b => b.id === blockId), from = blockRanges(plan)[blockId];
+  const block = { ...copy(src), id:newId() };
+  plan.blocks.push(block);
+  const delta = diffDays(from.start, blockRanges(plan)[block.id].start);
+  plan.entries.slice().forEach(e => {
+    const span = entrySpan(plan, e);
+    if (!(e.blockId === blockId || (!e.blockId && span.start >= from.start && span.until <= from.end))) return;
+    const w = state.workouts.find(x => x.id === e.workoutId);
+    const next = { ...copy(e), id:newId() };
+    if (w && w.planOnly){ const mine = { ...copy(w), id:newId() }; state.workouts.push(mine); next.workoutId = mine.id; }
+    if (e.blockId) next.blockId = block.id;
+    else { next.date = addDays(e.date, delta); if (e.until) next.until = addDays(e.until, delta); }
+    plan.entries.push(next);
+    Object.keys(plan.overrides).forEach(k => {
+      const [id, n] = k.split('|'); if (id !== e.id) return;
+      const ov = copy(plan.overrides[k]);
+      if (ov.skip && !ov.moved) return;                 /* a skipped day is not part of the plan */
+      if (ov.frozen){ delete ov.items; delete ov.frozen; }
+      if (ov.date) ov.date = addDays(ov.date, delta);
+      if (Object.keys(ov).length) plan.overrides[occKey(next.id, +n)] = ov;
+    });
+  });
+  return block;
 }
 
 const workingSets = it => it.sets.filter(x => x.done && !x.warm && +x.r >= 1);
@@ -749,11 +757,18 @@ function ask(title, body, okLabel, fn, danger = true){
 const head = (title, right = '') => `<div class="top">${trail.length ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
 const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join('');
 
-/* A one-off edit that changed nothing is not kept. */
+/* An edit that changed nothing is not kept. */
 function tidy(){
-  if (view.name !== 'occedit' || !S) return;
-  const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
-  if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ if (ov.date) delete ov.items; else delete p.overrides[view.arg.key]; save(); }
+  if (!S) return;
+  if (view.name === 'occedit'){
+    const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
+    if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ setOverride(p, ...view.arg.key.split('|'), { items:undefined, deload:undefined }); save(); }
+  } else if (view.name === 'blockedit' && view.arg.from){
+    const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), was = workoutById(a.from), now = workoutById(a.wid);
+    if (e && was && now && was.name === now.name && JSON.stringify(was.items) === JSON.stringify(now.items)){
+      e.workoutId = was.id; a.frozen.forEach(k => delete p.overrides[k]); prune(); save();
+    }
+  }
 }
 function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; render(); scrollTo(0, p.y || 0); }
@@ -1059,6 +1074,16 @@ const SCREENS = {
       + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
   },
 
+  blockedit(a){
+    const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), w = workoutById(a.wid);
+    if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
+    const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
+    return head(w.name || 'Workout') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
+      ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
+      <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}"></label>`
+      + editorItems(w.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+  },
+
   exercises(){
     return head('Exercises', '<button class="btn" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
   },
@@ -1181,8 +1206,8 @@ function convertUnit(to){
 
 /* ---------- actions ---------- */
 const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
-const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.arg);
-const curType = () => (workoutById(view.name === 'occedit' ? view.arg.wid : view.arg) || {}).type;
+const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
+const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
 const curPlan = () => S.plans.find(x => x.id === (view.name === 'block' ? view.arg.pid : view.arg));
 const ACT = {
@@ -1379,13 +1404,13 @@ SCREENS.plan = id => {
   let h = head('Edit plan') + `<label class="field"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="e.g. Winter strength"></label>`;
   h += `<h2>Blocks</h2>`;
   if (!p.blocks.length) h += '<p class="mute">Optional. Add blocks to split the plan into phases, each with its own type, length and calendar.</p>';
-  else h += `<div class="list">${p.blocks.map((b, i) => `<button class="item" data-act="block" data-pid="${p.id}" data-bid="${b.id}"><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">Calendar</span></button>`).join('')}</div>`;
+  else h += `<div class="list">${p.blocks.map((b, i) => `<button class="item" data-act="block" data-pid="${p.id}" data-bid="${b.id}"><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">Edit or copy</span></button>`).join('')}</div>`;
   h += `<button class="btn wide" data-act="addblock">Add block</button><h2>Workouts in this plan</h2>`;
   if (p.entries.length) h += `<div class="list">${p.entries.map(e => { const w = workoutById(e.workoutId) || {}, b = p.blocks.find(x => x.id === e.blockId);
     return `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}${b ? `, ${esc(blockTitle(b, p.blocks.indexOf(b)))}` : ''}</span></span><span class="mute">Edit</span></button>`; }).join('')}</div>`;
   h += `<button class="btn wide pri" data-act="entry">Add workout to plan</button>`;
 
-  const occ = occurrences(p), from = view.allDates ? null : addDays(today(), -14);
+  const occ = occurrences(p).filter(o => !(o.override && o.override.moved)), from = view.allDates ? null : addDays(today(), -14);
   const shown = occ.filter(o => !from || o.date >= from), list = shown.slice(0, view.allDates ? 600 : 24);
   if (occ.length){
     h += '<h2>Schedule</h2><p class="mute">Tap a date to start it, change that one only, or skip it.</p>';
@@ -1398,7 +1423,7 @@ SCREENS.plan = id => {
         week = m;
       }
       const w = workoutById(o.entry.workoutId) || {}, ov = o.override;
-      const state = doneSession(p.id, o.entry.id, o.n) ? 'Done' : ov && ov.skip ? 'Skipped' : ov ? (ov.deload ? 'Deload' : 'Changed') : '';
+      const state = doneSession(p.id, o.entry.id, o.n) ? 'Done' : !ov ? '' : ov.skip ? 'Skipped' : ov.deload ? 'Deload' : ov.items && !ov.frozen ? 'Changed' : ov.shift || ov.date ? 'Moved' : '';
       h += `<button class="item" data-act="occ" data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${day(o.date)}</span></span><span class="mute">${state}</span></button>`;
     });
     h += '</div>';
@@ -1425,7 +1450,18 @@ Object.assign(ACT, {
   newplan(){ const p = { id:uid(), name:'', start:mondayOf(today()), blocks:[], entries:[], overrides:{} }; S.plans.push(p); save(); go('plan', p.id); },
   alldates(){ view.allDates = true; render(); },
   addblock(){ const p = curPlan(), b = { id:uid(), weeks:4, emph:[], note:'' }; p.blocks.push(b); save(); go('block', { pid:p.id, bid:b.id }); },
-  block(d){ go('block', { pid:d.pid, bid:d.bid }); },
+  block(d){
+    const p = planById(d.pid), i = p.blocks.findIndex(b => b.id === d.bid), r = blockRanges(p)[d.bid];
+    const at = `data-pid="${p.id}" data-bid="${d.bid}"`;
+    sheet(`<h2>${esc(blockTitle(p.blocks[i], i))}</h2><p class="mute">${day(r.start)} to ${day(r.end)}</p>
+      <button class="btn pri wide" data-act="openblock" ${at}>Edit</button><button class="btn wide" data-act="copyblock" ${at}>Copy</button><button class="btn wide" data-act="close">Cancel</button>`);
+  },
+  openblock(d){ closeSheet(); go('block', { pid:d.pid, bid:d.bid }); },
+  copyblock(d){
+    const p = planById(d.pid), b = copyBlock(S, p, d.bid, uid);
+    save(); closeSheet(); render();
+    toast(`Copied. The new block starts ${day(blockRanges(p)[b.id].start)}.`);
+  },
   emph(d){ const b = curPlan().blocks[d.i]; b.emph = b.emph.includes(d.k) ? b.emph.filter(x => x !== d.k) : [...b.emph, d.k]; save(); render(); },
   rmblock(d){
     const p = curPlan(), b = p.blocks[d.i];
@@ -1467,7 +1503,7 @@ Object.assign(ACT, {
       ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">See what you did</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
       <button class="btn wide" data-act="editocc" ${at}>Change sets, reps or weight for this date</button>
       <button class="btn wide" data-act="skipocc" ${at}>${ov && ov.skip ? 'Put it back' : 'Skip this date'}</button>
-      ${ov && !ov.skip ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
+      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
       <button class="btn wide" data-act="close">Close</button>`);
   },
   startocc(d){
@@ -1481,13 +1517,14 @@ Object.assign(ACT, {
     const p = planById(d.pid), e = p.entries.find(x => x.id === d.e), key = occKey(d.e, +d.n);
     const old = p.overrides[key] && !p.overrides[key].skip ? p.overrides[key] : {};
     p.overrides[key] = { deload:false, ...old, items:old.items || JSON.parse(JSON.stringify(workoutById(e.workoutId).items)) };
+    delete p.overrides[key].frozen;
     save(); closeSheet(); go('occedit', { pid:p.id, key, wid:e.workoutId, date:occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n).date });
   },
-  skipocc(d){ const p = planById(d.pid), k = occKey(d.e, +d.n); if (p.overrides[k] && p.overrides[k].skip) delete p.overrides[k]; else p.overrides[k] = { skip:true }; save(); closeSheet(); render(); },
+  skipocc(d){ const p = planById(d.pid), ov = p.overrides[occKey(d.e, +d.n)]; setOverride(p, d.e, +d.n, { skip: ov && ov.skip ? undefined : true }); save(); closeSheet(); render(); },
   resetocc(d){ delete planById(d.pid).overrides[occKey(d.e, +d.n)]; save(); closeSheet(); render(); },
   delplan(){ const id = view.arg; ask('Delete this plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== id); prune(); save(); back(); }); }
 });
-/* ---------- the block builder: type, length and a week you can rearrange by dragging ---------- */
+/* ---------- the block builder: type, length and every week on one calendar ---------- */
 function rxText(it){
   const ex = exOf(it.exId);
   return it.rows.filter(r => !r.warm).map(r => {
@@ -1498,123 +1535,190 @@ function rxText(it){
   }).join('; ');
 }
 
+const curBlockPlan = () => planById(view.arg.pid);
+const occAt = (p, entryId, n) => occurrences(p).find(o => o.entry.id === entryId && o.n === n);
+const nameOf = o => (workoutById(o.entry.workoutId) || {}).name || 'Workout';
+const planState = p => JSON.stringify([p.entries, p.overrides]);
+const shortDay = d => day(d, { weekday:'short', month:'short', day:'numeric' });
+
 SCREENS.block = a => {
   const p = planById(a.pid), i = p ? p.blocks.findIndex(b => b.id === a.bid) : -1;
   if (i < 0) return head('Block removed');
-  const b = p.blocks[i], range = blockRanges(p)[b.id];
-  const now = today(), auto = now >= range.start && now <= range.end ? Math.floor(diffDays(range.start, now) / 7) : 0;
-  const wk = Math.min(b.weeks - 1, Math.max(0, view.week ?? auto)), first = addDays(range.start, wk * 7);
-  const occ = occurrences(p, first, addDays(first, 6)).filter(o => !(o.override && o.override.moved) && workoutById(o.entry.workoutId));
+  const b = p.blocks[i], range = blockRanges(p)[b.id], now = today();
+  view.setup ??= !(b.emph.length || b.note);   /* decided on arrival, so picking a type does not close it */
+  const open = view.setup;
+  const occ = occurrences(p, range.start, range.end).filter(o => !(o.override && o.override.moved) && workoutById(o.entry.workoutId));
 
-  let h = head(blockTitle(b, i)) + `<p class="mute">Block type. Pick one or combine several.</p>
+  let h = head(blockTitle(b, i)) + `<div class="setupbar"><span class="mute">${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'} from ${shortDay(range.start)}</span><button class="btn sm" data-act="setup" data-k="${open ? '' : '1'}" aria-expanded="${open}">${open ? 'Hide settings' : 'Block settings'}</button></div>`;
+  if (open) h += `<p class="mute">Block type. Pick one or combine several.</p>
     <div class="chips" role="group" aria-label="Block type">${EMPHASES.map(x => `<button data-act="emph" data-i="${i}" data-k="${x}" aria-pressed="${b.emph.includes(x)}">${x}</button>`).join('')}</div>
     <label class="field"><span>Or type your own</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
     <div class="two"><label class="field"><span>Length</span><select data-p="bweeks" data-i="${i}">${options(Array.from({ length:24 }, (_, k) => [k + 1, `${k + 1} ${k ? 'weeks' : 'week'}`]), b.weeks)}</select></label>
-    ${i === 0 ? `<label class="field"><span>Starts</span><input type="date" data-p="start" value="${p.start}"></label>` : `<label class="field"><span>Starts after block ${i}</span><input value="${day(range.start)}" disabled></label>`}</div>
-    <h2>Calendar</h2><p class="mute">Drag ⠿ to move a lift or a whole workout to another day. Tap a name for more options.</p>
-    <div class="weeknav"><button class="btn sm" data-act="week" data-k="${wk - 1}" ${wk ? '' : 'disabled'} aria-label="Previous week">‹</button><b>Week ${wk + 1} of ${b.weeks}</b><button class="btn sm" data-act="week" data-k="${wk + 1}" ${wk < b.weeks - 1 ? '' : 'disabled'} aria-label="Next week">›</button></div>
-    <div class="week">`;
-  for (let k = 0; k < 7; k++){
-    const date = addDays(first, k);
-    h += `<section class="day ${date === now ? 'today' : ''}" data-date="${date}"><header><b>${day(date, { weekday:'short', day:'numeric' })}</b><button class="btn sm" data-act="dayadd" data-date="${date}" aria-label="Add a workout on ${day(date)}">+</button></header>`;
-    occ.filter(o => o.date === date).forEach(o => {
-      const w = workoutById(o.entry.workoutId), ov = o.override, skipped = ov && ov.skip, done = doneSession(p.id, o.entry.id, o.n);
-      const at = `data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"`, fixed = done || skipped;
-      h += `<div class="wo ${skipped ? 'skipped' : ''}" ${at} data-date="${date}"><div class="wohead">${fixed ? '<span class="grip" aria-hidden="true">' + (done ? '✓' : '') + '</span>' : `<span class="grip" data-drag="workout" aria-hidden="true">⠿</span>`}<button data-act="occ" ${at}>${esc(w.name || 'Workout')}</button></div>`;
-      itemsOn(S, o).forEach((it, x) => {
-        h += `<div class="lift">${fixed ? '<span class="grip"></span>' : `<span class="grip" data-drag="lift" data-x="${x}" aria-hidden="true">⠿</span>`}<button data-act="liftmenu" ${at} data-x="${x}">${esc(exOf(it.exId).name)}<small>${esc(rxText(it))}</small></button></div>`;
+    ${i === 0 ? `<label class="field"><span>Starts</span><input type="date" data-p="start" value="${p.start}"></label>` : `<label class="field"><span>Starts after block ${i}</span><input value="${day(range.start)}" disabled></label>`}</div>`;
+
+  const place = view.place;
+  if (view.moved && view.moved.after !== planState(p)) view.moved = null;
+  if (place) h += `<div class="calbar" role="status"><span>Tap a day to ${place.mode === 'copy' ? 'paste' : 'move'} <b>${esc(place.name)}</b>.</span>${place.mode === 'copy' ? `<button class="btn sm" data-act="weekly" aria-pressed="${!!place.weekly}">${place.weekly ? 'That day, every week after' : 'That day only'}</button>` : ''}<button class="btn sm pri" data-act="placedone">${place.mode === 'copy' ? 'Done' : 'Cancel'}</button></div>`;
+  else if (view.moved) h += `<div class="calbar" role="status"><span>Moved to ${shortDay(view.moved.date)}.</span>${view.moved.later ? '<button class="btn sm" data-act="movelater">Move later weeks too</button>' : ''}<button class="btn sm" data-act="undomove">Undo</button></div>`;
+  else h += '<p class="mute">Tap a session to edit or copy it. Drag it to move it (on a phone, hold it first). Tap a day to add one.</p>';
+
+  h += '<div class="week">';
+  for (let k = 0; k < 7; k++) h += `<span class="dow">${day(addDays(range.start, k), { weekday:'short' })}</span>`;
+  for (let w = 0; w < b.weeks; w++){
+    h += `<b class="wk">Week ${w + 1}, ${day(addDays(range.start, w * 7), { month:'short', day:'numeric' })} to ${day(addDays(range.start, w * 7 + 6), { month:'short', day:'numeric' })}</b>`;
+    for (let k = 0; k < 7; k++){
+      const date = addDays(range.start, w * 7 + k);
+      h += `<div class="day ${date === now ? 'today' : ''}" data-act="dayadd" data-date="${date}"><button class="daynum" aria-label="Add on ${shortDay(date)}">${parseIso(date).getDate()}</button>`;
+      occ.filter(o => o.date === date).forEach(o => {
+        const ov = o.override, done = doneSession(p.id, o.entry.id, o.n), skipped = ov && ov.skip;
+        const cls = done ? 'done' : skipped ? 'skipped' : ov && ov.items && !ov.frozen ? 'changed' : '';
+        h += `<button class="sess ${cls}" data-act="sess" data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}" ${done || skipped ? '' : 'data-drag'}><b>${done ? '✓ ' : ''}${esc(nameOf(o))}</b>${itemsOn(S, o).map(it => `<small>${esc(exOf(it.exId).name)}</small>`).join('')}</button>`;
       });
       h += '</div>';
-    });
-    h += '</section>';
+    }
   }
-  return h + `</div><button class="btn wide bad" data-act="rmblock" data-i="${i}">Remove block</button>`;
+  return h + `</div><button class="btn wide bad" data-act="rmblock" data-i="${i}" style="margin-top:16px">Remove block</button>`;
 };
 
-const curBlockPlan = () => planById(view.arg.pid);
-function weekDates(){ return [...document.querySelectorAll('.day')].map(d => d.dataset.date); }
+/* Move one session; offer to do the same to later weeks when it stays in its own week. */
+function moveSession(from, date){
+  const p = curBlockPlan(), o = occAt(p, from.e, from.n), range = blockRanges(p)[view.arg.bid];
+  if (!o || o.date === date) return;
+  const weekOf = d => Math.floor(diffDays(range.start, d) / 7);
+  const later = o.entry.repeat !== 'none' && weekOf(o.home) === weekOf(date)
+    && occurrences(p).some(x => x.entry === o.entry && x.n > o.n && !doneSession(p.id, x.entry.id, x.n));
+  const before = planState(p);
+  if (!moveWorkout(S, p, { entryId:from.e, n:from.n }, date, 'one')) return;
+  view.moved = { before, after:planState(p), date, later, from };
+  save(); render();
+}
+function restore(p, state){ const [entries, overrides] = JSON.parse(state); p.entries = entries; p.overrides = overrides; }
 
-/* Perform a move; `what` is a workout or one lift inside it. */
-function applyMove(what, to, scope){
-  const p = curBlockPlan(), from = { entryId:what.e, n:what.n };
-  const moved = what.x == null ? moveWorkout(S, p, from, to.date, scope) : moveExercise(S, p, from, what.x, to, scope, uid);
-  if (!moved) return;
-  prune(); save(); closeSheet(); render();
+function pasteOn(date){
+  const p = curBlockPlan(), place = view.place;
+  if (place.mode === 'move'){ view.place = null; moveSession(place.from, date); return render(); }
+  copySession(S, p, view.arg.bid, { entryId:place.from.e, n:place.from.n }, date, place.weekly ? 'weekly' : 'none', uid);
+  save(); render(); toast(`Pasted on ${shortDay(date)}`);
 }
-/* Repeating workouts need to know whether the move is for this week or every week. */
-function requestMove(what, to){
-  const p = curBlockPlan(), e = p.entries.find(x => x.id === what.e), week = weekDates();
-  const src = occurrences(p).find(o => o.entry.id === what.e && o.n === what.n);
-  if (!e || !src || (src.date === to.date && (what.x == null || !to.entryId || (to.entryId === what.e && to.n === what.n)))) return;
-  if (e.repeat === 'none' || !week.includes(to.date)) return applyMove(what, to, 'one');
-  sheet(`<h2>Move to ${day(to.date, { weekday:'long' })}</h2><p>${esc(what.label)}</p>
-    <button class="btn pri wide" data-act="movescope" data-k="one">This week only</button><button class="btn wide" data-act="movescope" data-k="all">This week and later</button><button class="btn wide" data-act="close">Cancel</button>`, { what, to });
-}
+
+const isDoneFor = (p, entryId) => n => !!doneSession(p.id, entryId, n);
+const sheetOcc = () => { const p = curBlockPlan(); return { p, o:occAt(p, sheetCtx.e, sheetCtx.n) }; };
 
 Object.assign(ACT, {
-  week(d){ view.week = +d.k; render(); },
-  dayadd(d){ entrySheet(curBlockPlan(), null, { blockId:view.arg.bid, date:d.date }); },
-  movescope(d){ const { what, to } = sheetCtx; closeSheet(); applyMove(what, to, d.k); },
-  /* The same moves without dragging. */
-  liftmenu(d){
-    const p = curBlockPlan(), o = occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n), name = exOf(itemsOn(S, o)[+d.x].exId).name;
-    const what = { e:d.e, n:+d.n, x:+d.x, label:name }, fixed = doneSession(p.id, d.e, +d.n) || (o.override && o.override.skip);
-    sheet(`<h2>${esc(name)}</h2>${fixed ? '<p class="mute">This date is already done or skipped.</p>' : `<p class="mute">Move to</p><div class="chips">${weekDates().filter(x => x !== o.date).map(x => `<button data-act="moveto" data-date="${x}">${day(x, { weekday:'short', day:'numeric' })}</button>`).join('')}</div>`}
-      <button class="btn wide" data-act="editocc" data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}">Change sets, reps or weight for this date</button>
-      <button class="btn wide" data-act="exercise" data-id="${esc(itemsOn(S, o)[+d.x].exId)}">See exercise history</button><button class="btn wide" data-act="close">Close</button>`, { what });
+  setup(d){ view.setup = !!d.k; render(); },
+  dayadd(d){ if (view.place) return pasteOn(d.date); entrySheet(curBlockPlan(), null, { blockId:view.arg.bid, date:d.date }); },
+  sess(d, el){
+    if (view.place) return pasteOn(el.closest('.day').dataset.date);
+    const p = curBlockPlan(), o = occAt(p, d.e, +d.n), ov = o.override, done = doneSession(p.id, d.e, +d.n);
+    const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, repeats = o.entry.repeat !== 'none', skipped = ov && ov.skip;
+    sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
+      <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
+      <button class="btn pri wide" data-act="sessedit">${repeats ? 'Edit for the whole block' : 'Edit'}</button>
+      ${repeats && !done && !skipped ? `<button class="btn wide" data-act="editocc" ${at}>Edit this date only</button>` : ''}
+      <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
+      <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
+      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}<button class="btn wide" data-act="close">Close</button>`, { e:d.e, n:+d.n });
   },
-  moveto(d){ const { what } = sheetCtx; closeSheet(); requestMove(what, { date:d.date }); }
+  sessedit(){
+    const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;
+    const frozen = freezeDone(S, p, e, isDoneFor(p, e.id)), w = ownWorkout(S, e, uid);
+    save(); closeSheet();
+    go('blockedit', { pid:p.id, eid:e.id, date:o.date, wid:w.id, from: w.id === from ? null : from, frozen });
+  },
+  copysess(){ const { o } = sheetOcc(); view.place = { mode:'copy', name:nameOf(o), from:{ e:o.entry.id, n:o.n } }; closeSheet(); render(); },
+  movesess(){ const { o } = sheetOcc(); view.place = { mode:'move', name:nameOf(o), from:{ e:o.entry.id, n:o.n } }; closeSheet(); render(); },
+  weekly(){ view.place.weekly = !view.place.weekly; render(); },
+  placedone(){ view.place = null; render(); },
+  movelater(){
+    const p = curBlockPlan(), m = view.moved;
+    restore(p, m.before); moveWorkout(S, p, { entryId:m.from.e, n:m.from.n }, m.date, 'all');
+    view.moved = null; save(); render(); toast('Later weeks moved too');
+  },
+  undomove(){ const p = curBlockPlan(); restore(p, view.moved.before); view.moved = null; save(); render(); },
+  rmsess(){
+    const { p, o } = sheetOcc(), from = { entryId:o.entry.id, n:o.n };
+    const gone = scope => { removeSession(p, from, scope, isDoneFor(p, from.entryId)); prune(); save(); closeSheet(); render(); };
+    if (o.entry.repeat === 'none') return ask('Remove this session?', `${nameOf(o)} on ${shortDay(o.date)}. Your history stays.`, 'Remove', () => gone('one'));
+    sheet(`<h2>Remove ${esc(nameOf(o))}</h2><p class="mute">Dates you have trained, and your history, stay.</p>
+      ${doneSession(p.id, o.entry.id, o.n) ? '' : `<button class="btn wide bad" data-act="gone" data-k="one">Only ${shortDay(o.date)}</button>`}<button class="btn wide bad" data-act="gone" data-k="all">Every week of this block</button><button class="btn wide" data-act="close">Cancel</button>`, { gone });
+  },
+  gone(d){ sheetCtx.gone(d.k); }
 });
 
-/* Pointer events, because the browser's built-in drag and drop is unreliable with a finger. */
-let drag = null;
-function dropTarget(x, y){
-  const el = document.elementFromPoint(x, y), d = el && el.closest('.day');
-  if (!d) return null;
-  const w = el.closest('.wo');
-  return { dayEl:d, woEl: drag.what.x != null && w && !w.classList.contains('skipped') ? w : null };
+/* Dragging. A mouse drags straight away; a finger has to hold first, so that swiping still scrolls.
+   Built on pointer and touch events because the browser's own drag and drop does not work by touch. */
+let drag = null, press = null, swallowClick = false;
+const sessionAt = t => S && t.closest ? t.closest('.sess[data-drag]') : null;
+function startDrag(el, x, y){
+  if (!el.isConnected || view.place) return;
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = el.querySelector('b').textContent;
+  document.body.appendChild(ghost); el.classList.add('dragging');
+  drag = { el, ghost, from:{ e:el.dataset.e, n:+el.dataset.n }, x0:x, y0:y, far:false };
+  moveDrag(x, y);
+  drag.frame = requestAnimationFrame(dragFrame);
 }
-function mark(t){
+const dayAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest('.day'); };
+function moveDrag(x, y){
+  drag.x = x; drag.y = y; drag.far = drag.far || Math.hypot(x - drag.x0, y - drag.y0) > 8;
+  drag.ghost.style.left = x + 'px'; drag.ghost.style.top = y + 'px';
+  mark(dayAt(x, y));
+}
+function mark(d){
   document.querySelectorAll('.over-drop').forEach(e => e.classList.remove('over-drop'));
-  if (t) (t.woEl || t.dayEl).classList.add('over-drop');
+  if (d) d.classList.add('over-drop');
 }
 function dragFrame(){
   if (!drag) return;
   const edge = drag.y < 90 ? -9 : drag.y > innerHeight - 130 ? 9 : 0;   /* scroll while held near an edge */
-  if (edge && drag.far){ scrollBy(0, edge); mark(dropTarget(drag.x, drag.y)); }
+  if (edge && drag.far){ scrollBy(0, edge); mark(dayAt(drag.x, drag.y)); }
   drag.frame = requestAnimationFrame(dragFrame);
 }
 function endDrag(){
+  if (press){ clearTimeout(press.timer); press = null; }
   if (!drag) return;
-  cancelAnimationFrame(drag.frame); drag.ghost.remove(); drag.row.classList.remove('dragging'); mark(null); drag = null;
+  cancelAnimationFrame(drag.frame); drag.ghost.remove(); drag.el.classList.remove('dragging'); mark(null); drag = null;
 }
+function drop(x, y){
+  const t = dayAt(x, y), from = drag.from;
+  endDrag();
+  swallowClick = true; setTimeout(() => swallowClick = false, 50);
+  if (t) moveSession(from, t.dataset.date);
+}
+document.addEventListener('click', ev => { if (swallowClick){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+
 document.addEventListener('pointerdown', ev => {
-  const g = ev.target.closest('[data-drag]');
-  if (!g || drag || !S) return;
-  ev.preventDefault();
-  const wo = g.closest('.wo'), lift = g.dataset.drag === 'lift', row = lift ? g.closest('.lift') : wo;
-  const label = row.querySelector('button').firstChild.textContent;
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = label;
-  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; document.body.appendChild(ghost);
-  row.classList.add('dragging');
-  drag = { what:{ e:wo.dataset.e, n:+wo.dataset.n, x: lift ? +g.dataset.x : null, label }, ghost, row, x:ev.clientX, y:ev.clientY, x0:ev.clientX, y0:ev.clientY, far:false, id:ev.pointerId };
-  drag.frame = requestAnimationFrame(dragFrame);
+  const el = ev.pointerType === 'mouse' && ev.button === 0 && sessionAt(ev.target);
+  if (el) press = { el, x:ev.clientX, y:ev.clientY };
 });
 document.addEventListener('pointermove', ev => {
-  if (!drag || ev.pointerId !== drag.id) return;
-  drag.x = ev.clientX; drag.y = ev.clientY;
-  drag.far = drag.far || Math.hypot(drag.x - drag.x0, drag.y - drag.y0) > 8;
-  drag.ghost.style.left = drag.x + 'px'; drag.ghost.style.top = drag.y + 'px';
-  mark(dropTarget(drag.x, drag.y));
+  if (ev.pointerType !== 'mouse') return;
+  if (drag) return moveDrag(ev.clientX, ev.clientY);
+  if (press && Math.hypot(ev.clientX - press.x, ev.clientY - press.y) > 6){ const el = press.el; press = null; startDrag(el, ev.clientX, ev.clientY); }
 });
 document.addEventListener('pointerup', ev => {
-  if (!drag || ev.pointerId !== drag.id) return;
-  const t = drag.far && dropTarget(ev.clientX, ev.clientY), what = drag.what;
-  endDrag();
-  if (!t) return;
-  requestMove(what, { date:t.dayEl.dataset.date, ...(t.woEl ? { entryId:t.woEl.dataset.e, n:+t.woEl.dataset.n } : {}) });
+  if (ev.pointerType !== 'mouse') return;
+  if (drag) drop(ev.clientX, ev.clientY); else press = null;
 });
-document.addEventListener('pointercancel', endDrag);
+
+document.addEventListener('touchstart', ev => {
+  endDrag();
+  const el = ev.touches.length === 1 && sessionAt(ev.target); if (!el) return;
+  const t = ev.touches[0];
+  press = { el, x:t.clientX, y:t.clientY, timer:setTimeout(() => { const s = press; press = null; startDrag(s.el, s.x, s.y); if (navigator.vibrate) navigator.vibrate(10); }, 300) };
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  const t = ev.touches[0];
+  if (drag){ ev.preventDefault(); return moveDrag(t.clientX, t.clientY); }
+  if (press && Math.hypot(t.clientX - press.x, t.clientY - press.y) > 10) endDrag();   /* it is a scroll */
+}, { passive:false });
+document.addEventListener('touchend', ev => {
+  if (!drag) return endDrag();
+  ev.preventDefault();
+  if (drag.far) return drop(drag.x, drag.y);
+  const el = drag.el; endDrag(); el.click();            /* held but not moved: same as a tap */
+}, { passive:false });
+document.addEventListener('touchcancel', endDrag);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.week')) ev.preventDefault(); });
 /* ---------- end-of-workout report and the Progress tab ---------- */
 const exMap = () => Object.fromEntries(S.exercises.map(e => [e.id, e]));
 const minutes = s => Math.max(0, Math.round(((s.end || s.start) - s.start) / 60000));
