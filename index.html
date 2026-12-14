@@ -112,6 +112,12 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--blue)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stats .card{margin:0}.stats b{display:block;font-size:28px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+.tablewrap{overflow-x:auto;background:var(--card);border-radius:14px}
+table{border-collapse:collapse;min-width:100%;font-size:14px}
+th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+td.num{font-size:18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -232,6 +238,7 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
   const c = SENS[sensKey] || SENS.balanced;
   const events = [];
   sessions.forEach(s => {
+    if (s.type === 'primer') return;
     const sets = [];
     s.items.forEach(it => { if (it.exId === ex.id) it.sets.forEach(x => sets.push(x)); });
     if (sets.some(x => x.done)) events.push({ t:s.start, s, sets });
@@ -294,7 +301,7 @@ function prescribe(ex, t, max, bw, inc){
   if (!max || !(val > 0)) return null;
   let load;
   if (t.mode === 'pct') load = max * val / 100;
-  else if (t.mode === 'rpe') { if (!(+t.reps >= 1)) return null; const reps = +t.repsHi > +t.reps ? Math.round((+t.reps + +t.repsHi) / 2) : +t.reps; load = max * pctFor(reps + (10 - val)); }   /* a range aims at its middle */
+  else if (t.mode === 'rpe') { if (!(+t.reps >= 1)) return null; const reps = +t.repsHi > +t.reps ? (+t.aim || Math.round((+t.reps + +t.repsHi) / 2)) : +t.reps; load = max * pctFor(reps + (10 - val)); }   /* a range aims at what you usually do in it, else its middle */
   else return null;
   const added = ex.bw ? load - (bw || 0) : load;
   return clean(Math.max(0, roundTo(added, inc)));
@@ -317,7 +324,7 @@ function muscleScores(exById, sessions, from, to){
   const total = {}, by = {};
   MUSCLES.forEach(([k]) => { total[k] = 0; by[k] = {}; });
   sessions.forEach(s => {
-    if (s.start < from || s.start > to) return;
+    if (s.type === 'primer' || s.start < from || s.start > to) return;
     s.items.forEach(it => {
       const ex = exById[it.exId]; if (!ex) return;
       it.sets.forEach(x => {
@@ -472,6 +479,8 @@ function sessionVolume(exById, s){
 /* Records beaten in this session, compared with everything logged before it. A first attempt is not a record. */
 function sessionRecords(exById, sessions, s){
   const out = [];
+  if (s.type === 'primer') return out;
+  sessions = sessions.filter(o => o.type !== 'primer');
   [...new Set(s.items.map(i => i.exId))].forEach(id => {
     const ex = exById[id]; if (!ex) return;
     const now = s.items.filter(i => i.exId === id).flatMap(workingSets);
@@ -562,10 +571,11 @@ function flush(){
 const seedExercises = () => SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m:{ ...m }, bw:!!bw }));
 function fresh(unit){
   return { v:2, settings:{ unit, effort:'rpe', sens:'balanced', bodyweight:null, bar: unit === 'kg' ? 20 : 45, lockMin:30, low:10, high:20, lastBackup:null },
-    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[] };
+    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[], body:[] };
 }
 function adopt(state){
   S = upgrade(state, isoOf(new Date()));
+  S.body = S.body || [];
   const have = new Set(S.exercises.map(e => e.id));
   seedExercises().forEach(e => { if (!have.has(e.id)) S.exercises.push(e); });
 }
@@ -727,13 +737,20 @@ function lastSets(exId){
   }
   return [];
 }
+/* Within a rep range, aim for the reps you have actually been doing. */
+function aimed(exId, t){
+  const low = +t.reps, high = +t.repsHi;
+  if (!(high > low)) return t;
+  const mine = lastSets(exId).filter(x => !x.warm && +x.r >= low && +x.r <= high).map(x => +x.r).sort((a, b) => a - b);
+  return mine.length ? { ...t, aim: mine[Math.floor(mine.length / 2)] } : t;
+}
 /* What to suggest in the empty boxes of one set. */
 function suggest(item, j){
   const ex = exOf(item.exId), x = item.sets[j], t = x.t || {};
   const prior = item.sets.slice(0, j).reverse().find(p => !!p.warm === !!x.warm && p.w !== '');
   const last = lastSets(item.exId).filter(p => !!p.warm === !!x.warm);
   const ref = prior || last[j] || last[last.length - 1];
-  let weight = prescribe(ex, t, maxOf(ex.id), set_().bodyweight, incOf(ex));
+  let weight = prescribe(ex, aimed(ex.id, t), maxOf(ex.id), set_().bodyweight, incOf(ex));
   if (weight == null && ref) weight = ref.w;
   if (weight == null && ex.bw) weight = 0;
   const range = +t.repsHi > +t.reps;
@@ -883,7 +900,7 @@ const SCREENS = {
     if (!w) return head('Workout deleted');
     let h = head('Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
-    h += editorItems(w.items);
+    h += suggestLine(w.emph) + editorItems(w.items);
     h += `<button class="btn wide" data-act="additem">Add exercise</button>`;
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button>`;
@@ -895,7 +912,7 @@ const SCREENS = {
     const w = workoutById(a.wid) || {};
     return head(w.name || 'Workout') + `<p class="mute">Changes here apply to ${day(a.date, { weekday:'long', month:'long', day:'numeric' })} only.</p>
       <label class="row" style="margin-bottom:12px"><input type="checkbox" data-w="deload" ${ov.deload ? 'checked' : ''}> Deload (your maxes will not drop)</label>`
-      + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+      + suggestLine(curEmph()) + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
   },
 
   exercises(){
@@ -964,7 +981,7 @@ Object.assign(SCREENS, {
 
 function calcText(ex, r){
   if (r.mode === 'none' || isCardio(ex)) return '';
-  const w = prescribe(ex, r, maxOf(ex.id), set_().bodyweight, incOf(ex));
+  const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
 function editorItems(items){
@@ -1014,11 +1031,12 @@ function convertUnit(to){
   S.maxes.forEach(m => m.value = c(m.value));
   S.exercises.forEach(e => delete e.inc);
   allSessions().forEach(x => x.items.forEach(i => i.sets.forEach(y => { if (y.dist) y.dist = Math.round(y.dist * (to === 'kg' ? 1.609344 : 0.621371) * 100) / 100; })));
+  S.body.forEach(e => { e.weight = c(e.weight); LENGTHS.forEach(([k]) => { if (e[k] !== '' && e[k] != null) e[k] = Math.round(e[k] * (to === 'kg' ? 2.54 : 1 / 2.54) * 10) / 10; }); });
   s.bodyweight = c(s.bodyweight); s.bar = to === 'kg' ? 20 : 45; s.unit = to;
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+const newRow = (ex, type, emph) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer', ...SUGGESTED[emph] };
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.arg);
 const curType = () => (workoutById(view.name === 'occedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
@@ -1047,8 +1065,8 @@ const ACT = {
   startw(d){ startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
-  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
-  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType())); save(); render(); },
+  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type, curEmph())] }); save(); render(); }, type === 'cardio'); },
+  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType(), curEmph())); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
   moveup(d){ moveItem(curWorkout().items, +d.i, -1); save(); render(); },
@@ -1184,6 +1202,19 @@ if ('serviceWorker' in navigator && !inArtifact && window.isSecureContext && loc
 const TYPES = [['primer','Primer'],['workout','Workout'],['finisher','Finisher'],['cardio','Cardio']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[1])[1];
 const EMPHASES = ['Hypertrophy','Strength (general)','Strength (concentric)','Strength (eccentric)','Strength (isometric)','Power','Speed'];
+/* Starting points for new exercises in a block with this emphasis. All are editable. */
+const SUGGESTED = {
+  'Hypertrophy':{ sets:3, reps:8, repsHi:12, val:8 }, 'Strength (general)':{ sets:4, reps:4, repsHi:6, val:8 },
+  'Strength (concentric)':{ sets:4, reps:3, repsHi:5, val:8 }, 'Strength (eccentric)':{ sets:3, reps:4, repsHi:6, val:7.5 },
+  'Strength (isometric)':{ sets:3, reps:3, repsHi:5, val:7 }, 'Power':{ sets:4, reps:2, repsHi:3, val:7 }, 'Speed':{ sets:6, reps:2, repsHi:3, val:6 }
+};
+const suggestLine = emph => { const g = SUGGESTED[emph]; return g ? `<p class="mute">Suggested for ${emph.toLowerCase()}: ${g.sets} sets of ${g.reps}-${g.repsHi} at ${effortName()} ${effortLabel(g.val)}.</p>` : ''; };
+function curEmph(){
+  if (view.name !== 'occedit') return (workoutById(view.arg) || {}).emph;
+  const p = planById(view.arg.pid), e = p.entries.find(x => view.arg.key.startsWith(x.id + '|'));
+  const b = e && p.blocks.find(x => x.id === e.blockId);
+  return b && b.emph[0];
+}
 const REPEATS = [['none','Does not repeat'],['weekly','Every week'],['biweekly','Every 2 weeks'],['monthly','Every month']];
 const today = () => isoOf(new Date());
 const day = (iso, opts = { weekday:'short', month:'short', day:'numeric' }) => parseIso(iso).toLocaleDateString(undefined, opts);
@@ -1222,7 +1253,7 @@ SCREENS.plan = id => {
     h += `<div class="card"><label class="field"><span>Block ${i + 1}: ${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}</span><input data-p="bname" data-i="${i}" value="${esc(b.name)}" placeholder="Block name"></label>
       <label class="field"><span>Length</span><select data-p="bweeks" data-i="${i}">${options(Array.from({ length:24 }, (_, k) => [k + 1, `${k + 1} ${k ? 'weeks' : 'week'}`]), b.weeks)}</select></label>
       <div class="chips" role="group" aria-label="Emphasis">${EMPHASES.map(x => `<button data-act="emph" data-i="${i}" data-k="${x}" aria-pressed="${b.emph.includes(x)}">${x}</button>`).join('')}</div>
-      <label class="field"><span>Your own emphasis or notes</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
+      ${suggestLine(b.emph[0])}<label class="field"><span>Your own emphasis or notes</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
       <button class="btn sm bad" data-act="rmblock" data-i="${i}">Remove block</button></div>`;
   });
   h += `<button class="btn wide" data-act="addblock">Add block</button><h2>Workouts in this plan</h2>`;
@@ -1290,7 +1321,7 @@ Object.assign(ACT, {
     if (!date) date = today();
     if (until && repeat !== 'none' && until < date) return toast('The end date is before the first date.');
     let workoutId = $('#ew').value, made = null;
-    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true }; S.workouts.push(made); workoutId = made.id; }
+    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true, emph: blockId ? (p.blocks.find(x => x.id === blockId).emph[0] || '') : '' }; S.workouts.push(made); workoutId = made.id; }
     const e = { id:old ? old.id : uid(), workoutId, blockId, repeat };
     if (range){ e.offset = diffDays(range.start, date); e.untilOffset = until ? diffDays(range.start, until) : null; }
     else { e.date = date; e.until = until || null; }
@@ -1369,8 +1400,9 @@ function weekBars(){
 
 SCREENS.progress = () => {
   const mode = view.mode || 'activity';
-  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['body','Muscles']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
-  if (mode === 'body') return h + muscleBody();
+  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['muscles','Muscles'],['body','Body']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
+  if (mode === 'muscles') return h + muscleBody();
+  if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list">${list.slice(0, view.all ? 1e4 : 15).map(s => {
@@ -1380,6 +1412,40 @@ SCREENS.progress = () => {
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
 };
+
+const LENGTHS = [['waist','Waist'],['chest','Chest'],['arm','Arm'],['thigh','Thigh']];
+const METRICS = () => [['weight',`Weight, ${u()}`], ['fat','Body fat %'], ...LENGTHS.map(([k, l]) => [k, `${l}, ${u() === 'kg' ? 'cm' : 'in'}`])];
+const bodyRows = () => [...S.body].sort((a, b) => a.date < b.date ? 1 : -1);
+/* The newest weigh-in is the bodyweight used for pull-ups and dips. */
+function syncBodyweight(){ const last = bodyRows().find(e => +e.weight > 0); if (last) set_().bodyweight = +last.weight; }
+function bodyMetrics(){
+  const rows = bodyRows(), cols = METRICS(), weights = rows.filter(e => +e.weight > 0).reverse();
+  let h = '<button class="btn pri wide" data-act="bodyform" style="margin:0 0 12px">Add measurement</button>';
+  if (!rows.length) return h + '<p class="mute">Log your weight and measurements to see them change over time.</p>';
+  if (weights.length > 1){
+    const vals = weights.map(e => +e.weight), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+    const X = i => 36 + i * (298 / (weights.length - 1)), Y = v => 100 - (v - lo) / (hi - lo) * 90;
+    h += `<div class="card"><svg class="chart" viewBox="0 0 342 120" role="img" aria-label="Bodyweight over time">${[lo, hi].map(v => `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`).join('')}<polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/><text x="36" y="117">${day(weights[0].date, { month:'short', day:'numeric' })}</text><text x="338" y="117" text-anchor="end">${day(weights[weights.length - 1].date, { month:'short', day:'numeric' })}</text></svg></div>`;
+  }
+  return h + `<div class="tablewrap"><table><thead><tr><th>Date</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(e => `<tr><td><button class="link" data-act="bodyform" data-id="${e.id}">${day(e.date, { month:'short', day:'numeric' })}</button></td>${cols.map(([k]) => `<td class="num">${esc(e[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mute" style="margin-top:8px">Tap a date to change or delete it.</p>`;
+}
+
+Object.assign(ACT, {
+  bodyform(d){
+    const e = S.body.find(x => x.id === d.id) || { date:today() };
+    sheet(`<h2>${e.id ? 'Edit measurement' : 'Add measurement'}</h2><label class="field"><span>Date</span><input type="date" id="bd" value="${e.date}"></label>
+      <div class="two">${METRICS().map(([k, l]) => `<label class="field"><span>${l}</span><input id="b_${k}" inputmode="decimal" value="${esc(e[k] ?? '')}"></label>`).join('')}</div>
+      <button class="btn pri wide" data-act="savebody" data-id="${e.id || ''}">Save</button>${e.id ? `<button class="btn wide bad" data-act="rmbody" data-id="${e.id}">Delete</button>` : ''}<button class="btn wide" data-act="close">Cancel</button>`);
+  },
+  savebody(d){
+    const e = { id:d.id || uid(), date:$('#bd').value || today() };
+    METRICS().forEach(([k]) => e[k] = toNum($('#b_' + k).value));
+    if (METRICS().every(([k]) => e[k] === '')) return toast('Enter at least one measurement.');
+    S.body = [...S.body.filter(x => x.id !== e.id), e];
+    syncBodyweight(); save(); closeSheet(); render();
+  },
+  rmbody(d){ S.body = S.body.filter(x => x.id !== d.id); syncBodyweight(); save(); closeSheet(); render(); }
+});
 
 Object.assign(ACT, {
   mode(d){ view.mode = d.k; render(); },

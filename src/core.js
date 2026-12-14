@@ -110,6 +110,7 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
   const c = SENS[sensKey] || SENS.balanced;
   const events = [];
   sessions.forEach(s => {
+    if (s.type === 'primer') return;
     const sets = [];
     s.items.forEach(it => { if (it.exId === ex.id) it.sets.forEach(x => sets.push(x)); });
     if (sets.some(x => x.done)) events.push({ t:s.start, s, sets });
@@ -172,7 +173,7 @@ function prescribe(ex, t, max, bw, inc){
   if (!max || !(val > 0)) return null;
   let load;
   if (t.mode === 'pct') load = max * val / 100;
-  else if (t.mode === 'rpe') { if (!(+t.reps >= 1)) return null; const reps = +t.repsHi > +t.reps ? Math.round((+t.reps + +t.repsHi) / 2) : +t.reps; load = max * pctFor(reps + (10 - val)); }   /* a range aims at its middle */
+  else if (t.mode === 'rpe') { if (!(+t.reps >= 1)) return null; const reps = +t.repsHi > +t.reps ? (+t.aim || Math.round((+t.reps + +t.repsHi) / 2)) : +t.reps; load = max * pctFor(reps + (10 - val)); }   /* a range aims at what you usually do in it, else its middle */
   else return null;
   const added = ex.bw ? load - (bw || 0) : load;
   return clean(Math.max(0, roundTo(added, inc)));
@@ -195,7 +196,7 @@ function muscleScores(exById, sessions, from, to){
   const total = {}, by = {};
   MUSCLES.forEach(([k]) => { total[k] = 0; by[k] = {}; });
   sessions.forEach(s => {
-    if (s.start < from || s.start > to) return;
+    if (s.type === 'primer' || s.start < from || s.start > to) return;
     s.items.forEach(it => {
       const ex = exById[it.exId]; if (!ex) return;
       it.sets.forEach(x => {

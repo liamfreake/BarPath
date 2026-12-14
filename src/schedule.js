@@ -126,6 +126,8 @@ function sessionVolume(exById, s){
 /* Records beaten in this session, compared with everything logged before it. A first attempt is not a record. */
 function sessionRecords(exById, sessions, s){
   const out = [];
+  if (s.type === 'primer') return out;
+  sessions = sessions.filter(o => o.type !== 'primer');
   [...new Set(s.items.map(i => i.exId))].forEach(id => {
     const ex = exById[id]; if (!ex) return;
     const now = s.items.filter(i => i.exId === id).flatMap(workingSets);

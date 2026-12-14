@@ -71,10 +71,11 @@ function flush(){
 const seedExercises = () => SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m:{ ...m }, bw:!!bw }));
 function fresh(unit){
   return { v:2, settings:{ unit, effort:'rpe', sens:'balanced', bodyweight:null, bar: unit === 'kg' ? 20 : 45, lockMin:30, low:10, high:20, lastBackup:null },
-    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[] };
+    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[], body:[] };
 }
 function adopt(state){
   S = upgrade(state, isoOf(new Date()));
+  S.body = S.body || [];
   const have = new Set(S.exercises.map(e => e.id));
   seedExercises().forEach(e => { if (!have.has(e.id)) S.exercises.push(e); });
 }
@@ -236,13 +237,20 @@ function lastSets(exId){
   }
   return [];
 }
+/* Within a rep range, aim for the reps you have actually been doing. */
+function aimed(exId, t){
+  const low = +t.reps, high = +t.repsHi;
+  if (!(high > low)) return t;
+  const mine = lastSets(exId).filter(x => !x.warm && +x.r >= low && +x.r <= high).map(x => +x.r).sort((a, b) => a - b);
+  return mine.length ? { ...t, aim: mine[Math.floor(mine.length / 2)] } : t;
+}
 /* What to suggest in the empty boxes of one set. */
 function suggest(item, j){
   const ex = exOf(item.exId), x = item.sets[j], t = x.t || {};
   const prior = item.sets.slice(0, j).reverse().find(p => !!p.warm === !!x.warm && p.w !== '');
   const last = lastSets(item.exId).filter(p => !!p.warm === !!x.warm);
   const ref = prior || last[j] || last[last.length - 1];
-  let weight = prescribe(ex, t, maxOf(ex.id), set_().bodyweight, incOf(ex));
+  let weight = prescribe(ex, aimed(ex.id, t), maxOf(ex.id), set_().bodyweight, incOf(ex));
   if (weight == null && ref) weight = ref.w;
   if (weight == null && ex.bw) weight = 0;
   const range = +t.repsHi > +t.reps;
@@ -392,7 +400,7 @@ const SCREENS = {
     if (!w) return head('Workout deleted');
     let h = head('Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
-    h += editorItems(w.items);
+    h += suggestLine(w.emph) + editorItems(w.items);
     h += `<button class="btn wide" data-act="additem">Add exercise</button>`;
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button>`;
@@ -404,7 +412,7 @@ const SCREENS = {
     const w = workoutById(a.wid) || {};
     return head(w.name || 'Workout') + `<p class="mute">Changes here apply to ${day(a.date, { weekday:'long', month:'long', day:'numeric' })} only.</p>
       <label class="row" style="margin-bottom:12px"><input type="checkbox" data-w="deload" ${ov.deload ? 'checked' : ''}> Deload (your maxes will not drop)</label>`
-      + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+      + suggestLine(curEmph()) + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
   },
 
   exercises(){
@@ -473,7 +481,7 @@ Object.assign(SCREENS, {
 
 function calcText(ex, r){
   if (r.mode === 'none' || isCardio(ex)) return '';
-  const w = prescribe(ex, r, maxOf(ex.id), set_().bodyweight, incOf(ex));
+  const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
 function editorItems(items){
@@ -523,11 +531,12 @@ function convertUnit(to){
   S.maxes.forEach(m => m.value = c(m.value));
   S.exercises.forEach(e => delete e.inc);
   allSessions().forEach(x => x.items.forEach(i => i.sets.forEach(y => { if (y.dist) y.dist = Math.round(y.dist * (to === 'kg' ? 1.609344 : 0.621371) * 100) / 100; })));
+  S.body.forEach(e => { e.weight = c(e.weight); LENGTHS.forEach(([k]) => { if (e[k] !== '' && e[k] != null) e[k] = Math.round(e[k] * (to === 'kg' ? 2.54 : 1 / 2.54) * 10) / 10; }); });
   s.bodyweight = c(s.bodyweight); s.bar = to === 'kg' ? 20 : 45; s.unit = to;
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+const newRow = (ex, type, emph) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer', ...SUGGESTED[emph] };
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.arg);
 const curType = () => (workoutById(view.name === 'occedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
@@ -556,8 +565,8 @@ const ACT = {
   startw(d){ startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
-  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
-  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType())); save(); render(); },
+  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type, curEmph())] }); save(); render(); }, type === 'cardio'); },
+  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType(), curEmph())); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
   moveup(d){ moveItem(curWorkout().items, +d.i, -1); save(); render(); },

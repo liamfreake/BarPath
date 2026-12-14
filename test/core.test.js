@@ -27,4 +27,7 @@ assert.strictEqual(c.prescribe(ex, {mode:'rpe', val:8, reps:5}, null, 0, 5), nul
 const sc = c.muscleScores({squat:ex}, [sess([s(300,5,9), s(300,5,8), s(135,5,5,true)])], 0, 1e12);
 assert(Math.abs(sc.total.quad - 1.85) < 1e-9 && Math.abs(sc.total.glute - 1.3875) < 1e-9);
 assert.deepStrictEqual(c.platesFor(315,45,'lb').plates, [45,45,45]);
+assert.strictEqual(max([base, sess([s(400,5,8)], {type:'primer'})]), m0, 'primers never move the max');
+assert.strictEqual(c.muscleScores({squat:ex}, [sess([s(300,5,9)], {type:'primer'})], 0, 1e12).total.quad, 0);
+assert(c.prescribe(ex, {mode:'rpe', val:8, reps:5, repsHi:10, aim:10}, 400, 0, 5) < c.prescribe(ex, {mode:'rpe', val:8, reps:5, repsHi:10, aim:5}, 400, 0, 5));
 console.log('core ok');

@@ -2,6 +2,19 @@
 const TYPES = [['primer','Primer'],['workout','Workout'],['finisher','Finisher'],['cardio','Cardio']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[1])[1];
 const EMPHASES = ['Hypertrophy','Strength (general)','Strength (concentric)','Strength (eccentric)','Strength (isometric)','Power','Speed'];
+/* Starting points for new exercises in a block with this emphasis. All are editable. */
+const SUGGESTED = {
+  'Hypertrophy':{ sets:3, reps:8, repsHi:12, val:8 }, 'Strength (general)':{ sets:4, reps:4, repsHi:6, val:8 },
+  'Strength (concentric)':{ sets:4, reps:3, repsHi:5, val:8 }, 'Strength (eccentric)':{ sets:3, reps:4, repsHi:6, val:7.5 },
+  'Strength (isometric)':{ sets:3, reps:3, repsHi:5, val:7 }, 'Power':{ sets:4, reps:2, repsHi:3, val:7 }, 'Speed':{ sets:6, reps:2, repsHi:3, val:6 }
+};
+const suggestLine = emph => { const g = SUGGESTED[emph]; return g ? `<p class="mute">Suggested for ${emph.toLowerCase()}: ${g.sets} sets of ${g.reps}-${g.repsHi} at ${effortName()} ${effortLabel(g.val)}.</p>` : ''; };
+function curEmph(){
+  if (view.name !== 'occedit') return (workoutById(view.arg) || {}).emph;
+  const p = planById(view.arg.pid), e = p.entries.find(x => view.arg.key.startsWith(x.id + '|'));
+  const b = e && p.blocks.find(x => x.id === e.blockId);
+  return b && b.emph[0];
+}
 const REPEATS = [['none','Does not repeat'],['weekly','Every week'],['biweekly','Every 2 weeks'],['monthly','Every month']];
 const today = () => isoOf(new Date());
 const day = (iso, opts = { weekday:'short', month:'short', day:'numeric' }) => parseIso(iso).toLocaleDateString(undefined, opts);
@@ -40,7 +53,7 @@ SCREENS.plan = id => {
     h += `<div class="card"><label class="field"><span>Block ${i + 1}: ${day(ranges[b.id].start, { month:'short', day:'numeric' })} to ${day(ranges[b.id].end, { month:'short', day:'numeric' })}</span><input data-p="bname" data-i="${i}" value="${esc(b.name)}" placeholder="Block name"></label>
       <label class="field"><span>Length</span><select data-p="bweeks" data-i="${i}">${options(Array.from({ length:24 }, (_, k) => [k + 1, `${k + 1} ${k ? 'weeks' : 'week'}`]), b.weeks)}</select></label>
       <div class="chips" role="group" aria-label="Emphasis">${EMPHASES.map(x => `<button data-act="emph" data-i="${i}" data-k="${x}" aria-pressed="${b.emph.includes(x)}">${x}</button>`).join('')}</div>
-      <label class="field"><span>Your own emphasis or notes</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
+      ${suggestLine(b.emph[0])}<label class="field"><span>Your own emphasis or notes</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
       <button class="btn sm bad" data-act="rmblock" data-i="${i}">Remove block</button></div>`;
   });
   h += `<button class="btn wide" data-act="addblock">Add block</button><h2>Workouts in this plan</h2>`;
@@ -108,7 +121,7 @@ Object.assign(ACT, {
     if (!date) date = today();
     if (until && repeat !== 'none' && until < date) return toast('The end date is before the first date.');
     let workoutId = $('#ew').value, made = null;
-    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true }; S.workouts.push(made); workoutId = made.id; }
+    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true, emph: blockId ? (p.blocks.find(x => x.id === blockId).emph[0] || '') : '' }; S.workouts.push(made); workoutId = made.id; }
     const e = { id:old ? old.id : uid(), workoutId, blockId, repeat };
     if (range){ e.offset = diffDays(range.start, date); e.untilOffset = until ? diffDays(range.start, until) : null; }
     else { e.date = date; e.until = until || null; }

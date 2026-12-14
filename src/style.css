@@ -96,4 +96,10 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--blue)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stats .card{margin:0}.stats b{display:block;font-size:28px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block}
+.tablewrap{overflow-x:auto;background:var(--card);border-radius:14px}
+table{border-collapse:collapse;min-width:100%;font-size:14px}
+th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+td.num{font-size:18px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

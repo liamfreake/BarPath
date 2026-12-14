@@ -37,8 +37,9 @@ function weekBars(){
 
 SCREENS.progress = () => {
   const mode = view.mode || 'activity';
-  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['body','Muscles']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
-  if (mode === 'body') return h + muscleBody();
+  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['muscles','Muscles'],['body','Body']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
+  if (mode === 'muscles') return h + muscleBody();
+  if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list">${list.slice(0, view.all ? 1e4 : 15).map(s => {
@@ -48,6 +49,40 @@ SCREENS.progress = () => {
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
 };
+
+const LENGTHS = [['waist','Waist'],['chest','Chest'],['arm','Arm'],['thigh','Thigh']];
+const METRICS = () => [['weight',`Weight, ${u()}`], ['fat','Body fat %'], ...LENGTHS.map(([k, l]) => [k, `${l}, ${u() === 'kg' ? 'cm' : 'in'}`])];
+const bodyRows = () => [...S.body].sort((a, b) => a.date < b.date ? 1 : -1);
+/* The newest weigh-in is the bodyweight used for pull-ups and dips. */
+function syncBodyweight(){ const last = bodyRows().find(e => +e.weight > 0); if (last) set_().bodyweight = +last.weight; }
+function bodyMetrics(){
+  const rows = bodyRows(), cols = METRICS(), weights = rows.filter(e => +e.weight > 0).reverse();
+  let h = '<button class="btn pri wide" data-act="bodyform" style="margin:0 0 12px">Add measurement</button>';
+  if (!rows.length) return h + '<p class="mute">Log your weight and measurements to see them change over time.</p>';
+  if (weights.length > 1){
+    const vals = weights.map(e => +e.weight), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
+    const X = i => 36 + i * (298 / (weights.length - 1)), Y = v => 100 - (v - lo) / (hi - lo) * 90;
+    h += `<div class="card"><svg class="chart" viewBox="0 0 342 120" role="img" aria-label="Bodyweight over time">${[lo, hi].map(v => `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`).join('')}<polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/><text x="36" y="117">${day(weights[0].date, { month:'short', day:'numeric' })}</text><text x="338" y="117" text-anchor="end">${day(weights[weights.length - 1].date, { month:'short', day:'numeric' })}</text></svg></div>`;
+  }
+  return h + `<div class="tablewrap"><table><thead><tr><th>Date</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(e => `<tr><td><button class="link" data-act="bodyform" data-id="${e.id}">${day(e.date, { month:'short', day:'numeric' })}</button></td>${cols.map(([k]) => `<td class="num">${esc(e[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mute" style="margin-top:8px">Tap a date to change or delete it.</p>`;
+}
+
+Object.assign(ACT, {
+  bodyform(d){
+    const e = S.body.find(x => x.id === d.id) || { date:today() };
+    sheet(`<h2>${e.id ? 'Edit measurement' : 'Add measurement'}</h2><label class="field"><span>Date</span><input type="date" id="bd" value="${e.date}"></label>
+      <div class="two">${METRICS().map(([k, l]) => `<label class="field"><span>${l}</span><input id="b_${k}" inputmode="decimal" value="${esc(e[k] ?? '')}"></label>`).join('')}</div>
+      <button class="btn pri wide" data-act="savebody" data-id="${e.id || ''}">Save</button>${e.id ? `<button class="btn wide bad" data-act="rmbody" data-id="${e.id}">Delete</button>` : ''}<button class="btn wide" data-act="close">Cancel</button>`);
+  },
+  savebody(d){
+    const e = { id:d.id || uid(), date:$('#bd').value || today() };
+    METRICS().forEach(([k]) => e[k] = toNum($('#b_' + k).value));
+    if (METRICS().every(([k]) => e[k] === '')) return toast('Enter at least one measurement.');
+    S.body = [...S.body.filter(x => x.id !== e.id), e];
+    syncBodyweight(); save(); closeSheet(); render();
+  },
+  rmbody(d){ S.body = S.body.filter(x => x.id !== d.id); syncBodyweight(); save(); closeSheet(); render(); }
+});
 
 Object.assign(ACT, {
   mode(d){ view.mode = d.k; render(); },
