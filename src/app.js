@@ -76,6 +76,7 @@ function fresh(unit){
 function adopt(state){
   S = upgrade(state, isoOf(new Date()));
   S.body = S.body || [];
+  S.plans.forEach(p => p.blocks.forEach(b => { if (b.name && !b.note && !b.emph.length) b.note = b.name; delete b.name; }));
   const have = new Set(S.exercises.map(e => e.id));
   seedExercises().forEach(e => { if (!have.has(e.id)) S.exercises.push(e); });
 }
@@ -110,7 +111,7 @@ const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" $
 function tidy(){
   if (view.name !== 'occedit' || !S) return;
   const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
-  if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ delete p.overrides[view.arg.key]; save(); }
+  if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ if (ov.date) delete ov.items; else delete p.overrides[view.arg.key]; save(); }
 }
 function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; render(); scrollTo(0, p.y || 0); }
@@ -122,6 +123,7 @@ function render(){
   const y = scrollY;
   const tabs = [['train','Train'],['build','Plans'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
+  $('#app').classList.toggle('wide', view.name === 'block');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
     + `<nav>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
@@ -131,7 +133,7 @@ function render(){
 /* ---------- sign in ---------- */
 const gateArt = '<div class="plates" aria-hidden="true"><b class="bar"></b><i style="height:46px;background:var(--red)"></i><i style="height:46px;background:var(--blue)"></i><i style="height:38px;background:var(--yellow)"></i><i style="height:30px;background:var(--green)"></i><b class="bar"></b></div>';
 async function gate(){
-  S = KEY = null; closeSheet();
+  S = KEY = null; closeSheet(); $('#app').classList.remove('wide');
   const blob = await readBlob();
   const lockUser = '<input type="text" name="username" value="lift log" autocomplete="username" hidden>';
   $('#app').innerHTML = blob ? `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Enter your password to unlock your training data.</p>
@@ -400,7 +402,7 @@ const SCREENS = {
     if (!w) return head('Workout deleted');
     let h = head('Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
-    h += suggestLine(w.emph) + editorItems(w.items);
+    h += editorItems(w.items);
     h += `<button class="btn wide" data-act="additem">Add exercise</button>`;
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button>`;
@@ -408,11 +410,11 @@ const SCREENS = {
 
   occedit(a){
     const p = planById(a.pid), ov = p && p.overrides[a.key];
-    if (!ov || ov.skip) return head('Changes removed');
+    if (!ov || ov.skip || !ov.items) return head('Changes removed');
     const w = workoutById(a.wid) || {};
     return head(w.name || 'Workout') + `<p class="mute">Changes here apply to ${day(a.date, { weekday:'long', month:'long', day:'numeric' })} only.</p>
       <label class="row" style="margin-bottom:12px"><input type="checkbox" data-w="deload" ${ov.deload ? 'checked' : ''}> Deload (your maxes will not drop)</label>`
-      + suggestLine(curEmph()) + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+      + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
   },
 
   exercises(){
@@ -536,11 +538,11 @@ function convertUnit(to){
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type, emph) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer', ...SUGGESTED[emph] };
+const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.arg);
 const curType = () => (workoutById(view.name === 'occedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
-const curPlan = () => S.plans.find(x => x.id === view.arg);
+const curPlan = () => S.plans.find(x => x.id === (view.name === 'block' ? view.arg.pid : view.arg));
 const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
@@ -565,8 +567,8 @@ const ACT = {
   startw(d){ startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
-  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type, curEmph())] }); save(); render(); }, type === 'cardio'); },
-  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType(), curEmph())); save(); render(); },
+  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
+  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType())); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
   moveup(d){ moveItem(curWorkout().items, +d.i, -1); save(); render(); },
@@ -670,7 +672,7 @@ function onEdit(el, committed){
     if (d.p === 'name') p.name = el.value;
     else if (d.p === 'start'){ if (el.value) p.start = el.value; if (committed) render(); }
     else if (d.p === 'bweeks'){ p.blocks[d.i].weeks = +el.value; if (committed) render(); }
-    else p.blocks[d.i][d.p === 'bname' ? 'name' : 'note'] = el.value;
+    else p.blocks[d.i].note = el.value;
     save();
   } else if (d.x && committed){               /* exercise settings */
     const e = exOf(d.id);

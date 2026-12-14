@@ -102,4 +102,32 @@ th,td{padding:6px 12px;text-align:right;border-bottom:1px solid var(--line);whit
 th:first-child,td:first-child{text-align:left}
 th{color:var(--mute);font-weight:600}
 td.num{font-size:18px}
+/* block calendar: days stack on a phone, seven columns on a wide screen */
+.weeknav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.weeknav b{flex:1;text-align:center}
+.week{display:grid;gap:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.day{background:var(--card);border-radius:12px;padding:8px 10px;border:2px solid transparent;min-width:0}
+.day.over-drop{border-color:var(--blue)}
+.day header{display:flex;justify-content:space-between;align-items:center}
+.day header b{font-family:var(--num);font-size:18px}
+.day.today header b{color:var(--blue)}
+.wo{border:1px solid var(--line);border-radius:9px;margin-top:6px;overflow:hidden}
+.wo.over-drop{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.wo.skipped{opacity:.5;text-decoration:line-through}
+.wohead,.lift{display:flex;align-items:center;gap:4px;min-width:0}
+.wohead{background:var(--field)}
+.lift{border-top:1px solid var(--line)}
+.grip{flex:none;width:36px;min-height:40px;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:18px;touch-action:none;cursor:grab}
+.lift button,.wohead button{flex:1;min-width:0;background:none;border:0;text-align:left;padding:5px 8px 5px 0;min-height:40px;overflow-wrap:anywhere}
+.wohead button{font-weight:700}
+.lift small{display:block;color:var(--mute);font-size:12px}
+.ghost{position:fixed;z-index:30;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 12px;font-weight:700;transform:translate(-20px,-120%);max-width:70vw}
+.dragging{opacity:.35}
+@media (min-width:860px){
+  #app.wide{max-width:1240px}
+  .week{grid-template-columns:repeat(7,minmax(0,1fr));align-items:stretch}
+  .day{padding:6px}
+  .grip{width:22px}
+  .lift button,.wohead button{font-size:13px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
