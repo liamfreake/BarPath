@@ -1,0 +1,17 @@
+const assert = require('assert');
+const s = require('../src/schedule.js');
+const plan = { start:'2026-12-14', blocks:[{id:'a',weeks:2},{id:'b',weeks:3}], overrides:{}, entries:[] };
+assert.deepStrictEqual(s.blockRanges(plan).b, { start:'2026-12-28', end:'2027-01-17' });
+const dates = e => s.entryDates(plan, e).map(o => o.date);
+assert.deepStrictEqual(dates({ blockId:'a', offset:2, repeat:'weekly' }), ['2026-12-16','2026-12-23']);
+assert.deepStrictEqual(dates({ blockId:'b', offset:0, repeat:'biweekly' }), ['2026-12-28','2027-01-11']);
+assert.deepStrictEqual(dates({ date:'2027-01-31', repeat:'monthly', until:'2027-04-30' }), ['2027-01-31','2027-03-31']);
+assert.deepStrictEqual(dates({ date:'2027-03-08', repeat:'weekly', until:'2027-03-22' }), ['2027-03-08','2027-03-15','2027-03-22'], 'clock change');
+assert.deepStrictEqual(dates({ date:'2027-01-05', repeat:'none' }), ['2027-01-05']);
+const mk = () => [{n:'x'},{n:'a',ss:false},{n:'b',ss:true},{n:'y',ss:false}];
+const show = l => l.map(i => (i.ss ? '+' : '') + i.n).join(' ');
+assert.strictEqual(show(s.moveItem(mk(), 2, -1)), 'x b +a y');
+assert.strictEqual(show(s.moveItem(mk(), 1, -1)), 'a +b x y');
+assert.strictEqual(show(s.moveItem(mk(), 0, 1)), 'a +b x y');
+assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
+console.log('schedule ok');
