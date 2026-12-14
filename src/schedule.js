@@ -133,7 +133,22 @@ function dropEntry(plan, entry){
   plan.entries = plan.entries.filter(e => e !== entry);
   Object.keys(plan.overrides).forEach(k => { if (k.startsWith(entry.id + '|')) delete plan.overrides[k]; });
 }
-/* Changing "every week" must not alter a saved workout or one shared with another date, so take a private copy. */
+/* A change to later weeks leaves the earlier ones as they were, so training history stays put. */
+function keepEarlier(state, plan, entry, n){
+  occurrences(plan).filter(o => o.entry === entry && o.n < n).forEach(o => {
+    if (o.override && o.override.skip) setOverride(plan, entry.id, o.n, { date:o.date });
+    else setOverride(plan, entry.id, o.n, { date:o.date, items:copy(itemsOn(state, o)) });
+  });
+}
+/* Stop an entry repeating from occurrence `o` on; drop it if nothing visible is left. */
+function endBefore(plan, entry, o){
+  const range = entry.blockId && blockRanges(plan)[entry.blockId];
+  if (range) entry.untilOffset = diffDays(range.start, o.home) - 1;
+  else entry.until = addDays(o.home, -1);
+  Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === entry.id && +n >= o.n) delete plan.overrides[k]; });
+  if (occurrences(plan).every(x => x.entry !== entry || (x.override && x.override.moved))) dropEntry(plan, entry);
+}
+/* Changing later weeks must not alter a saved workout or one shared with another date, so take a private copy. */
 function ownWorkout(state, entry, newId){
   const w = state.workouts.find(x => x.id === entry.workoutId);
   const uses = state.plans.flatMap(p => p.entries).filter(e => e.workoutId === w.id).length;
@@ -158,12 +173,13 @@ function shiftEntry(plan, e, delta){
   }
 }
 
-/* scope 'one' changes this date only; 'all' changes every week. */
+/* scope 'one' changes this date only; 'all' changes this week and every later one. */
 function moveWorkout(state, plan, from, toDate, scope){
   const o = findOcc(plan, from.entryId, from.n); if (!o || o.date === toDate) return false;
   if (scope === 'all' && o.entry.repeat !== 'none'){
     const delta = diffDays(o.date, toDate);
-    Object.keys(plan.overrides).forEach(k => { if (k.startsWith(o.entry.id + '|')) delete plan.overrides[k].date; });
+    keepEarlier(state, plan, o.entry, o.n);
+    Object.keys(plan.overrides).forEach(k => { const [id, n] = k.split('|'); if (id === o.entry.id && +n >= o.n) delete plan.overrides[k].date; });
     shiftEntry(plan, o.entry, delta);
   } else setOverride(plan, o.entry.id, o.n, { date: toDate === o.home ? undefined : toDate });
   return true;
@@ -181,24 +197,25 @@ function moveExercise(state, plan, from, index, to, scope, newId){
 
   const inBase = src.items.findIndex((it, k) => it.exId === item.exId && (k === index || !src.items[index] || src.items[index].exId !== item.exId));
   if (scope === 'all' && o.entry.repeat !== 'none' && inBase >= 0){
-    const without = entry => Object.keys(plan.overrides).forEach(k => {
-      const list = k.startsWith(entry.id + '|') && plan.overrides[k].items;
-      const at = list ? list.findIndex(it => it.exId === item.exId) : -1; if (at >= 0) takeOut(list, at);
-    });
+    const later = (entry, n) => Object.keys(plan.overrides).filter(k => k.startsWith(entry.id + '|') && +k.split('|')[1] >= n).map(k => plan.overrides[k]);
     const delta = diffDays(o.date, to.date);
     let dest = target && target.entry !== o.entry && target.entry.repeat === o.entry.repeat ? target.entry : null;
+    keepEarlier(state, plan, o.entry, o.n);
+    if (dest) keepEarlier(state, plan, dest, target.n);
     const mine = ownWorkout(state, o.entry, newId);
-    takeOut(mine.items, inBase); without(o.entry);
+    takeOut(mine.items, inBase);
+    later(o.entry, o.n).forEach(ov => { const at = ov.items ? ov.items.findIndex(it => it.exId === item.exId) : -1; if (at >= 0) takeOut(ov.items, at); });
     if (dest){
       ownWorkout(state, dest, newId).items.push(copy(moved));
-      Object.keys(plan.overrides).forEach(k => { if (k.startsWith(dest.id + '|') && plan.overrides[k].items) plan.overrides[k].items.push(copy(moved)); });
+      later(dest, target.n).forEach(ov => { if (ov.items) ov.items.push(copy(moved)); });
     } else {
       const w = { id:newId(), name:src.name, type:src.type, planOnly:true, items:[copy(moved)] };
       state.workouts.push(w);
       const next = { ...o.entry, id:newId(), workoutId:w.id };
       shiftEntry(plan, next, delta); plan.entries.push(next);
+      for (let n = 0; n < o.n; n++) setOverride(plan, next.id, n, { skip:true, moved:true });
     }
-    if (!mine.items.length) dropEntry(plan, o.entry);
+    if (!mine.items.length) endBefore(plan, o.entry, o);   /* nothing left to do on the old day */
     return true;
   }
 

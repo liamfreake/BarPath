@@ -59,7 +59,7 @@ function requestMove(what, to){
   if (!e || !src || (src.date === to.date && (what.x == null || !to.entryId || (to.entryId === what.e && to.n === what.n)))) return;
   if (e.repeat === 'none' || !week.includes(to.date)) return applyMove(what, to, 'one');
   sheet(`<h2>Move to ${day(to.date, { weekday:'long' })}</h2><p>${esc(what.label)}</p>
-    <button class="btn pri wide" data-act="movescope" data-k="one">This week only</button><button class="btn wide" data-act="movescope" data-k="all">Every week</button><button class="btn wide" data-act="close">Cancel</button>`, { what, to });
+    <button class="btn pri wide" data-act="movescope" data-k="one">This week only</button><button class="btn wide" data-act="movescope" data-k="all">This week and later</button><button class="btn wide" data-act="close">Cancel</button>`, { what, to });
 }
 
 Object.assign(ACT, {
