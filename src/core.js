@@ -61,6 +61,12 @@ const SEED = [
   ['cablecrunch','Cable crunch','cable',{abs:1}],
   ['legraise','Hanging leg raise','bodyweight',{abs:1,fore:.25}],
   ['abwheel','Ab wheel','bodyweight',{abs:1,lats:.25}],
+  ['pclean','Power clean','barbell',{glute:.75,quad:.75,ham:.5,uback:.75,lback:.5,calf:.25,fore:.25}],
+  ['hclean','Hang power clean','barbell',{glute:.75,quad:.5,ham:.5,uback:.75,lback:.5,fore:.25}],
+  ['psnatch','Power snatch','barbell',{glute:.75,quad:.75,ham:.5,uback:.75,sdelt:.5,lback:.5}],
+  ['pushpress','Push press','barbell',{fdelt:1,tri:.5,sdelt:.5,quad:.25,glute:.25}],
+  ['jumpsquat','Jump squat','barbell',{quad:1,glute:.75,calf:.5}],
+  ['tbjump','Trap bar jump','barbell',{quad:1,glute:.75,calf:.5,uback:.25}],
   ['run','Running','cardio',{}],
   ['walk','Walking','cardio',{}],
   ['bike','Stationary bike','cardio',{}],
@@ -170,13 +176,32 @@ function prescribe(ex, t, max, bw, inc){
   if (!t) return null;
   const val = +t.val;
   if (t.mode === 'wt') return isFinite(val) && t.val !== '' ? val : null;
-  if (!max || !(val > 0)) return null;
   let load;
-  if (t.mode === 'pct') load = max * val / 100;
+  if (t.mode === 'speed' && t.load > 0) load = t.load;          /* worked out from your own bar speeds */
+  else if (!max || !(val > 0)) return null;
+  else if (t.mode === 'pct' || t.mode === 'speed') load = max * val / 100;
   else if (t.mode === 'rpe') { if (!(+t.reps >= 1)) return null; const reps = +t.repsHi > +t.reps ? (+t.aim || Math.round((+t.reps + +t.repsHi) / 2)) : +t.reps; load = max * pctFor(reps + (10 - val)); }   /* a range aims at what you usually do in it, else its middle */
   else return null;
   const added = ex.bw ? load - (bw || 0) : load;
   return clean(Math.max(0, roundTo(added, inc)));
+}
+
+/* The load that should move at `target` m/s, going by the bar speeds you have logged. Null until there are any. */
+function speedLoad(ex, sessions, target){
+  const pts = [];
+  sessions.slice(-12).forEach(s => s.items.forEach(it => { if (it.exId === ex.id) it.sets.forEach(x => {
+    const v = +x.v, load = loadOf(ex, x);
+    if (x.done && !x.warm && v > 0 && load > 0) pts.push([load, v]);
+  }); }));
+  if (!pts.length) return null;
+  const loads = pts.map(p => p[0]), low = Math.min(...loads), high = Math.max(...loads);
+  if (high > low){
+    const n = pts.length, mx = loads.reduce((a, b) => a + b, 0) / n, mv = pts.reduce((a, p) => a + p[1], 0) / n;
+    const slope = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - mv), 0) / pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+    if (slope < 0) return Math.min(high * 1.15, Math.max(low * .8, mx + (target - mv) / slope));
+  }
+  const [load, v] = pts[pts.length - 1];
+  return v < target ? load * .95 : load;
 }
 
 /* How much of a full hard set this was, by effort. */
@@ -223,4 +248,4 @@ function platesFor(weight, bar, unit){
   return { plates: out, short: clean(side * 2) };
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, effort, muscleScores, platesFor };
+if (typeof module !== 'undefined') module.exports = { MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, effort, muscleScores, platesFor };

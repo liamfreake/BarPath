@@ -51,12 +51,14 @@ function entryDates(plan, e){
 
 const occKey = (entryId, n) => entryId + '|' + n;
 function occurrences(plan, from, to){
-  const out = [];
+  const out = [], ranges = plan.start ? blockRanges(plan) : {};
   (plan.entries || []).forEach(e => entryDates(plan, e).forEach(o => {
     const override = (plan.overrides || {})[occKey(e.id, o.n)] || null;
     const date = override && override.shift ? addDays(o.date, override.shift) : (override && override.date) || o.date;
     if ((from && date < from) || (to && date > to)) return;
-    out.push({ entry:e, n:o.n, date, home:o.date, override });
+    const block = e.blockId ? (plan.blocks || []).find(b => b.id === e.blockId) || null : null;
+    const week = block ? Math.min(block.weeks - 1, Math.max(0, Math.floor(diffDays(ranges[block.id].start, date) / 7))) : null;
+    out.push({ entry:e, n:o.n, date, home:o.date, override, block, week });
   }));
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
@@ -124,10 +126,50 @@ function moveItem(items, i, by){
 /* A block is called by its type. */
 const blockTitle = (b, i) => [...(b.emph || []), b.note].filter(Boolean).join(' + ') || `Block ${i + 1}`;
 
+/* ---- progressive overload: what each repeated lift does week by week inside a block ---- */
+const CATS = [['main','Key strength'],['comp','Compound accessory'],['iso','Isolated accessory'],['power','Power'],['own','No progression']];
+const wk = (sets, reps, mode, val, more) => ({ sets, reps, repsHi:'', mode, val, ...more });
+const PROG = {
+  main:  [wk(2,6,'pct',70), wk(3,5,'pct',75), wk(4,4,'pct',80), wk(2,3,'pct',85)],
+  comp:  [wk(2,5,'rpe',8,{ repsHi:8 }), wk(2,5,'rpe',9,{ repsHi:8 }), wk(2,5,'rpe',10,{ repsHi:8 }), wk(1,5,'rpe',6,{ repsHi:8 })],
+  iso:   Array(4).fill(wk(2,8,'rpe',8,{ repsHi:12, valHi:10 })),
+  power: [wk(2,6,'speed',60,{ speed:.75 }), wk(2,5,'speed',60,{ speed:.75 }), wk(2,4,'speed',60,{ speed:.75 }), wk(1,3,'speed',60,{ speed:.75 })]
+};
+const MAIN = ['squat','fsquat','bench','deadlift','sumo','ohp'];
+const ISOLATED = ['legext','legcurl','lyingcurl','calfraise','seatcalf','fly','pecdeck','latraise','cablelat','reardelt','facepull','shrug','bbcurl','dbcurl','hammer','preacher','pushdown','ohext','skull','wristcurl','cablecrunch','legraise','abwheel'];
+/* A starting guess at what kind of lift this is. It can be changed for each block. */
+function catOf(ex){
+  if (!ex || ex.eq === 'cardio') return 'own';
+  if (/clean|snatch|jerk|jump|throw|push press/i.test(ex.name)) return 'power';
+  if (MAIN.includes(ex.id)) return 'main';
+  if (ISOLATED.includes(ex.id)) return 'iso';
+  return Object.values(ex.m || {}).filter(v => v >= .5).length > 1 || !ex.id.startsWith('c_') ? 'comp' : 'iso';
+}
+/* The four steps are written for four weeks. Longer blocks spread the first three out and finish on the fourth. */
+const stepFor = (week, weeks) => weeks < 4 ? week : week === weeks - 1 ? 3 : Math.floor(week * 3 / (weeks - 1));
+const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id) || { id, name:'', m:{} };
+const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
+function weekRow(state, block, exId, week){
+  const cat = catIn(state, block, exId); if (cat === 'own') return null;
+  const mine = block.prog && block.prog[exId] && block.prog[exId].weeks;
+  return (mine && mine[week]) || PROG[cat][stepFor(week, block.weeks)];
+}
+/* Primers, finishers and cardio keep their own sets. */
+const progresses = w => (w.type || 'workout') === 'workout';
+/* The workout supplies the exercises and warm-ups; the block supplies the working sets. */
+function progressed(state, block, week, item){
+  const row = weekRow(state, block, item.exId, week);
+  return row ? { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] } : item;
+}
+
 /* ---- rearranging, editing and copying on the block calendar ---- */
 const copy = x => JSON.parse(JSON.stringify(x));
 const findOcc = (plan, entryId, n) => occurrences(plan).find(o => o.entry.id === entryId && o.n === n);
-const itemsOn = (state, o) => (o.override && o.override.items) || (state.workouts.find(w => w.id === o.entry.workoutId) || { items:[] }).items;
+function itemsOn(state, o){
+  if (o.override && o.override.items) return o.override.items;          /* a change to one date wins */
+  const w = state.workouts.find(x => x.id === o.entry.workoutId) || { items:[] };
+  return o.block && o.block.progress && progresses(w) ? w.items.map(it => progressed(state, o.block, o.week, it)) : w.items;
+}
 const ofEntry = (plan, entry) => occurrences(plan).filter(o => o.entry === entry);
 /* Keys set to undefined are removed, and an override with nothing left in it goes too. */
 function setOverride(plan, entryId, n, patch){
@@ -191,13 +233,15 @@ function copySession(state, plan, blockId, from, toDate, repeat, newId){
   const o = findOcc(plan, from.entryId, from.n); if (!o) return null;
   const w = state.workouts.find(x => x.id === o.entry.workoutId); if (!w) return null;
   let workoutId = w.id;
-  if (w.planOnly || (o.override && o.override.items)){
-    const mine = { id:newId(), name:w.name, type:w.type, planOnly:true, items:copy(itemsOn(state, o)) };
+  if (w.planOnly){
+    const mine = { id:newId(), name:w.name, type:w.type, planOnly:true, items:copy(w.items) };
     state.workouts.push(mine); workoutId = mine.id;
   }
   const entry = placed(plan, blockId, toDate, repeat, workoutId, newId());
   plan.entries.push(entry);
-  if (o.override && o.override.deload) setOverride(plan, entry.id, 0, { items:copy(itemsOn(state, o)), deload:true });
+  /* changes made to just that date come along to the first pasted date */
+  const ov = o.override;
+  if (ov && ov.items && !ov.frozen) setOverride(plan, entry.id, 0, { items:copy(ov.items), deload:ov.deload || undefined });
   return entry;
 }
 
@@ -213,7 +257,7 @@ function removeSession(plan, from, scope, isDone){
 /* A second copy of a block, added after the last one, with everything that was scheduled in it. */
 function copyBlock(state, plan, blockId, newId){
   const src = plan.blocks.find(b => b.id === blockId), from = blockRanges(plan)[blockId];
-  const block = { ...copy(src), id:newId() };
+  const block = { ...copy(src), id:newId() };   /* including its progression */
   plan.blocks.push(block);
   const delta = diffDays(from.start, blockRanges(plan)[block.id].start);
   plan.entries.slice().forEach(e => {
@@ -262,4 +306,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

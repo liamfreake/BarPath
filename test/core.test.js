@@ -31,3 +31,16 @@ assert.strictEqual(max([base, sess([s(400,5,8)], {type:'primer'})]), m0, 'primer
 assert.strictEqual(c.muscleScores({squat:ex}, [sess([s(300,5,9)], {type:'primer'})], 0, 1e12).total.quad, 0);
 assert(c.prescribe(ex, {mode:'rpe', val:8, reps:5, repsHi:10, aim:10}, 400, 0, 5) < c.prescribe(ex, {mode:'rpe', val:8, reps:5, repsHi:10, aim:5}, 400, 0, 5));
 console.log('core ok');
+
+{ /* bar speed: a starting percentage until you log speeds, then your own line */
+  const assert = require('assert'), c = require('../src/core.js');
+  const ex = { id:'pc', eq:'barbell' }, t = { mode:'speed', val:60, speed:.75, reps:3 };
+  assert.strictEqual(c.prescribe(ex, t, 200, 0, 5), 120);
+  const day = sets => [{ items:[{ exId:'pc', sets:sets.map(([w, v]) => ({ w, v, r:3, done:true })) }] }];
+  assert.strictEqual(c.speedLoad(ex, day([]), .75), null);
+  assert.strictEqual(Math.round(c.speedLoad(ex, day([[100, 1.0], [140, .8]]), .75)), 150);
+  assert.strictEqual(c.speedLoad(ex, day([[140, .6]]), .75), 133, 'too slow, so lighter');
+  assert.strictEqual(c.speedLoad(ex, day([[140, .9]]), .75), 140);
+  assert.strictEqual(c.prescribe(ex, { ...t, load:133 }, null, 0, 5), 135);
+  console.log('bar speed ok');
+}

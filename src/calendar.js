@@ -1,34 +1,29 @@
-/* ---------- the block builder: type, length and every week on one calendar ---------- */
+/* ---------- inside one block: every week on a calendar, then how each lift progresses ---------- */
 function rxText(it){
   const ex = exOf(it.exId);
   return it.rows.filter(r => !r.warm).map(r => {
     if (isCardio(ex)) return `${r.sets > 1 ? r.sets + ' × ' : ''}${r.min || '-'} min`;
     const sets = +r.setsHi > +r.sets ? `${r.sets}-${r.setsHi}` : r.sets, reps = +r.repsHi > +r.reps ? `${r.reps}-${r.repsHi}` : r.reps;
-    const how = r.val === '' || r.mode === 'none' ? '' : r.mode === 'rpe' ? ` @${effortLabel(+r.val)}` : r.mode === 'pct' ? ` at ${r.val}%` : `, ${r.val} ${u()}`;
+    const how = r.mode === 'speed' ? `, ${+r.speed || .75} m/s or faster` : r.val === '' || r.mode === 'none' ? '' : r.mode === 'rpe' ? ` @${effortRange(r)}` : r.mode === 'pct' ? ` at ${r.val}%` : `, ${r.val} ${u()}`;
     return `${sets} × ${reps}${how}`;
   }).join('; ');
 }
 
-const curBlockPlan = () => planById(view.arg.pid);
+const curBlockPlan = () => planById(view.arg);
+const curBlock = () => curBlockPlan().blocks.find(b => b.id === view.open);
 const occAt = (p, entryId, n) => occurrences(p).find(o => o.entry.id === entryId && o.n === n);
 const nameOf = o => (workoutById(o.entry.workoutId) || {}).name || 'Workout';
 const planState = p => JSON.stringify([p.entries, p.overrides]);
 const shortDay = d => day(d, { weekday:'short', month:'short', day:'numeric' });
 
-SCREENS.block = a => {
-  const p = planById(a.pid), i = p ? p.blocks.findIndex(b => b.id === a.bid) : -1;
-  if (i < 0) return head('Block removed');
-  const b = p.blocks[i], range = blockRanges(p)[b.id], now = today();
-  view.setup ??= !(b.emph.length || b.note);   /* decided on arrival, so picking a type does not close it */
-  const open = view.setup;
+function blockBody(p, b, i){
+  const range = blockRanges(p)[b.id], now = today();
   const occ = occurrences(p, range.start, range.end).filter(o => !(o.override && o.override.moved) && workoutById(o.entry.workoutId));
+  const at = `data-bid="${b.id}"`;
 
-  let h = head(blockTitle(b, i)) + `<div class="setupbar"><span class="mute">${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'} from ${shortDay(range.start)}</span><button class="btn sm" data-act="setup" data-k="${open ? '' : '1'}" aria-expanded="${open}">${open ? 'Hide settings' : 'Block settings'}</button></div>`;
-  if (open) h += `<p class="mute">Block type. Pick one or combine several.</p>
-    <div class="chips" role="group" aria-label="Block type">${EMPHASES.map(x => `<button data-act="emph" data-i="${i}" data-k="${x}" aria-pressed="${b.emph.includes(x)}">${x}</button>`).join('')}</div>
-    <label class="field"><span>Or type your own</span><input data-p="bnote" data-i="${i}" value="${esc(b.note)}"></label>
-    <div class="two"><label class="field"><span>Length</span><select data-p="bweeks" data-i="${i}">${options(Array.from({ length:24 }, (_, k) => [k + 1, `${k + 1} ${k ? 'weeks' : 'week'}`]), b.weeks)}</select></label>
-    ${i === 0 ? `<label class="field"><span>Starts</span><input type="date" data-p="start" value="${p.start}"></label>` : `<label class="field"><span>Starts after block ${i}</span><input value="${day(range.start)}" disabled></label>`}</div>`;
+  let h = `<div class="blockbody"><div class="blockacts"><button class="btn sm" data-act="editblock" ${at}>Edit block</button><button class="btn sm" data-act="copyblock" ${at}>Copy</button>
+    ${p.blocks.length > 1 ? `<button class="btn sm" data-act="moveblock" data-k="-1" ${at} ${i ? '' : 'disabled'}>Move earlier</button><button class="btn sm" data-act="moveblock" data-k="1" ${at} ${i < p.blocks.length - 1 ? '' : 'disabled'}>Move later</button>` : ''}
+    <button class="btn sm bad" data-act="rmblock" ${at}>Remove</button></div>`;
 
   const place = view.place;
   if (view.moved && view.moved.after !== planState(p)) view.moved = null;
@@ -51,12 +46,61 @@ SCREENS.block = a => {
       h += '</div>';
     }
   }
-  return h + `</div><button class="btn wide bad" data-act="rmblock" data-i="${i}" style="margin-top:16px">Remove block</button>`;
-};
+  return h + '</div>' + progSection(p, b) + '</div>';
+}
+
+/* ---- progressive overload ---- */
+const progText = (b, exId) => Array.from({ length:b.weeks }, (_, w) => { const r = weekRow(S, b, exId, w); return r ? `W${w + 1} ${rxText({ exId, rows:[{ ...r, warm:false }] })}` : ''; }).filter(Boolean).join('; ');
+function liftsIn(p, b){
+  const ids = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(w => w && progresses(w)).flatMap(w => w.items.map(it => it.exId));
+  return [...new Set(ids)].filter(id => !isCardio(exOf(id)));
+}
+function progSection(p, b){
+  let h = '<h3>Progressive overload</h3>';
+  if (!b.progress) return h + `<p class="mute">Off for this block, so every week uses the sets saved in each workout.</p><button class="btn wide" data-act="progon">Turn it on</button>`;
+  const lifts = liftsIn(p, b);
+  if (!lifts.length) return h + '<p class="mute">Add a lift to the calendar and each exercise in it gets its own week-by-week plan here.</p>';
+  return h + lifts.map(id => {
+    const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && b.prog[id].weeks;
+    return `<div class="prog"><header><b>${esc(exOf(id).name)}</b><select data-g="cat" data-ex="${esc(id)}" aria-label="Kind of lift for ${esc(exOf(id).name)}">${options(CATS, cat)}</select></header>
+      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>`}</div>`;
+  }).join('');
+}
+/* Each week of one lift. Changes are held in the pop-up until saved. */
+function progSheet(ctx){
+  const old = $('.sheet'), top = old ? old.scrollTop : 0;
+  const field = (w, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input data-g="${k}" data-k="${w}" inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
+  sheet(`<h2>${esc(exOf(ctx.exId).name)}</h2>${ctx.rows.map((r, w) => `<div class="pweek"><b>Week ${w + 1}</b>
+    <div class="four">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'up to', r.repsHi)}<span></span></div>
+    <div class="two"><label class="field"><span>Set the weight by</span><select data-g="mode" data-k="${w}">${options(SET_BY(), r.mode)}</select></label>
+    ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-g="val" data-k="${w}">${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}</div>
+    ${r.mode === 'rpe' ? `<div class="two"><label class="field"><span>Up to (optional)</span><select data-g="valHi" data-k="${w}">${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label><span></span></div>` : ''}
+    ${r.mode === 'speed' ? `<div class="two">${field(w, 'speed', 'Slowest bar speed, m/s', r.speed, 'decimal')}<span></span></div>` : ''}</div>`).join('')}
+    <button class="btn pri wide" data-act="progsave">Save</button><button class="btn wide" data-act="progreset">Use the default</button><button class="btn wide" data-act="close">Cancel</button>`, ctx);
+  $('.sheet').scrollTop = top;
+}
+function progEdit(el, committed){
+  const k = el.dataset.g;
+  if (k === 'cat'){
+    if (!committed) return;
+    const p = curBlockPlan(), b = curBlock();
+    freezeBlock(p, b);
+    b.prog = { ...b.prog, [el.dataset.ex]:{ cat:el.value } };
+    save(); return render();
+  }
+  const r = sheetCtx.rows[+el.dataset.k];
+  if (k === 'mode'){
+    if (!committed || r.mode === el.value) return;
+    r.mode = el.value; r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; delete r.valHi;
+    if (r.mode === 'speed') r.speed = .75;
+    return progSheet(sheetCtx);
+  }
+  r[k] = el.value === '' ? '' : toNum(el.value);
+}
 
 /* Move one session; offer to do the same to later weeks when it stays in its own week. */
 function moveSession(from, date){
-  const p = curBlockPlan(), o = occAt(p, from.e, from.n), range = blockRanges(p)[view.arg.bid];
+  const p = curBlockPlan(), o = occAt(p, from.e, from.n), range = blockRanges(p)[view.open];
   if (!o || o.date === date) return;
   const weekOf = d => Math.floor(diffDays(range.start, d) / 7);
   const later = o.entry.repeat !== 'none' && weekOf(o.home) === weekOf(date)
@@ -71,7 +115,7 @@ function restore(p, state){ const [entries, overrides] = JSON.parse(state); p.en
 function pasteOn(date){
   const p = curBlockPlan(), place = view.place;
   if (place.mode === 'move'){ view.place = null; moveSession(place.from, date); return render(); }
-  copySession(S, p, view.arg.bid, { entryId:place.from.e, n:place.from.n }, date, place.weekly ? 'weekly' : 'none', uid);
+  copySession(S, p, view.open, { entryId:place.from.e, n:place.from.n }, date, place.weekly ? 'weekly' : 'none', uid);
   save(); render(); toast(`Pasted on ${shortDay(date)}`);
 }
 
@@ -79,8 +123,25 @@ const isDoneFor = (p, entryId) => n => !!doneSession(p.id, entryId, n);
 const sheetOcc = () => { const p = curBlockPlan(); return { p, o:occAt(p, sheetCtx.e, sheetCtx.n) }; };
 
 Object.assign(ACT, {
-  setup(d){ view.setup = !!d.k; render(); },
-  dayadd(d){ if (view.place) return pasteOn(d.date); entrySheet(curBlockPlan(), null, { blockId:view.arg.bid, date:d.date }); },
+  progon(){ const p = curBlockPlan(), b = curBlock(); freezeBlock(p, b); b.progress = true; save(); render(); },
+  progedit(d){
+    const b = curBlock();
+    progSheet({ exId:d.ex, bid:b.id, rows:Array.from({ length:b.weeks }, (_, w) => ({ ...weekRow(S, b, d.ex, w) })) });
+  },
+  progsave(){
+    const p = curBlockPlan(), b = curBlock(), { exId, rows } = sheetCtx;
+    if (rows.some(r => !(+r.sets >= 1) || !(+r.reps >= 1))) return toast('Every week needs at least one set and one rep.');
+    freezeBlock(p, b);
+    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId), weeks:rows } };
+    save(); closeSheet(); render();
+  },
+  progreset(){
+    const p = curBlockPlan(), b = curBlock(), { exId } = sheetCtx;
+    freezeBlock(p, b);
+    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId) } };
+    save(); closeSheet(); render();
+  },
+  dayadd(d){ if (view.place) return pasteOn(d.date); entrySheet(curBlockPlan(), null, { blockId:view.open, date:d.date }); },
   sess(d, el){
     if (view.place) return pasteOn(el.closest('.day').dataset.date);
     const p = curBlockPlan(), o = occAt(p, d.e, +d.n), ov = o.override, done = doneSession(p.id, d.e, +d.n);

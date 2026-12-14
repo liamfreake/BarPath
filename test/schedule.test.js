@@ -67,4 +67,35 @@ assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
   s.removeSession(p, {entryId:'e', n:0}, 'all', () => false);
   assert.strictEqual(p.entries.length, 0);
 }
+{
+  /* progressive overload: the defaults exactly as specified */
+  const ex = (id, name, m = { quad:1, glute:1 }) => ({ id, name, eq:'barbell', m });
+  const state = { exercises:[ex('squat','Back squat'), ex('rdl','Romanian deadlift'), ex('legext','Leg extension', {quad:1}), ex('pclean','Power clean'), ex('c_x','Jump thing', {})],
+    workouts:[{ id:'w', name:'Lower', type:'workout', items:['squat','rdl','legext','pclean'].map(id => ({ exId:id, rows:[{sets:1,reps:10,warm:true},{sets:3,reps:5,mode:'rpe',val:8}] })) }],
+    plans:[{ start:'2026-12-14', blocks:[{id:'b', weeks:4, emph:[], note:'', progress:true, prog:{}}], overrides:{}, entries:[{id:'e', workoutId:'w', blockId:'b', offset:0, repeat:'weekly'}] }] };
+  const p = state.plans[0], b = p.blocks[0];
+  const show = k => s.occurrences(p).map(o => { const r = s.itemsOn(state, o)[k].rows.filter(x => !x.warm)[0]; return `${r.sets}x${r.reps}${r.repsHi ? '-' + r.repsHi : ''} ${r.mode} ${r.val}${r.valHi ? '-' + r.valHi : ''}`; });
+  assert.deepStrictEqual(show(0), ['2x6 pct 70','3x5 pct 75','4x4 pct 80','2x3 pct 85']);
+  assert.deepStrictEqual(show(1), ['2x5-8 rpe 8','2x5-8 rpe 9','2x5-8 rpe 10','1x5-8 rpe 6']);
+  assert.deepStrictEqual(show(2), Array(4).fill('2x8-12 rpe 8-10'));
+  assert.deepStrictEqual(show(3), ['2x6 speed 60','2x5 speed 60','2x4 speed 60','1x3 speed 60']);
+  assert.strictEqual(s.itemsOn(state, s.occurrences(p)[0])[0].rows[0].warm, true, 'warm-ups stay');
+  assert.strictEqual(state.workouts[0].items[0].rows[1].reps, 5, 'the saved workout is not rewritten');
+  assert.strictEqual(s.catOf(state.exercises[4]), 'power');
+  assert.deepStrictEqual([0,1,2,3,4,5].map(w => s.stepFor(w, 6)), [0,0,1,1,2,3]);
+  assert.deepStrictEqual([0,1,2,3].map(w => s.stepFor(w, 4)), [0,1,2,3]);
+  b.prog.squat = { cat:'main', weeks:[null, { sets:5, reps:2, mode:'pct', val:90 }] };
+  assert.deepStrictEqual(show(0), ['2x6 pct 70','5x2 pct 90','4x4 pct 80','2x3 pct 85'], 'own weeks win, the rest follow the default');
+  b.prog.squat = { cat:'own' };
+  assert.strictEqual(show(0)[0], '3x5 rpe 8');
+  state.workouts[0].type = 'primer';
+  assert.strictEqual(show(1)[2], '3x5 rpe 8', 'primers keep their own sets');
+  state.workouts[0].type = 'workout';
+  b.progress = false;
+  assert.strictEqual(show(1)[2], '3x5 rpe 8');
+  /* a session dragged into another week takes that week's numbers */
+  b.progress = true; b.prog = {};
+  s.moveWorkout(state, p, {entryId:'e', n:0}, '2026-12-30', 'one');
+  assert.deepStrictEqual(show(0), ['3x5 pct 75','4x4 pct 80','4x4 pct 80','2x3 pct 85']);
+}
 console.log('schedule ok');

@@ -111,8 +111,9 @@ const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" $
 function tidy(){
   if (!S) return;
   if (view.name === 'occedit'){
-    const p = planById(view.arg.pid), w = workoutById(view.arg.wid), ov = p && p.overrides[view.arg.key];
-    if (ov && !ov.skip && w && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(w.items)){ setOverride(p, ...view.arg.key.split('|'), { items:undefined, deload:undefined }); save(); }
+    const p = planById(view.arg.pid), ov = p && p.overrides[view.arg.key];
+    const [eid, n] = view.arg.key.split('|'), o = p && occurrences(p).find(x => x.entry.id === eid && x.n === +n);
+    if (ov && !ov.skip && o && !ov.deload && JSON.stringify(ov.items) === JSON.stringify(itemsOn(S, { ...o, override:null }))){ setOverride(p, ...view.arg.key.split('|'), { items:undefined, deload:undefined }); save(); }
   } else if (view.name === 'blockedit' && view.arg.from){
     const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), was = workoutById(a.from), now = workoutById(a.wid);
     if (e && was && now && was.name === now.name && JSON.stringify(was.items) === JSON.stringify(now.items)){
@@ -130,7 +131,7 @@ function render(){
   const y = scrollY;
   const tabs = [['train','Train'],['build','Plans'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
-  $('#app').classList.toggle('wide', view.name === 'block');
+  $('#app').classList.toggle('wide', view.name === 'plan');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
     + `<nav>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
@@ -226,7 +227,7 @@ function planTargets(w){
       for (let i = 0; i < high; i++){
         const extra = { opt: i >= low || undefined };
         sets.push(isCardio(ex) ? blank(ex, { ...extra, t:{ min:r.min, dist:r.dist, mode:'rpe', val:r.val } })
-          : blank(ex, { ...extra, warm:!!r.warm, t:{ reps:r.reps, repsHi:r.repsHi, mode:r.mode, val:r.val } }));
+          : blank(ex, { ...extra, warm:!!r.warm, t:{ reps:r.reps, repsHi:r.repsHi, mode:r.mode, val:r.val, valHi:r.valHi, speed:r.speed } }));
       }
     });
     return { exId:it.exId, ss:!!it.ss, sets };
@@ -248,6 +249,7 @@ function lastSets(exId){
 }
 /* Within a rep range, aim for the reps you have actually been doing. */
 function aimed(exId, t){
+  if (t.mode === 'speed'){ const load = speedLoad(exOf(exId), allSessions(), +t.speed || .75); return load ? { ...t, load } : t; }
   const low = +t.reps, high = +t.repsHi;
   if (!(high > low)) return t;
   const mine = lastSets(exId).filter(x => !x.warm && +x.r >= low && +x.r <= high).map(x => +x.r).sort((a, b) => a - b);
@@ -265,9 +267,12 @@ function suggest(item, j){
   const range = +t.repsHi > +t.reps;
   return { w: weight == null ? '' : weight, r: range ? '' : t.reps || (ref ? ref.r : ''), rp: range ? `${t.reps}-${t.repsHi}` : t.reps || (ref ? ref.r : '') };
 }
+/* "8-10" for a range of effort; reps in reserve run the other way round. */
+const effortRange = t => +t.valHi > +t.val ? [effortLabel(+t.val), effortLabel(+t.valHi)].sort((a, b) => parseFloat(a) - parseFloat(b)).join('-') : effortLabel(+t.val);
 function targetText(t){
   if (!t || !t.mode || t.mode === 'none' || t.val === '' || t.val == null) return '';
-  if (t.mode === 'rpe') return `${effortName()} ${effortLabel(+t.val)}`;
+  if (t.mode === 'rpe') return `${effortName()} ${effortRange(t)}`;
+  if (t.mode === 'speed') return `at least ${+t.speed || .75} m/s`;
   if (t.mode === 'pct') return `${fmt(+t.val)}%`;
   return `${fmt(+t.val)} ${u()}`;
 }
@@ -304,14 +309,14 @@ function setRows(item, i, sid){
   return `<div class="sets"><div class="set head"><span>Set</span><span>${cardio ? 'Min' : u()}</span><span>${cardio ? distUnit() : 'Reps'}</span><span>${effortName()}</span><span></span><span>Done</span></div>${item.sets.map((x, j) => {
     const g = live && !cardio ? suggest(item, j) : { w:'', rp:'' }, at = `data-sid="${sid}" data-i="${i}" data-j="${j}"`, t = x.t || {};
     const num = x.warm ? 'W' : ++n;
-    const rp = t.mode === 'rpe' && t.val !== '' && t.val != null ? '@' + effortLabel(+t.val) : '-';
+    const rp = t.mode === 'rpe' && t.val !== '' && t.val != null ? '@' + effortRange(t) : '-';
     const box = (f, label, ph, mode) => `<input ${at} data-f="${f}" inputmode="${mode}" aria-label="${label}" value="${esc(x[f])}" placeholder="${esc(ph)}">`;
     return `<div class="set ${x.done ? 'done' : ''} ${x.warm ? 'warm' : ''} ${x.opt ? 'opt' : ''}">
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
       ${cardio ? box('min', 'Minutes', t.min ?? '', 'decimal') + box('dist', 'Distance', t.dist ?? '', 'decimal') : box('w', 'Weight', fmtOr(g.w), 'decimal') + box('r', 'Reps', g.rp ?? '', 'numeric')}
       <select ${at} data-f="rpe" aria-label="${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
       <button class="clip" data-act="attach" aria-label="Attach form and bar speed analysis">${clip}</button>
-      <button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Mark set done">✓</button></div>`;
+      <button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Mark set done">✓</button>${t.mode === 'speed' && !x.warm ? `<label class="speed">Bar speed, m/s ${`<input ${at} data-f="v" inputmode="decimal" value="${esc(x.v ?? '')}" placeholder="${+t.speed || .75} or faster">`}</label>` : ''}</div>`;
   }).join('')}</div>`;
 }
 const fmtOr = v => v === '' || v == null ? '' : fmt(+v);
@@ -427,11 +432,15 @@ const SCREENS = {
   blockedit(a){
     const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), w = workoutById(a.wid);
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
+    const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    return head(w.name || 'Workout') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}` : null;
+    return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
-      <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}"></label>`
-      + editorItems(w.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+      <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
+      <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
+      + editorItems(w.items, planned) + '<button class="btn wide" data-act="additem">Add exercise</button>'
+      + (w.planOnly ? '<button class="btn wide" data-act="keep">Save to my workouts</button>' : '') + '<button class="btn wide pri" data-act="back">Done</button>';
   },
 
   exercises(){
@@ -503,12 +512,15 @@ function calcText(ex, r){
   const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
-function editorItems(items){
+function editorItems(items, planned){
   const tags = supersetLabels(items);
   return items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex);
     let h = `<div class="card ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    const note = planned && planned(it.exId);     /* set when the block decides the working sets */
+    if (note) h += `<p class="mute">${note}</p>`;
     it.rows.forEach((r, j) => {
+      if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
       const num = (k, label, mode = 'numeric', ph = '') => `<label class="field"><span>${label}</span><input ${at} data-w="${k}" inputmode="${mode}" value="${esc(r[k] ?? '')}" placeholder="${ph}"></label>`;
       const effortSelect = (label, none) => `<label class="field"><span>${label}</span><select ${at} data-w="val">${none ? '<option value="">Not set</option>' : ''}${RPES.slice(2).map(v => `<option value="${v}" ${r.val !== '' && +r.val === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select></label>`;
@@ -516,13 +528,15 @@ function editorItems(items){
       if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
       else h += `<div class="four">${num('sets', 'Sets')}${num('setsHi', 'up to', 'numeric', '-')}${num('reps', 'Reps')}${num('repsHi', 'up to', 'numeric', '-')}</div>
-        <div class="two"><label class="field"><span>Set the weight by</span><select ${at} data-w="mode">${options([['rpe', effortName()], ['pct','% of max'], ['wt','Fixed weight'], ['none','Decide on the day']], r.mode)}</select></label>
-        ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : 'Weight, ' + u(), 'decimal')}</div>
+        <div class="two"><label class="field"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
+        ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), 'decimal')}</div>
+        ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
-    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}">Add set group</button><button class="btn sm" data-act="moveup" data-i="${i}" ${i ? '' : 'disabled'}>Move up</button><button class="btn sm" data-act="movedown" data-i="${i}" ${i < items.length - 1 ? '' : 'disabled'}>Move down</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div>`;
+    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button><button class="btn sm" data-act="moveup" data-i="${i}" ${i ? '' : 'disabled'}>Move up</button><button class="btn sm" data-act="movedown" data-i="${i}" ${i < items.length - 1 ? '' : 'disabled'}>Move down</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div>`;
   }).join('');
 }
+const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];
 function exList(q){
   return S.exercises.filter(e => e.name.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name))
     .map(e => { const m = maxOf(e.id); return `<button class="item" data-act="exercise" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(muscleText(e))}</span></span><span class="num">${m ? whole(m) : ''}</span></button>`; }).join('') || '<div class="item mute">No match. Tap New to add it.</div>';
@@ -546,6 +560,7 @@ function convertUnit(to){
   if (to === s.unit) return;
   const f = to === 'kg' ? 0.45359237 : 2.20462262, c = v => v === '' || v == null ? v : to === 'kg' ? Math.round(v * f * 1000) / 1000 : Math.round(v * f * 10) / 10;
   allSessions().forEach(x => x.items.forEach(i => i.sets.forEach(y => { y.w = c(y.w); if (y.bw) y.bw = c(y.bw); if (y.t && y.t.mode === 'wt') y.t.val = c(y.t.val); })));
+  S.plans.forEach(p => p.blocks.forEach(b => Object.values(b.prog || {}).forEach(x => (x.weeks || []).forEach(r => { if (r && r.mode === 'wt') r.val = c(r.val); }))));
   [...S.workouts, ...S.plans.flatMap(p => Object.values(p.overrides))].forEach(w => (w.items || []).forEach(i => i.rows.forEach(r => { if (r.mode === 'wt') r.val = c(r.val); if (r.dist) r.dist = Math.round(r.dist * (to === 'kg' ? 1.609344 : 0.621371) * 100) / 100; })));
   S.maxes.forEach(m => m.value = c(m.value));
   S.exercises.forEach(e => delete e.inc);
@@ -559,7 +574,7 @@ const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } 
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
 const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
-const curPlan = () => S.plans.find(x => x.id === (view.name === 'block' ? view.arg.pid : view.arg));
+const curPlan = () => S.plans.find(x => x.id === view.arg);
 const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
@@ -585,7 +600,7 @@ const ACT = {
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
   additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
-  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows; rows.push(rows.length ? { ...rows[rows.length - 1], warm:false } : newRow(exOf(it.exId), curType())); save(); render(); },
+  addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
   moveup(d){ moveItem(curWorkout().items, +d.i, -1); save(); render(); },
@@ -672,6 +687,8 @@ function onEdit(el, committed){
     x[d.f] = d.f === 'rpe' ? (el.value === '' ? null : +el.value) : toNum(el.value);
     if (x.done && (x.min !== undefined ? x.min === '' : x.w === '' || x.r === '')) { if (committed){ x.done = false; save(); render(); } return; }
     save(); if (committed) refresh();
+  } else if (d.g){                            /* a block's progression */
+    progEdit(el, committed);
   } else if (d.w){                            /* workout editor */
     const w = curWorkout();
     if (d.w === 'name' || d.w === 'type') w[d.w] = el.value;
@@ -679,7 +696,8 @@ function onEdit(el, committed){
     else {
       const it = w.items[d.i], r = it.rows[d.j];
       r[d.w] = d.w === 'warm' ? el.checked : d.w === 'mode' ? el.value : toNum(el.value);
-      if (d.w === 'mode'){ r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : ''; if (committed){ save(); render(); } }
+      if (d.w === 'mode' || d.w === 'val') delete r.valHi;
+      if (d.w === 'mode'){ r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; if (r.mode === 'speed') r.speed = .75; if (committed){ save(); render(); } }
       if (d.w === 'val' && el.value === '') r.val = '';
       const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r); }
     }
@@ -687,9 +705,6 @@ function onEdit(el, committed){
   } else if (d.p){                            /* plan editor */
     const p = curPlan();
     if (d.p === 'name') p.name = el.value;
-    else if (d.p === 'start'){ if (el.value) p.start = el.value; if (committed) render(); }
-    else if (d.p === 'bweeks'){ p.blocks[d.i].weeks = +el.value; if (committed) render(); }
-    else p.blocks[d.i].note = el.value;
     save();
   } else if (d.x && committed){               /* exercise settings */
     const e = exOf(d.id);
