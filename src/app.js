@@ -286,37 +286,6 @@ function suggest(item, j){
 }
 /* "8-10" for a range of effort; reps in reserve run the other way round. */
 const effortRange = t => +t.valHi > +t.val ? [effortLabel(+t.val), effortLabel(+t.valHi)].sort((a, b) => parseFloat(a) - parseFloat(b)).join('-') : effortLabel(+t.val);
-function targetText(t){
-  if (!t || !t.mode || t.mode === 'none' || t.val === '' || t.val == null) return '';
-  if (t.mode === 'rpe') return `${effortName()} ${effortRange(t)}`;
-  if (t.mode === 'speed') return `at least ${+t.speed || .75} m/s`;
-  if (t.mode === 'pct') return `${fmt(+t.val)}%`;
-  return `${fmt(+t.val)} ${u()}`;
-}
-function todayBest(item){
-  const ex = exOf(item.exId), es = item.sets.map(x => estimate(ex, x)).filter(e => e != null);
-  return es.length ? Math.max(...es) : null;
-}
-function maxLine(item){
-  if (isCardio(exOf(item.exId))) return 'Log minutes, distance and effort.';
-  const m = maxOf(item.exId), today = todayBest(item);
-  const targets = [...new Set(item.sets.filter(x => !x.done).map(x => targetText(x.t)).filter(Boolean))];
-  return (m ? `Est. max <b>${whole(m)}</b> ${u()}` : '')
-    + (today ? ` · today <b>${whole(today)}</b>` : '') + (targets.length ? `${m || today ? '<br>' : ''}Target ${esc(targets.join(', '))}` : '');
-}
-function plates(item){
-  const ex = exOf(item.exId);
-  if (ex.eq !== 'barbell') return ex.eq === 'dumbbell' ? '<span class="mute">Weight is per dumbbell</span>' : ex.bw ? '<span class="mute">Weight is what you add to bodyweight</span>' : '';
-  const j = item.sets.findIndex(x => !x.done);
-  if (j < 0) return '';
-  const weight = item.sets[j].w !== '' ? +item.sets[j].w : +suggest(item, j).w;
-  if (!(weight > 0)) return '';
-  const p = platesFor(weight, set_().bar, u());
-  if (!p) return `<span>${fmt(weight)} ${u()} is lighter than the bar</span>`;
-  const look = u() === 'kg' ? {25:['red',46],20:['blue',46],15:['yellow',42],10:['green',36],5:['mute',30],2.5:['ink',26],1.25:['mute',22]}
-    : {45:['blue',46],35:['yellow',42],25:['green',38],10:['mute',32],5:['red',28],2.5:['ink',24]};
-  return `<b class="bar"></b>${p.plates.map(k => `<i style="height:${look[k][1]}px;background:var(--${look[k][0]});${look[k][0] === 'ink' ? 'color:var(--bg);' : look[k][0] === 'yellow' ? 'color:#171b21;' : ''}">${k}</i>`).join('')}<span>${p.plates.length ? 'per side' : 'empty bar'} for ${fmt(weight)} ${u()}${p.short ? `, ${p.short} short` : ''}</span>`;
-}
 const RPES = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
 const clip = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.4a5.5 5.5 0 0 1-7.8-7.8l9-8.9a3.7 3.7 0 0 1 5.2 5.2l-9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.2"/></svg>';
 /* The handle for dragging an exercise to a new place (see reorder.js). Arrow keys move it too. */
@@ -345,9 +314,6 @@ function refresh(){
   cache = new Map();
   if (view.name !== 'live' || !S.active) return;
   S.active.items.forEach((item, i) => {
-    const m = $('#mx' + i), p = $('#pl' + i);
-    if (m) m.innerHTML = maxLine(item);
-    if (p) p.innerHTML = plates(item);
     item.sets.forEach((x, j) => {
       const g = suggest(item, j), w = $(`input[data-i="${i}"][data-j="${j}"][data-f="w"]`), r = $(`input[data-i="${i}"][data-j="${j}"][data-f="r"]`);
       if (w) w.placeholder = fmtOr(g.w);
@@ -425,7 +391,6 @@ const SCREENS = {
     a.items.forEach((item, i) => {
       const ex = exOf(item.exId);
       h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('live', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-label="${esc(ex.name)}, view details"><h3>${esc(ex.name)} <span class="chev" aria-hidden="true">›</span></h3></button></div>
-        <p class="maxline" id="mx${i}">${maxLine(item)}</p><div class="plates" id="pl${i}">${plates(item)}</div>
         ${setRows(item, i, 'active')}
         <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button><button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
     });
