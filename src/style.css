@@ -72,6 +72,7 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.pri{background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent)}
 .btn.pri:active{background:var(--accent-hi)}
 .btn.wide{width:100%;margin-top:8px}
+.btn.pri.full{width:100%;margin:0 0 6px}
 .btn.bad{color:var(--danger);border-color:var(--danger)}
 .btn.sm{min-height:var(--ctl-sm);padding:3px 11px;font-size:13.5px;border-radius:var(--r2)}
 .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}

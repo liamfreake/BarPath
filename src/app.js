@@ -411,7 +411,7 @@ const SCREENS = {
         <div class="row"><button class="btn pri" data-act="startocc" ${at}>Start</button><button class="btn" data-act="occ" ${at}>Options</button></div></div>`;
     }).join('');
     h += yourLifts();
-    if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
+    if (!S.active) h += '<h2>Start Empty Lift</h2><button class="btn pri full" data-act="startempty">Start empty lift</button>';
     return h + explore();
   },
 
