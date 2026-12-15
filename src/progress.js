@@ -38,7 +38,7 @@ function weekBars(){
 
 SCREENS.progress = () => {
   const mode = view.mode || 'activity';
-  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['muscles','Muscles'],['body','Body']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
+  let h = head('Progress') + `<div class="seg">${[['activity','Activity'],['muscles','Usage'],['body','Measurements']].map(([k, l]) => `<button data-act="mode" data-k="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div>`;
   if (mode === 'muscles') return h + muscleBody();
   if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
