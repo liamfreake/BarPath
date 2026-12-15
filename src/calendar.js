@@ -64,7 +64,7 @@ function twiceIn(p, b, exId){
 const secondText = (p, b, id) => twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? ` Later days that week: ${progText(b, id, true)}.` : '';
 function liftsIn(p, b){
   const ids = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(w => w && progresses(w)).flatMap(w => w.items.map(it => it.exId));
-  return [...new Set(ids)].filter(id => !isCardio(exOf(id)));
+  return [...new Set(ids)].filter(id => !isCardio(exOf(id))).sort((x, y) => exOf(x).name.localeCompare(exOf(y).name, undefined, { sensitivity:'base' }));
 }
 function progSection(p, b){
   let h = '<h3>Progressive overload</h3>';
