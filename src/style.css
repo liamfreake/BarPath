@@ -88,6 +88,8 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .item:last-child{border-bottom:0}
 .item:active{background:var(--steel-soft)}
 .item .grow{flex:1;min-width:0}
+.item.lift{align-items:flex-start}
+.item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
 .item b{display:block;font-weight:600}
 .card.ss{border-left:3px solid var(--steel-deep)}
 .card.joined{margin-top:-8px;border-top-left-radius:6px;border-top-right-radius:6px}

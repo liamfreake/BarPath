@@ -110,6 +110,8 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .item:last-child{border-bottom:0}
 .item:active{background:var(--steel-soft)}
 .item .grow{flex:1;min-width:0}
+.item.lift{align-items:flex-start}
+.item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
 .item b{display:block;font-weight:600}
 .card.ss{border-left:3px solid var(--steel-deep)}
 .card.joined{margin-top:-8px;border-top-left-radius:6px;border-top-right-radius:6px}
@@ -1554,7 +1556,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 99645f3</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 09ed029</p>`;
   }
 });
 
@@ -1874,7 +1876,6 @@ SCREENS.build = () => {
   const p = mainPlan(), ranges = blockRanges(p);
   let h = head('Plan') + '<h2>Blocks</h2>';
   if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
-  else if (p.blocks.length > 1) h += '<p class="mute">Drag a block to change the order. On a phone, hold it first.</p>';
   if (p.blocks.length){
     h += `<div class="blocks ${p.blocks.length > 1 ? 'multi' : ''}">`;
     p.blocks.forEach((b, i) => {
@@ -1889,7 +1890,7 @@ SCREENS.build = () => {
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
-  h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
+  h += `<h2>Saved workouts</h2>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
     <button class="btn wide pri apart" data-act="newworkout">New workout</button>`;
   const older = S.plans.filter(x => x !== p && (x.blocks.length || x.entries.length));
   if (older.length) h += `<h2>Earlier plans</h2><p class="mute">Made before there was a single plan. They are kept here and do not show on your Train screen.</p><div class="list">${older.map(x => `<div class="item"><span class="grow"><b>${esc(x.name || (x.blocks[0] ? blockTitle(x.blocks[0], 0) : 'Plan'))}</b><span class="mute">${x.blocks.length} ${x.blocks.length === 1 ? 'block' : 'blocks'}, ${x.entries.length} scheduled</span></span><button class="btn sm" data-act="useplan" data-id="${x.id}">Use</button><button class="btn sm bad" data-act="dropplan" data-id="${x.id}">Delete</button></div>`).join('')}</div>`;
@@ -2701,7 +2702,7 @@ function orderedLifts(){
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
   return [...next, ...used, ...rest];
 }
-const liftItem = w => `<button class="item" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${typeName(w.type)}. ${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="num">Start</span></button>`;
+const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="mute tag">${typeName(w.type)}</span></button>`;
 function liftList(q){
   const t = String(q || '').trim().toLowerCase();
   const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
