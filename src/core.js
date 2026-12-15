@@ -184,6 +184,17 @@ function prescribe(ex, t, max, bw, inc){
   return clean(Math.max(0, roundTo(added, inc)));
 }
 
+/* Reps, effort and bar speed to assume for a set that is ticked done with those boxes empty: what the plan prescribed.
+   A rep range takes the reps you usually do in it (`aim`), else its middle, the same reps its weight was worked out for. */
+function assumedFill(t, warm){
+  t = t || {};
+  const out = {}, low = +t.reps, high = +t.repsHi;
+  if (low >= 1) out.r = high > low ? (+t.aim || Math.round((low + high) / 2)) : low;
+  if (t.mode === 'rpe' && t.val !== '' && t.val != null && isFinite(+t.val)) out.rpe = +t.val;
+  if (t.mode === 'speed' && !warm) out.v = +t.speed || .75;
+  return out;
+}
+
 /* The load that should move at `target` m/s, going by the bar speeds you have logged. Null until there are any. */
 function speedLoad(ex, sessions, target){
   const pts = [];
@@ -266,4 +277,4 @@ function mergeStates(local, remote, base){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, effort, muscleScores, platesFor };
+if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };

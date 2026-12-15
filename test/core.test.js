@@ -60,3 +60,16 @@ console.log('core ok');
   assert.strictEqual(ids(c.mergeStates(phone, laptop, null).sessions), 'a,b,c,d', 'first sync keeps everything');
   assert.strictEqual(c.mergeStates({ ...phone, active:{ id:'live' } }, laptop, base).active.id, 'live', 'a workout in progress stays here');
 }
+
+{ /* a set ticked done with empty boxes takes what was prescribed */
+  const f = c.assumedFill;
+  assert.deepStrictEqual(f({ reps:5, mode:'rpe', val:8 }), { r:5, rpe:8 });
+  assert.deepStrictEqual(f({ reps:8, repsHi:12, mode:'rpe', val:8, valHi:10 }), { r:10, rpe:8 }, 'a range takes its middle, effort its low end');
+  assert.deepStrictEqual(f({ reps:8, repsHi:12, mode:'rpe', val:8, aim:9 }), { r:9, rpe:8 }, 'or the reps you usually do');
+  assert.deepStrictEqual(f({ reps:6, mode:'speed', val:60, speed:.75 }), { r:6, v:.75 });
+  assert.deepStrictEqual(f({ reps:6, mode:'speed', val:60 }), { r:6, v:.75 }, 'no speed set means 0.75');
+  assert.deepStrictEqual(f({ reps:6, mode:'speed', speed:.9 }, true), { r:6 }, 'no bar speed for a warm-up');
+  assert.deepStrictEqual(f({ reps:5, mode:'pct', val:75 }), { r:5 }, 'nothing to assume for effort when the plan gave none');
+  assert.deepStrictEqual(f({ reps:5, mode:'none', val:'' }), { r:5 });
+  assert.deepStrictEqual(f(undefined), {});
+}

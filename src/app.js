@@ -636,8 +636,19 @@ const ACT = {
     if (!x.done && isCardio(ex)){
       if (x.min === '' && x.t) x.min = x.t.min ?? '';
       if (!(+x.min > 0)) return toast('Enter the minutes first.');
+      if (d.sid === 'active' && x.t){
+        if (x.dist === '' && x.t.dist !== '' && x.t.dist != null) x.dist = +x.t.dist;
+        if (x.rpe == null && x.t.val !== '' && x.t.val != null && isFinite(+x.t.val)) x.rpe = +x.t.val;
+      }
     } else if (!x.done){
-      if (d.sid === 'active'){ const g = suggest(item, +d.j); if (x.w === '') x.w = g.w === '' ? '' : +g.w; if (x.r === '') x.r = g.r === '' ? '' : +g.r; }
+      if (d.sid === 'active'){
+        /* Anything left empty counts as the prescribed value. */
+        const g = suggest(item, +d.j), a = assumedFill(aimed(ex.id, x.t || {}), x.warm);
+        if (x.w === '') x.w = g.w === '' ? '' : +g.w;
+        if (x.r === '') x.r = g.r !== '' ? +g.r : a.r ?? '';
+        if (x.rpe == null && a.rpe != null) x.rpe = a.rpe;
+        if ((x.v === '' || x.v == null) && a.v != null) x.v = a.v;
+      }
       if (x.w === '' || !(+x.r >= 1)) return toast('Enter weight and reps first.');
       if (ex.bw && set_().bodyweight) x.bw = set_().bodyweight;
       if (ex.bw && !set_().bodyweight) toast('Add your bodyweight in Settings for a better max.');
