@@ -184,6 +184,9 @@ td.num{font-size:19px}
 .prog{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .prog header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .prog header b{flex:1;min-width:130px}
+.prog header{margin-bottom:12px}
+.prog p.mute{line-height:1.45;margin-bottom:6px}
+.prog .row{margin-top:12px}
 .prog select{width:auto;max-width:100%}
 .pweek{border-top:1px solid var(--line);padding:10px 0 2px}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:2px solid var(--accent);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
