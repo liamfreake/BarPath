@@ -43,3 +43,20 @@ console.log('core ok');
   assert.strictEqual(c.prescribe(ex, { ...t, load:133 }, null, 0, 5), 135);
   console.log('bar speed ok');
 }
+
+{
+  /* two devices */
+  const st = (extra, mod) => ({ settings:{ lockMin:5 }, exercises:[], workouts:[], plans:[], sessions:[], maxes:[], body:[], modified:mod, ...extra });
+  const ses = (id, start) => ({ id, start, items:[] }), ids = l => l.map(x => x.id).sort().join();
+  const base = c.syncBase(st({ sessions:[ses('a', 1), ses('b', 2)], plans:[{ id:'p', name:'old' }] }, 1));
+  const phone = st({ sessions:[ses('a', 1), ses('b', 2), ses('c', 3)], plans:[{ id:'p', name:'old' }] }, 5);
+  const laptop = st({ sessions:[ses('a', 1), ses('d', 4)], plans:[{ id:'p', name:'new' }, { id:'q', name:'extra' }], settings:{ lockMin:30 } }, 9);
+  const m = c.mergeStates(phone, laptop, base);
+  assert.strictEqual(ids(m.sessions), 'a,c,d', 'both new sessions kept, the one the laptop deleted is gone');
+  assert.deepStrictEqual(m.plans.map(x => x.name).sort(), ['extra', 'new'], 'the newer copy wins');
+  assert.strictEqual(m.settings.lockMin, 5, 'lock time stays per device');
+  assert.strictEqual(m.modified, 9);
+  assert.strictEqual(c.mergeStates(phone, phone, c.syncBase(phone)).sessions.length, 3, 'nothing changes when both agree');
+  assert.strictEqual(ids(c.mergeStates(phone, laptop, null).sessions), 'a,b,c,d', 'first sync keeps everything');
+  assert.strictEqual(c.mergeStates({ ...phone, active:{ id:'live' } }, laptop, base).active.id, 'live', 'a workout in progress stays here');
+}

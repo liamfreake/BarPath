@@ -16,7 +16,7 @@ for weight in (600, 700):
 
 strip = lambda f: (src / f).read_text().split("if (typeof module")[0]
 core = strip("core.js") + strip("schedule.js").replace("if (typeof require !== 'undefined' && typeof estimate === 'undefined') Object.assign(globalThis, require('./core.js'));", "")
-app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "progress.js")) + "\ngate();\n"
+app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "progress.js", "sync.js")) + "\ngate();\n"
 html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -71,7 +71,7 @@ const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {{cache: 'reload'}})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('liftlog-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {{
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.match(e.request, {{ignoreSearch: true}}).then(hit => hit || fetch(e.request)));
 }});
 """)

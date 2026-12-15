@@ -246,4 +246,24 @@ function platesFor(weight, bar, unit){
   return { plates: out, short: clean(side * 2) };
 }
 
-if (typeof module !== 'undefined') module.exports = { MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, effort, muscleScores, platesFor };
+/* ---- two devices: merging what each has changed ---- */
+/* Items new on either side are kept. Items one side has deleted (they were there at the last sync) are dropped. Items on both sides take the newer side's copy. */
+function mergeList(a, b, base, key, remoteNewer){
+  const ka = new Map(a.map(x => [key(x), x])), kb = new Map(b.map(x => [key(x), x])), had = new Set(base || []), out = [];
+  ka.forEach((x, k) => { if (kb.has(k)) out.push(remoteNewer ? kb.get(k) : x); else if (!had.has(k)) out.push(x); });
+  kb.forEach((y, k) => { if (!ka.has(k) && !had.has(k)) out.push(y); });
+  return out;
+}
+const LISTS = { exercises:x => x.id, workouts:x => x.id, plans:x => x.id, sessions:x => x.id, body:x => x.id, maxes:x => x.exId + '|' + x.date };
+const syncBase = state => Object.fromEntries(Object.entries(LISTS).map(([n, key]) => [n, (state[n] || []).map(key)]));
+function mergeStates(local, remote, base){
+  const remoteNewer = (remote.modified || 0) > (local.modified || 0), win = remoteNewer ? remote : local, out = { ...win, settings:{ ...win.settings } };
+  Object.entries(LISTS).forEach(([n, key]) => { out[n] = mergeList(local[n] || [], remote[n] || [], base && base[n], key, remoteNewer); });
+  out.sessions.sort((x, y) => x.start - y.start);
+  out.settings.lockMin = local.settings.lockMin;
+  out.active = local.active || null;
+  out.modified = Math.max(local.modified || 0, remote.modified || 0);
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, effort, muscleScores, platesFor };

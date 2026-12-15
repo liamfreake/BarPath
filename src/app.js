@@ -60,7 +60,7 @@ async function unseal(blob, pass){
   return { state: JSON.parse(new TextDecoder().decode(pt)), key, salt, iter: env.iter };
 }
 let chain = Promise.resolve(), timer = null;
-function save(){ clearTimeout(timer); timer = setTimeout(flush, 250); }
+function save(){ if (S) S.modified = Date.now(); clearTimeout(timer); timer = setTimeout(flush, 250); syncSoon(); }
 function flush(){
   clearTimeout(timer); timer = null;
   chain = chain.then(async () => { if (S && KEY) await writeBlob(await seal()); }).catch(() => toast('Could not save. Try again.'));
@@ -153,6 +153,7 @@ async function gate(){
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
     <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>
+    <button class="link" data-act="gatesync" style="margin-top:18px">Already set up on another device? Sign in</button>
     <label class="field" style="margin-top:22px"><span>Or restore a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>`;
 }
 
@@ -172,7 +173,7 @@ const FORMS = {
     $('#err').textContent = 'Unlocking…';
     try {
       const r = await unseal(await readBlob(), $('#pw').value);
-      KEY = r.key; SALT = r.salt; ITER = r.iter; adopt(r.state); tab('train');
+      KEY = r.key; SALT = r.salt; ITER = r.iter; adopt(r.state); tab('train'); syncNow(true);
     } catch (e) { const el = $('#err'); if (el) el.textContent = 'That password did not work. Try again.'; }
   },
   async restorepw(){
@@ -507,7 +508,8 @@ Object.assign(SCREENS, {
       <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
       <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label></div>
       <label class="field"><span>Lock after the app is in the background for</span><select data-s="lockMin">${options([[1,'1 minute'],[5,'5 minutes'],[30,'30 minutes'],[180,'3 hours']], s.lockMin)}</select></label></div>
-      <div class="card"><h3>Backup</h3><p class="mute">Your data lives only on this device. Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
+      ${syncCard()}
+      <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
       <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button>`;
   }
@@ -691,7 +693,7 @@ const ACT = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled) return;
-  if (!S && !['forgot','close','ok','shade'].includes(el.dataset.act)) return;
+  if (!S && !['forgot','close','ok','shade','gatesync','gatenew'].includes(el.dataset.act)) return;
   const fn = ACT[el.dataset.act];
   if (fn) fn(el.dataset, el, ev);
 });
@@ -745,6 +747,7 @@ document.addEventListener('change', ev => { if (ev.target.id === 'q' || ev.targe
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ hiddenAt = Date.now(); if (S) flush(); }
   else if (S && hiddenAt && Date.now() - hiddenAt > set_().lockMin * 60000) gate();
+  else if (S && S.sync && Date.now() - (S.sync.at || 0) > 15000) syncNow(true);
 });
 setInterval(() => { const el = $('#elapsed'); if (el && S && S.active) el.textContent = elapsed(); }, 20000);
 
