@@ -1112,11 +1112,15 @@ async function exportBackup(){
       await d.save({ filename, data });
     } else {
       const file = new File([data], filename, { type:'application/json' });
-      if (navigator.canShare && navigator.canShare({ files:[file] })) await navigator.share({ files:[file] });
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+      const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = filename; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 10000); };
+      let shared = false;
+      if (navigator.canShare && navigator.canShare({ files:[file] })){
+        try { await navigator.share({ files:[file] }); shared = true; } catch (e) { if (e.name === 'AbortError') return; }   /* if sharing fails, save it as a download instead */
+      }
+      if (!shared) download();
     }
     set_().lastBackup = Date.now(); save(); render();
-  } catch (e) { if (e.name !== 'AbortError') toast('Backup was not saved.'); }
+  } catch (e) { if (e.name !== 'AbortError') toast('Backup was not saved (' + (e.name || 'error') + '). Try again, or use Chrome or Safari directly rather than a preview.'); }
 }
 
 /* ---------- sessions ---------- */
