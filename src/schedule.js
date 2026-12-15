@@ -58,7 +58,7 @@ function occurrences(plan, from, to){
     if ((from && date < from) || (to && date > to)) return;
     const block = e.blockId ? (plan.blocks || []).find(b => b.id === e.blockId) || null : null;
     const week = block ? Math.min(block.weeks - 1, Math.max(0, Math.floor(diffDays(ranges[block.id].start, date) / 7))) : null;
-    out.push({ entry:e, n:o.n, date, home:o.date, override, block, week });
+    out.push({ entry:e, n:o.n, date, home:o.date, override, block, week, plan });
   }));
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
@@ -135,6 +135,9 @@ const PROG = {
   iso:   Array(4).fill(wk(2,8,'rpe',8,{ repsHi:12, valHi:10 })),
   power: [wk(2,6,'speed',60,{ speed:.75 }), wk(2,5,'speed',60,{ speed:.75 }), wk(2,4,'speed',60,{ speed:.75 }), wk(1,3,'speed',60,{ speed:.75 })]
 };
+/* A lift that comes round twice in a week does its heavy work first. The later days are one lighter set, and the last week is left off. */
+const off = (reps, val) => wk(0, reps, 'pct', val);
+const SECOND = { main: [wk(1,5,'pct',70), wk(1,4,'pct',75), wk(1,3,'pct',80), off(3,85)] };
 const MAIN = ['squat','fsquat','bench','deadlift','sumo','ohp'];
 const ISOLATED = ['legext','legcurl','lyingcurl','calfraise','seatcalf','fly','pecdeck','latraise','cablelat','reardelt','facepull','shrug','bbcurl','dbcurl','hammer','preacher','pushdown','ohext','skull','wristcurl','cablecrunch','legraise','abwheel'];
 /* A starting guess at what kind of lift this is. It can be changed for each block. */
@@ -149,17 +152,34 @@ function catOf(ex){
 const stepFor = (week, weeks) => weeks < 4 ? week : week === weeks - 1 ? 3 : Math.floor(week * 3 / (weeks - 1));
 const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id) || { id, name:'', m:{} };
 const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
-function weekRow(state, block, exId, week){
+/* `later` is true for the second and any further time the lift is trained in the same week. */
+function weekRow(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;
-  const mine = block.prog && block.prog[exId] && block.prog[exId].weeks;
-  return (mine && mine[week]) || PROG[cat][stepFor(week, block.weeks)];
+  const mine = block.prog && block.prog[exId];
+  const step = stepFor(week, block.weeks);
+  if (later){
+    const own = mine && mine.second && mine.second[week];
+    if (own) return own;
+    if (SECOND[cat]) return SECOND[cat][step];
+  }
+  return (mine && mine.weeks && mine.weeks[week]) || PROG[cat][step];
+}
+/* How many times before this one the lift is trained in the same block week. */
+function timesBefore(state, o, exId){
+  if (!o.plan || !o.block) return 0;
+  const start = addDays(blockRanges(o.plan)[o.block.id].start, o.week * 7);
+  const week = occurrences(o.plan, start, addDays(start, 6)).filter(x => x.block === o.block && x.week === o.week && !(x.override && x.override.skip));
+  const at = week.findIndex(x => x.entry === o.entry && x.n === o.n);
+  return week.slice(0, at < 0 ? 0 : at).filter(x => { const w = state.workouts.find(y => y.id === x.entry.workoutId); return w && progresses(w) && w.items.some(it => it.exId === exId); }).length;
 }
 /* Primers, finishers and cardio keep their own sets. */
 const progresses = w => (w.type || 'workout') === 'workout';
 /* The workout supplies the exercises and warm-ups; the block supplies the working sets. */
-function progressed(state, block, week, item){
-  const row = weekRow(state, block, item.exId, week);
-  return row ? { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] } : item;
+function progressed(state, block, week, item, later){
+  const row = weekRow(state, block, item.exId, week, later);
+  if (!row) return item;
+  if (!(+row.sets > 0)) return null;                      /* this week the lift is left out of this day */
+  return { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] };
 }
 
 /* ---- rearranging, editing and copying on the block calendar ---- */
@@ -168,7 +188,7 @@ const findOcc = (plan, entryId, n) => occurrences(plan).find(o => o.entry.id ===
 function itemsOn(state, o){
   if (o.override && o.override.items) return o.override.items;          /* a change to one date wins */
   const w = state.workouts.find(x => x.id === o.entry.workoutId) || { items:[] };
-  return o.block && o.block.progress && progresses(w) ? w.items.map(it => progressed(state, o.block, o.week, it)) : w.items;
+  return o.block && o.block.progress && progresses(w) ? w.items.map(it => progressed(state, o.block, o.week, it, timesBefore(state, o, it.exId) > 0)).filter(Boolean) : w.items;
 }
 const ofEntry = (plan, entry) => occurrences(plan).filter(o => o.entry === entry);
 /* Keys set to undefined are removed, and an override with nothing left in it goes too. */
@@ -306,4 +326,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

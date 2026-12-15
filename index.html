@@ -482,7 +482,7 @@ function occurrences(plan, from, to){
     if ((from && date < from) || (to && date > to)) return;
     const block = e.blockId ? (plan.blocks || []).find(b => b.id === e.blockId) || null : null;
     const week = block ? Math.min(block.weeks - 1, Math.max(0, Math.floor(diffDays(ranges[block.id].start, date) / 7))) : null;
-    out.push({ entry:e, n:o.n, date, home:o.date, override, block, week });
+    out.push({ entry:e, n:o.n, date, home:o.date, override, block, week, plan });
   }));
   return out.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 }
@@ -559,6 +559,9 @@ const PROG = {
   iso:   Array(4).fill(wk(2,8,'rpe',8,{ repsHi:12, valHi:10 })),
   power: [wk(2,6,'speed',60,{ speed:.75 }), wk(2,5,'speed',60,{ speed:.75 }), wk(2,4,'speed',60,{ speed:.75 }), wk(1,3,'speed',60,{ speed:.75 })]
 };
+/* A lift that comes round twice in a week does its heavy work first. The later days are one lighter set, and the last week is left off. */
+const off = (reps, val) => wk(0, reps, 'pct', val);
+const SECOND = { main: [wk(1,5,'pct',70), wk(1,4,'pct',75), wk(1,3,'pct',80), off(3,85)] };
 const MAIN = ['squat','fsquat','bench','deadlift','sumo','ohp'];
 const ISOLATED = ['legext','legcurl','lyingcurl','calfraise','seatcalf','fly','pecdeck','latraise','cablelat','reardelt','facepull','shrug','bbcurl','dbcurl','hammer','preacher','pushdown','ohext','skull','wristcurl','cablecrunch','legraise','abwheel'];
 /* A starting guess at what kind of lift this is. It can be changed for each block. */
@@ -573,17 +576,34 @@ function catOf(ex){
 const stepFor = (week, weeks) => weeks < 4 ? week : week === weeks - 1 ? 3 : Math.floor(week * 3 / (weeks - 1));
 const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id) || { id, name:'', m:{} };
 const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
-function weekRow(state, block, exId, week){
+/* `later` is true for the second and any further time the lift is trained in the same week. */
+function weekRow(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;
-  const mine = block.prog && block.prog[exId] && block.prog[exId].weeks;
-  return (mine && mine[week]) || PROG[cat][stepFor(week, block.weeks)];
+  const mine = block.prog && block.prog[exId];
+  const step = stepFor(week, block.weeks);
+  if (later){
+    const own = mine && mine.second && mine.second[week];
+    if (own) return own;
+    if (SECOND[cat]) return SECOND[cat][step];
+  }
+  return (mine && mine.weeks && mine.weeks[week]) || PROG[cat][step];
+}
+/* How many times before this one the lift is trained in the same block week. */
+function timesBefore(state, o, exId){
+  if (!o.plan || !o.block) return 0;
+  const start = addDays(blockRanges(o.plan)[o.block.id].start, o.week * 7);
+  const week = occurrences(o.plan, start, addDays(start, 6)).filter(x => x.block === o.block && x.week === o.week && !(x.override && x.override.skip));
+  const at = week.findIndex(x => x.entry === o.entry && x.n === o.n);
+  return week.slice(0, at < 0 ? 0 : at).filter(x => { const w = state.workouts.find(y => y.id === x.entry.workoutId); return w && progresses(w) && w.items.some(it => it.exId === exId); }).length;
 }
 /* Primers, finishers and cardio keep their own sets. */
 const progresses = w => (w.type || 'workout') === 'workout';
 /* The workout supplies the exercises and warm-ups; the block supplies the working sets. */
-function progressed(state, block, week, item){
-  const row = weekRow(state, block, item.exId, week);
-  return row ? { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] } : item;
+function progressed(state, block, week, item, later){
+  const row = weekRow(state, block, item.exId, week, later);
+  if (!row) return item;
+  if (!(+row.sets > 0)) return null;                      /* this week the lift is left out of this day */
+  return { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] };
 }
 
 /* ---- rearranging, editing and copying on the block calendar ---- */
@@ -592,7 +612,7 @@ const findOcc = (plan, entryId, n) => occurrences(plan).find(o => o.entry.id ===
 function itemsOn(state, o){
   if (o.override && o.override.items) return o.override.items;          /* a change to one date wins */
   const w = state.workouts.find(x => x.id === o.entry.workoutId) || { items:[] };
-  return o.block && o.block.progress && progresses(w) ? w.items.map(it => progressed(state, o.block, o.week, it)) : w.items;
+  return o.block && o.block.progress && progresses(w) ? w.items.map(it => progressed(state, o.block, o.week, it, timesBefore(state, o, it.exId) > 0)).filter(Boolean) : w.items;
 }
 const ofEntry = (plan, entry) => occurrences(plan).filter(o => o.entry === entry);
 /* Keys set to undefined are removed, and an override with nothing left in it goes too. */
@@ -1167,7 +1187,7 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}` : null;
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
@@ -1545,9 +1565,11 @@ function openBlock(id){
 function entrySheet(p, e, at = {}){
   const b = e ? e.blockId : at.blockId, span = e ? entrySpan(p, e) : null, fixed = !e && at.blockId;   /* added from inside a block */
   const w = e && workoutById(e.workoutId);
-  const list = [...saved(), ...(w && w.planOnly ? [w] : [])].map(x => [x.id, `${x.name || 'Untitled workout'} (${typeName(x.type).toLowerCase()})`]);
+  const names = [...saved(), ...(w && w.planOnly ? [w] : [])].map(x => x.name).filter(Boolean);
   sheet(`<h2>${e ? 'Edit scheduled workout' : 'Add a lift'}</h2>
-    <label class="field"><span>Workout</span><select id="ew">${options([...list, ['__new', 'Build a new workout…']], e ? e.workoutId : (list[0] ? list[0][0] : '__new'))}</select></label>
+    <label class="field"><span>Workout name</span><input id="ew" list="wl" autocomplete="off" value="${esc(w ? w.name : '')}" placeholder="e.g. Lower A"></label>
+    <datalist id="wl">${[...new Set(names)].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <p class="mute">Type a new name to build a workout, or the name of a saved one to use it.</p>
     ${fixed ? `<input type="hidden" id="eb" value="${b}">` : p.blocks.length ? `<label class="field"><span>Block</span><select id="eb">${options([['', 'No block'], ...p.blocks.map((x, i) => [x.id, blockTitle(x, i)])], b || '')}</select></label>` : ''}
     <label class="field"><span>First date (leave as is to start with the block)</span><input type="date" id="ed" value="${span ? span.start : at.date || ''}"></label>
     <label class="field"><span>Repeat</span><select id="er">${options(REPEATS, e ? e.repeat : 'weekly')}</select></label>
@@ -1607,8 +1629,17 @@ Object.assign(ACT, {
     }
     if (!date) date = today();
     if (until && repeat !== 'none' && until < date) return toast('The end date is before the first date.');
-    let workoutId = $('#ew').value, made = null;
-    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true }; S.workouts.push(made); workoutId = made.id; }
+    const typed = $('#ew').value.trim(), was = old && workoutById(old.workoutId);
+    if (!typed) return toast('Type a name for the workout.');
+    const same = typed.toLowerCase(), match = [...saved(), ...(was && was.planOnly ? [was] : [])].find(x => (x.name || '').trim().toLowerCase() === same);
+    let workoutId, made = null;
+    if (match) workoutId = match.id;
+    else if (was && was.planOnly){ was.name = typed; workoutId = was.id; }      /* renaming a workout that belongs to this plan */
+    else {
+      made = { id:uid(), name:typed, type:'workout', items:was ? JSON.parse(JSON.stringify(was.items)) : [], planOnly:true };
+      S.workouts.push(made); workoutId = made.id;
+      if (was) made = null;                                                       /* a renamed copy needs no editor */
+    }
     const e = { id:old ? old.id : uid(), workoutId, blockId, repeat };
     if (range){ e.offset = diffDays(range.start, date); e.untilOffset = until ? diffDays(range.start, until) : null; }
     else { e.date = date; e.until = until || null; }
@@ -1704,7 +1735,18 @@ function blockBody(p, b, i){
 }
 
 /* ---- progressive overload ---- */
-const progText = (b, exId) => Array.from({ length:b.weeks }, (_, w) => { const r = weekRow(S, b, exId, w); return r ? `W${w + 1} ${rxText({ exId, rows:[{ ...r, warm:false }] })}` : ''; }).filter(Boolean).join('; ');
+const progText = (b, exId, later) => Array.from({ length:b.weeks }, (_, w) => { const r = weekRow(S, b, exId, w, later); return r ? `W${w + 1} ${+r.sets > 0 ? rxText({ exId, rows:[{ ...r, warm:false }] }) : 'off'}` : ''; }).filter(Boolean).join('; ');
+/* Is this lift trained more than once in any week of the block? */
+function twiceIn(p, b, exId){
+  const count = {};
+  return occurrences(p).some(o => {
+    const w = o.block === b && !(o.override && o.override.skip) && workoutById(o.entry.workoutId);
+    if (!w || !progresses(w) || !w.items.some(it => it.exId === exId)) return false;
+    count[o.week] = (count[o.week] || 0) + 1;
+    return count[o.week] > 1;
+  });
+}
+const secondText = (p, b, id) => twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? ` Later days that week: ${progText(b, id, true)}.` : '';
 function liftsIn(p, b){
   const ids = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(w => w && progresses(w)).flatMap(w => w.items.map(it => it.exId));
   return [...new Set(ids)].filter(id => !isCardio(exOf(id)));
@@ -1715,16 +1757,16 @@ function progSection(p, b){
   const lifts = liftsIn(p, b);
   if (!lifts.length) return h + '<p class="mute">Add a lift to the calendar and each exercise in it gets its own week-by-week plan here.</p>';
   return h + lifts.map(id => {
-    const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && b.prog[id].weeks;
+    const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && (b.prog[id].weeks || b.prog[id].second);
     return `<div class="prog"><header><b>${esc(exOf(id).name)}</b><select data-g="cat" data-ex="${esc(id)}" aria-label="Kind of lift for ${esc(exOf(id).name)}">${options(CATS, cat)}</select></header>
-      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>`}</div>`;
+      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
   }).join('');
 }
 /* Each week of one lift. Changes are held in the pop-up until saved. */
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;
   const field = (w, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input data-g="${k}" data-k="${w}" inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
-  sheet(`<h2>${esc(exOf(ctx.exId).name)}</h2>${ctx.rows.map((r, w) => `<div class="pweek"><b>Week ${w + 1}</b>
+  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. 0 sets leaves it out that week.</p>' : ''}${ctx.rows.map((r, w) => `<div class="pweek"><b>Week ${w + 1}</b>
     <div class="four">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'up to', r.repsHi)}<span></span></div>
     <div class="two"><label class="field"><span>Set the weight by</span><select data-g="mode" data-k="${w}">${options(SET_BY(), r.mode)}</select></label>
     ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-g="val" data-k="${w}">${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}</div>
@@ -1780,19 +1822,21 @@ Object.assign(ACT, {
   progon(){ const p = curBlockPlan(), b = curBlock(); freezeBlock(p, b); b.progress = true; save(); render(); },
   progedit(d){
     const b = curBlock();
-    progSheet({ exId:d.ex, bid:b.id, rows:Array.from({ length:b.weeks }, (_, w) => ({ ...weekRow(S, b, d.ex, w) })) });
+    const later = !!d.later;
+    progSheet({ exId:d.ex, bid:b.id, later, rows:Array.from({ length:b.weeks }, (_, w) => ({ ...weekRow(S, b, d.ex, w, later) })) });
   },
   progsave(){
-    const p = curBlockPlan(), b = curBlock(), { exId, rows } = sheetCtx;
-    if (rows.some(r => !(+r.sets >= 1) || !(+r.reps >= 1))) return toast('Every week needs at least one set and one rep.');
+    const p = curBlockPlan(), b = curBlock(), { exId, rows, later } = sheetCtx;
+    if (rows.some(r => !(+r.sets >= (later ? 0 : 1)) || (+r.sets > 0 && !(+r.reps >= 1)))) return toast(later ? 'Each week needs a number of sets, and reps if it has sets.' : 'Every week needs at least one set and one rep.');
     freezeBlock(p, b);
-    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId), weeks:rows } };
+    b.prog = { ...b.prog, [exId]:{ ...(b.prog || {})[exId], cat:catIn(S, b, exId), [later ? 'second' : 'weeks']:rows } };
     save(); closeSheet(); render();
   },
   progreset(){
-    const p = curBlockPlan(), b = curBlock(), { exId } = sheetCtx;
+    const p = curBlockPlan(), b = curBlock(), { exId, later } = sheetCtx, keep = { ...(b.prog || {})[exId], cat:catIn(S, b, exId) };
     freezeBlock(p, b);
-    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId) } };
+    delete keep[later ? 'second' : 'weeks'];
+    b.prog = { ...b.prog, [exId]:keep };
     save(); closeSheet(); render();
   },
   dayadd(d){ if (view.place) return pasteOn(d.date); entrySheet(curBlockPlan(), null, { blockId:view.open, date:d.date }); },

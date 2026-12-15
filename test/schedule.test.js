@@ -96,6 +96,26 @@ assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
   /* a session dragged into another week takes that week's numbers */
   b.progress = true; b.prog = {};
   s.moveWorkout(state, p, {entryId:'e', n:0}, '2026-12-30', 'one');
-  assert.deepStrictEqual(show(0), ['3x5 pct 75','4x4 pct 80','4x4 pct 80','2x3 pct 85']);
+  assert.deepStrictEqual(show(0), ['3x5 pct 75','4x4 pct 80','1x3 pct 80','2x3 pct 85'], 'the second time in a week is the lighter later-day set');
+}
+{
+  /* a lift trained twice in a week: heavy first, one lighter set later, last week off */
+  const squat = { id:'squat', name:'Back squat', eq:'barbell', m:{ quad:1 } }, row = { sets:3, reps:5, mode:'rpe', val:8 };
+  const st = { exercises:[squat], workouts:[{ id:'w', name:'Lower', type:'workout', items:[{ exId:'squat', rows:[row] }] }, { id:'f', name:'Fin', type:'finisher', items:[{ exId:'squat', rows:[row] }] }],
+    plans:[{ start:'2026-12-14', blocks:[{ id:'b', weeks:4, emph:[], note:'', progress:true, prog:{} }], overrides:{},
+      entries:[{ id:'e', workoutId:'w', blockId:'b', offset:0, repeat:'weekly' }, { id:'e2', workoutId:'w', blockId:'b', offset:3, repeat:'weekly' }, { id:'e3', workoutId:'f', blockId:'b', offset:4, repeat:'weekly' }] }] };
+  const p = st.plans[0], b = p.blocks[0];
+  const see = () => s.occurrences(p).map(o => { const it = s.itemsOn(st, o).find(i => i.exId === 'squat'); const r = it && it.rows.filter(x => !x.warm).at(-1); return r ? `${r.sets}x${r.reps}${r.val ? '@' + r.val : ''}` : '-'; });
+  assert.deepStrictEqual(see(), ['2x6@70','1x5@70','3x5@8','3x5@75','1x4@75','3x5@8','4x4@80','1x3@80','3x5@8','2x3@85','-','3x5@8']);
+  b.prog.squat = { cat:'main', second:[null, { sets:2, reps:3, mode:'pct', val:82.5 }] };
+  assert.deepStrictEqual(see().filter((_, i) => [1,4,7,10].includes(i)), ['1x5@70','2x3@82.5','1x3@80','-'], 'own weeks replace the default, the rest stay');
+  b.prog.squat = { cat:'main', second:[{ sets:2, reps:5, mode:'pct', val:60 }, null, null, null] };
+  assert.deepStrictEqual(see().filter((_, i) => [1,4,7,10].includes(i)), ['2x5@60','1x4@75','1x3@80','-'], 'weeks left blank in a custom list use the default');
+  b.prog.squat = { cat:'comp' };
+  assert.deepStrictEqual(see().filter((_, i) => [0,1].includes(i)), ['2x5@8','2x5@8'], 'other kinds of lift repeat the same');
+  p.entries.splice(1, 1);
+  b.prog = {}; assert.deepStrictEqual(see().filter((_, i) => i % 2 === 0).slice(0, 4), ['2x6@70','3x5@75','4x4@80','2x3@85'], 'once a week is only the first format');
+  assert.deepStrictEqual(see().filter(x => x.startsWith('1x')), [], 'no later-day sets with a single day');
+  assert.strictEqual(s.timesBefore(st, s.occurrences(p)[0], 'squat'), 0);
 }
 console.log('schedule ok');

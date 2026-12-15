@@ -83,9 +83,11 @@ function openBlock(id){
 function entrySheet(p, e, at = {}){
   const b = e ? e.blockId : at.blockId, span = e ? entrySpan(p, e) : null, fixed = !e && at.blockId;   /* added from inside a block */
   const w = e && workoutById(e.workoutId);
-  const list = [...saved(), ...(w && w.planOnly ? [w] : [])].map(x => [x.id, `${x.name || 'Untitled workout'} (${typeName(x.type).toLowerCase()})`]);
+  const names = [...saved(), ...(w && w.planOnly ? [w] : [])].map(x => x.name).filter(Boolean);
   sheet(`<h2>${e ? 'Edit scheduled workout' : 'Add a lift'}</h2>
-    <label class="field"><span>Workout</span><select id="ew">${options([...list, ['__new', 'Build a new workout…']], e ? e.workoutId : (list[0] ? list[0][0] : '__new'))}</select></label>
+    <label class="field"><span>Workout name</span><input id="ew" list="wl" autocomplete="off" value="${esc(w ? w.name : '')}" placeholder="e.g. Lower A"></label>
+    <datalist id="wl">${[...new Set(names)].map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+    <p class="mute">Type a new name to build a workout, or the name of a saved one to use it.</p>
     ${fixed ? `<input type="hidden" id="eb" value="${b}">` : p.blocks.length ? `<label class="field"><span>Block</span><select id="eb">${options([['', 'No block'], ...p.blocks.map((x, i) => [x.id, blockTitle(x, i)])], b || '')}</select></label>` : ''}
     <label class="field"><span>First date (leave as is to start with the block)</span><input type="date" id="ed" value="${span ? span.start : at.date || ''}"></label>
     <label class="field"><span>Repeat</span><select id="er">${options(REPEATS, e ? e.repeat : 'weekly')}</select></label>
@@ -145,8 +147,17 @@ Object.assign(ACT, {
     }
     if (!date) date = today();
     if (until && repeat !== 'none' && until < date) return toast('The end date is before the first date.');
-    let workoutId = $('#ew').value, made = null;
-    if (workoutId === '__new'){ made = { id:uid(), name:'', type:'workout', items:[], planOnly:true }; S.workouts.push(made); workoutId = made.id; }
+    const typed = $('#ew').value.trim(), was = old && workoutById(old.workoutId);
+    if (!typed) return toast('Type a name for the workout.');
+    const same = typed.toLowerCase(), match = [...saved(), ...(was && was.planOnly ? [was] : [])].find(x => (x.name || '').trim().toLowerCase() === same);
+    let workoutId, made = null;
+    if (match) workoutId = match.id;
+    else if (was && was.planOnly){ was.name = typed; workoutId = was.id; }      /* renaming a workout that belongs to this plan */
+    else {
+      made = { id:uid(), name:typed, type:'workout', items:was ? JSON.parse(JSON.stringify(was.items)) : [], planOnly:true };
+      S.workouts.push(made); workoutId = made.id;
+      if (was) made = null;                                                       /* a renamed copy needs no editor */
+    }
     const e = { id:old ? old.id : uid(), workoutId, blockId, repeat };
     if (range){ e.offset = diffDays(range.start, date); e.untilOffset = until ? diffDays(range.start, until) : null; }
     else { e.date = date; e.until = until || null; }

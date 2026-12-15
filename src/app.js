@@ -434,7 +434,7 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}` : null;
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>

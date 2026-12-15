@@ -50,7 +50,18 @@ function blockBody(p, b, i){
 }
 
 /* ---- progressive overload ---- */
-const progText = (b, exId) => Array.from({ length:b.weeks }, (_, w) => { const r = weekRow(S, b, exId, w); return r ? `W${w + 1} ${rxText({ exId, rows:[{ ...r, warm:false }] })}` : ''; }).filter(Boolean).join('; ');
+const progText = (b, exId, later) => Array.from({ length:b.weeks }, (_, w) => { const r = weekRow(S, b, exId, w, later); return r ? `W${w + 1} ${+r.sets > 0 ? rxText({ exId, rows:[{ ...r, warm:false }] }) : 'off'}` : ''; }).filter(Boolean).join('; ');
+/* Is this lift trained more than once in any week of the block? */
+function twiceIn(p, b, exId){
+  const count = {};
+  return occurrences(p).some(o => {
+    const w = o.block === b && !(o.override && o.override.skip) && workoutById(o.entry.workoutId);
+    if (!w || !progresses(w) || !w.items.some(it => it.exId === exId)) return false;
+    count[o.week] = (count[o.week] || 0) + 1;
+    return count[o.week] > 1;
+  });
+}
+const secondText = (p, b, id) => twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? ` Later days that week: ${progText(b, id, true)}.` : '';
 function liftsIn(p, b){
   const ids = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(w => w && progresses(w)).flatMap(w => w.items.map(it => it.exId));
   return [...new Set(ids)].filter(id => !isCardio(exOf(id)));
@@ -61,16 +72,16 @@ function progSection(p, b){
   const lifts = liftsIn(p, b);
   if (!lifts.length) return h + '<p class="mute">Add a lift to the calendar and each exercise in it gets its own week-by-week plan here.</p>';
   return h + lifts.map(id => {
-    const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && b.prog[id].weeks;
+    const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && (b.prog[id].weeks || b.prog[id].second);
     return `<div class="prog"><header><b>${esc(exOf(id).name)}</b><select data-g="cat" data-ex="${esc(id)}" aria-label="Kind of lift for ${esc(exOf(id).name)}">${options(CATS, cat)}</select></header>
-      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>`}</div>`;
+      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
   }).join('');
 }
 /* Each week of one lift. Changes are held in the pop-up until saved. */
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;
   const field = (w, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input data-g="${k}" data-k="${w}" inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
-  sheet(`<h2>${esc(exOf(ctx.exId).name)}</h2>${ctx.rows.map((r, w) => `<div class="pweek"><b>Week ${w + 1}</b>
+  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. 0 sets leaves it out that week.</p>' : ''}${ctx.rows.map((r, w) => `<div class="pweek"><b>Week ${w + 1}</b>
     <div class="four">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'up to', r.repsHi)}<span></span></div>
     <div class="two"><label class="field"><span>Set the weight by</span><select data-g="mode" data-k="${w}">${options(SET_BY(), r.mode)}</select></label>
     ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-g="val" data-k="${w}">${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}</div>
@@ -126,19 +137,21 @@ Object.assign(ACT, {
   progon(){ const p = curBlockPlan(), b = curBlock(); freezeBlock(p, b); b.progress = true; save(); render(); },
   progedit(d){
     const b = curBlock();
-    progSheet({ exId:d.ex, bid:b.id, rows:Array.from({ length:b.weeks }, (_, w) => ({ ...weekRow(S, b, d.ex, w) })) });
+    const later = !!d.later;
+    progSheet({ exId:d.ex, bid:b.id, later, rows:Array.from({ length:b.weeks }, (_, w) => ({ ...weekRow(S, b, d.ex, w, later) })) });
   },
   progsave(){
-    const p = curBlockPlan(), b = curBlock(), { exId, rows } = sheetCtx;
-    if (rows.some(r => !(+r.sets >= 1) || !(+r.reps >= 1))) return toast('Every week needs at least one set and one rep.');
+    const p = curBlockPlan(), b = curBlock(), { exId, rows, later } = sheetCtx;
+    if (rows.some(r => !(+r.sets >= (later ? 0 : 1)) || (+r.sets > 0 && !(+r.reps >= 1)))) return toast(later ? 'Each week needs a number of sets, and reps if it has sets.' : 'Every week needs at least one set and one rep.');
     freezeBlock(p, b);
-    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId), weeks:rows } };
+    b.prog = { ...b.prog, [exId]:{ ...(b.prog || {})[exId], cat:catIn(S, b, exId), [later ? 'second' : 'weeks']:rows } };
     save(); closeSheet(); render();
   },
   progreset(){
-    const p = curBlockPlan(), b = curBlock(), { exId } = sheetCtx;
+    const p = curBlockPlan(), b = curBlock(), { exId, later } = sheetCtx, keep = { ...(b.prog || {})[exId], cat:catIn(S, b, exId) };
     freezeBlock(p, b);
-    b.prog = { ...b.prog, [exId]:{ cat:catIn(S, b, exId) } };
+    delete keep[later ? 'second' : 'weeks'];
+    b.prog = { ...b.prog, [exId]:keep };
     save(); closeSheet(); render();
   },
   dayadd(d){ if (view.place) return pasteOn(d.date); entrySheet(curBlockPlan(), null, { blockId:view.open, date:d.date }); },
