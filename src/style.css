@@ -1,24 +1,24 @@
-/* BarPath. Cream is the page, chalk is the boxes on it, and steel blue is the accent: buttons, selections, the navigation. A darker steel (--accent-ink) draws text, borders and lines where steel itself would be too faint. */
+/* BarPath. Cream is the page, chalk is the boxes on it, and steel blue is the accent, used only for buttons, selected states, lines and text, never as a background panel. A darker steel (--accent-ink) draws text, borders and lines where steel itself would be too faint. */
    Phones: one column, a bottom tab bar, thumb-sized controls. Laptops: a left sidebar and a wider page. */
 :root{
   --chalk:#DEDED5;--cream:#F2F2EF;--steel:#B8C5D0;
   --bg:var(--cream);--paper:var(--chalk);--field:#F8F8F6;
   --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#777C72;--line:#BDBEB2;
   --accent:var(--steel);--accent-hi:#A4B4C2;--accent-ink:#3F5A73;--on-accent:#17201B;
-  --steel-soft:#CFDAE3;--steel-deep:#4F657A;
-  --rail:var(--steel);--on-rail:var(--ink);--rail-steel:#4F657A;--rail-press:rgba(0,0,0,.1);
-  --danger:#A3261D;--scrim:rgba(16,26,38,.58);--lift:0 10px 32px rgba(16,26,38,.24);
+  --steel-soft:#CDCDC2;--steel-deep:#4F657A;
+  --rail:var(--paper);--on-rail:var(--ink);--rail-steel:#4F657A;--rail-press:rgba(0,0,0,.08);
+  --danger:#A3261D;--scrim:rgba(20,22,22,.58);--lift:0 10px 32px rgba(20,22,22,.24);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2346514A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   --num:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif;
   --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --rail-w:248px;
   color-scheme:light}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#10161C;--paper:#19222B;--field:#222D38;
-  --ink:#E6E6DE;--mute:#A9B5AE;--hint:#8E9A93;--edge:#6F7F8F;--line:#2C3947;
+  --bg:#121414;--paper:#1C1F1F;--field:#262A2A;
+  --ink:#E6E6DE;--mute:#A9B5AE;--hint:#8E9A93;--edge:#737B7E;--line:#31373A;
   --accent:#7FB0DB;--accent-hi:#9ABFE4;--accent-ink:#7FB0DB;--on-accent:#0B1620;
-  --steel:#2B3A48;--steel-soft:#222F3C;--steel-deep:#8FA3B3;
-  --rail:#12263A;--on-rail:#DEDED5;--rail-steel:#8FA3B3;--rail-press:rgba(255,255,255,.1);
+  --steel:#34424E;--steel-soft:#2C3131;--steel-deep:#8FA3B3;
+  --rail:#1C1F1F;--on-rail:#E6E6DE;--rail-steel:#8FA3B3;--rail-press:rgba(255,255,255,.1);
   --danger:#FF9A8F;--scrim:rgba(0,0,0,.66);--lift:0 10px 32px rgba(0,0,0,.5);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23A9B5AE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   color-scheme:dark}}
@@ -50,20 +50,20 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-ca
 .err{color:var(--danger);font-weight:600;min-height:24px;margin-top:10px}
 .maxline{font-size:14px;color:var(--mute)}
 .maxline b{font-family:var(--num);font-size:19px;color:var(--ink)}
-.note{font-size:14.5px;background:var(--steel-soft);border:1px solid var(--steel);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.note{font-size:14.5px;background:var(--paper);border:1px solid var(--line);border-left:5px solid var(--accent-ink);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 #app p.mute+.field,#app p.mute+label.field{margin-top:16px}
 
 /* ---------- navigation: a blue tab bar on phones, a blue sidebar on laptops ---------- */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:4px;background:var(--rail);padding:6px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(8px,env(safe-area-inset-left))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:4px;background:var(--rail);border-top:1px solid var(--line);padding:6px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(8px,env(safe-area-inset-left))}
 nav:empty{display:none}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:0;border-radius:14px;color:var(--on-rail);font-size:12px;font-weight:600;line-height:1.1}
 nav button svg{width:26px;height:26px;flex:none}
-nav button[aria-current=page]{background:var(--on-rail);color:var(--rail)}
+nav button[aria-current=page]{background:var(--accent);color:var(--on-accent);box-shadow:inset 0 0 0 2px var(--accent-ink)}
 nav button:active{background:var(--rail-press)}
-nav button[aria-current=page]:active{background:var(--on-rail)}
-nav button:focus-visible{outline-color:var(--on-rail);outline-offset:-3px}
-nav button[aria-current=page]:focus-visible{outline-color:var(--rail)}
+nav button[aria-current=page]:active{background:var(--accent-hi)}
+nav button:focus-visible{outline-color:var(--accent-ink);outline-offset:-3px}
+nav button[aria-current=page]:focus-visible{outline-color:var(--accent-ink)}
 
 /* ---------- buttons and links ---------- */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 18px;border:1px solid var(--edge);border-radius:14px;background:var(--paper);color:var(--ink);font-weight:600;line-height:1.2;text-align:center;transition:background-color .12s,transform .06s}
@@ -108,7 +108,7 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:40px;padding
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chips button{border:1px solid var(--edge);background:var(--paper);border-radius:999px;min-height:40px;padding:4px 14px;font-size:15px;font-weight:600}
 .chips button[aria-pressed=true]{background:var(--accent);border:2px solid var(--accent-ink);color:var(--on-accent)}
-.chips button[data-w="0.5"]{border:2px dashed var(--accent-ink);background:var(--steel);color:var(--ink)}
+.chips button[data-w="0.5"]{border:2px dashed var(--accent-ink);background:var(--paper);color:var(--ink)}
 
 /* ---------- a lift in progress: set rows ---------- */
 .sets{display:grid;gap:8px;margin:12px 0}
@@ -118,7 +118,7 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:40px;padding
 .set select{font-size:20px;background-image:none}
 .set input::placeholder{font-weight:500}
 .set .n{min-height:50px;border:0;border-radius:12px;background:var(--steel-soft);font-family:var(--num);font-weight:700;font-size:20px}
-.set.warm .n{background:var(--steel)}
+.set.warm .n{background:var(--steel-soft);box-shadow:inset 0 0 0 2px var(--accent-ink)}
 .set.opt .n{background:none;border:2px dashed var(--edge)}
 .set .ok{min-height:50px;border-radius:12px;border:2px solid var(--edge);background:none;font-weight:800;font-size:20px;color:transparent}
 .set.done .ok{background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent)}
@@ -196,8 +196,8 @@ td.num{font-size:19px}
 .dow{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
 .wk{grid-column:1/-1;margin-top:10px;font-size:13px;font-weight:600;color:var(--mute)}
 .day{background:var(--paper);border:2px solid transparent;border-radius:10px;padding:3px;min-width:0;min-height:68px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
-.day.today{background:var(--steel-soft);border-color:var(--steel)}
-.day.over-drop{border-color:var(--accent-ink);background:var(--steel)}
+.day.today{background:var(--paper);border-color:var(--accent-ink)}
+.day.over-drop{border-color:var(--accent-ink);background:var(--steel-soft)}
 .daynum{align-self:stretch;background:none;border:0;padding:1px 3px;text-align:left;font-family:var(--num);font-weight:700;font-size:16px;min-height:22px}
 .day.today .daynum{color:var(--accent-ink)}
 .sess{display:block;width:100%;background:var(--field);border:1px solid var(--edge);border-radius:7px;padding:4px 3px;text-align:left;font-size:12px;line-height:1.2;overflow:hidden;overflow-wrap:anywhere;cursor:grab}
@@ -219,7 +219,7 @@ td.num{font-size:19px}
 /* ---------- explore: rows of ready-made lifts that scroll sideways ---------- */
 .rowhead{margin:20px 0 8px;font-size:21px}
 .hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 12px;margin:0 -2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.pcard{flex:0 0 204px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:116px;text-align:left;background:var(--steel);border:0;border-radius:18px;padding:14px;color:var(--ink);font:inherit}
+.pcard{flex:0 0 204px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:116px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:14px;color:var(--ink);font:inherit}
 .pcard b{font-family:var(--num);font-size:22px;line-height:1.1}
 .pcard .mute{font-size:14px}
 .pcard:active{filter:brightness(.95)}
@@ -234,7 +234,7 @@ td.num{font-size:19px}
   .pcard:hover{filter:brightness(1.05)}
   .seg button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
-  .day:hover{border-color:var(--steel)}
+  .day:hover{border-color:var(--accent-ink)}
   nav button:not([aria-current=page]):hover{background:var(--rail-press)}
   .grip:hover{color:var(--ink)}
 }
@@ -279,7 +279,7 @@ td.num{font-size:19px}
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
-  nav{top:0;right:auto;width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(env(safe-area-inset-top) + 28px) 16px 24px calc(env(safe-area-inset-left) + 16px);overflow-y:auto}
+  nav{top:0;right:auto;border-top:0;border-right:1px solid var(--line);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(env(safe-area-inset-top) + 28px) 16px 24px calc(env(safe-area-inset-left) + 16px);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:12px;padding:0 10px 26px;color:var(--on-rail);font:700 30px/1 var(--num)}
   nav .brand .logo{width:46px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}
   nav button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;min-height:50px;padding:0 16px;font-size:16px;text-align:left}
