@@ -1,11 +1,11 @@
-/* BarPath. Cream is the page, soft cream is the boxes on it, forest green is the secondary colour (buttons, selected states, navigation), and steel blue is a thin accent for lines and highlights, never a background panel.
+/* BarPath. A soft cream page, very light steel blue boxes on it, forest green as the secondary colour (buttons, selected states, navigation), and a darker steel blue for thin accent lines and the selected tab.
    Phones: one column, a bottom tab bar, thumb-sized controls. Laptops: a left sidebar and a wider page. */
 :root{
-  --chalk:#DEDED5;--cream:#F3F1E9;--box:#ECE8DA;--forest:#196432;--steel:#B8C5D0;
-  --bg:var(--cream);--paper:var(--box);--field:#F8F7F0;
-  --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#7A7660;--line:#D9D4C1;
+  --chalk:#DEDED5;--cream:#FAF9F5;--box:#E8EDF1;--forest:#196432;--steel:#B8C5D0;
+  --bg:var(--cream);--paper:var(--box);--field:#F6F8FA;
+  --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#6F7F8F;--line:#CCD6DE;
   --accent:var(--forest);--accent-hi:#124F26;--accent-ink:var(--forest);--on-accent:#fff;
-  --steel-soft:#E0DBC9;--track:#fff;--steel-deep:#4F657A;
+  --steel-soft:#DCE4EA;--track:#fff;--steel-deep:#4F657A;
   --rail:var(--forest);--on-rail:var(--cream);--rail-steel:var(--steel);--rail-press:rgba(0,0,0,.2);
   --danger:#A3261D;--scrim:rgba(20,22,22,.58);--lift:0 10px 32px rgba(20,22,22,.24);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2346514A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");

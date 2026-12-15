@@ -32,7 +32,7 @@ html = f"""<!DOCTYPE html>
 <title>BarPath</title>
 <meta name="claude:search" content="A password-protected strength training log. Build workouts and multi-week plans, get weights from RPE or percent of max, log sets live, and see estimated one-rep maxes and weekly work for each muscle group.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F3F1E9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
@@ -67,7 +67,7 @@ def icon(size):
     d = ImageDraw.Draw(im)
     k = .84 * s / 96                                  # the mark spans 84% of the width
     x0, y0 = .08 * s, (s - 56 * k) / 2
-    paint = {"bar": "#B8C5D0", "p1": "#F3F1E9", "p2": "#B8C5D0"}
+    paint = {"bar": "#B8C5D0", "p1": "#FAF9F5", "p2": "#B8C5D0"}
     for x, y, w, h, r, c in SHAPES:
         d.rounded_rectangle([x0 + x*k, y0 + y*k, x0 + (x+w)*k, y0 + (y+h)*k], radius=r*k, fill=paint[c])
     im.resize((size, size), Image.LANCZOS).save(out / f"icon-{size}.png")
@@ -76,7 +76,7 @@ for n in (180, 192, 512):
 
 (out / "manifest.webmanifest").write_text(json.dumps({
     "name": "BarPath", "short_name": "BarPath", "start_url": "./", "scope": "./", "display": "standalone",
-    "background_color": "#F3F1E9", "theme_color": "#F3F1E9",
+    "background_color": "#FAF9F5", "theme_color": "#FAF9F5",
     "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1))
 
 version = hashlib.sha256(html.encode()).hexdigest()[:10]
