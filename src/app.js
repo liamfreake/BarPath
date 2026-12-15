@@ -550,7 +550,7 @@ function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   return items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex);
-    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note) h += `<p class="mute">${note}</p>${weeksFor ? weeksFor(it.exId) : ''}`;
     it.rows.forEach((r, j) => {

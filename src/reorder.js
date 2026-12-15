@@ -72,7 +72,7 @@ const grabbable = ev => {
   const t = ev.target;
   if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]')) return null;
   const card = t.closest('[data-ritem].dragany');
-  return card && card.querySelector('.grip[data-grip="edit"]') ? card : null;
+  return card || null;
 };
 let cpress = null, tpress = null;
 document.addEventListener('pointerdown', ev => {
@@ -116,7 +116,17 @@ document.addEventListener('touchend', touchDone(true));
 document.addEventListener('touchcancel', touchDone(false));
 document.addEventListener('contextmenu', ev => { if (tpress) ev.preventDefault(); });
 
-/* The same move from the keyboard: the arrow keys on a focused handle. */
+/* The same move from the keyboard: Shift and the up or down arrow on a planner exercise's name. */
+document.addEventListener('keydown', ev => {
+  if (!S || !ev.shiftKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+  const b = ev.target.closest && ev.target.closest('.dragany [data-act="exercise"]'); if (!b) return;
+  const i = +b.closest('[data-ritem]').dataset.ritem, list = listFor('edit'), up = ev.key === 'ArrowUp';
+  if (!list || (up ? i < 1 : i > list.length - 2)) return;
+  ev.preventDefault(); dropItem(list, i, up ? i - 1 : i + 2); save(); render();
+  const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany [data-act="exercise"]`); if (again) again.focus();
+});
+
+/* The same move from the keyboard: the arrow keys on a focused handle (workout in progress). */
 document.addEventListener('keydown', ev => {
   const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
   if (!g || !S || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;

@@ -83,7 +83,7 @@ function progWeeks(b, exId){
     const at = `data-wk="${w}" data-ex="${esc(exId)}"`;
     return `<div class="pweek"><b>Week ${w + 1}</b>
       <div class="wkgrid">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'Reps up to', r.repsHi)}<label class="field wide2"><span>Weight by</span><select data-pw="mode" ${at}>${options(SET_BY(), r.mode)}</select></label>
-      ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-pw="val" ${at}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}
+      ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-pw="val" ${at}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
       ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select data-pw="valHi" ${at}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
       ${r.mode === 'speed' ? field(w, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}</div></div>`;
   }).join('');
