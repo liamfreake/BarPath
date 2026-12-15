@@ -444,10 +444,10 @@ const SCREENS = {
     let h = head(w === draft ? 'New workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
     h += editorItems(w.items);
-    h += `<button class="btn wide" data-act="additem">Add exercise</button>`;
-    if (w === draft) return h + '<button class="btn wide pri" data-act="savenew">Save</button>';
+    h += `<div><button class="btn wide" data-act="additem">Add exercise</button></div>`;
+    if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
-    return h + `<button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button>`;
+    return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
   },
 
   occedit(a){
