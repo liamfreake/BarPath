@@ -50,10 +50,6 @@ SCREENS.build = () => {
   const oi = p.blocks.findIndex(b => b.id === view.open);
   if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
-  const cur = currentBlock(p);
-  const got = set_().ready || [];
-  const todo = Object.entries(READY).filter(([k, r]) => !got.includes(k) || (r.history && !got.includes(k + ':log')));
-  if (todo.length && cur) h += todo.map(([k, r]) => `<div class="card"><h3>${esc(r.title)}</h3><p class="mute">${esc(r.note)} ${got.includes(k) ? 'The workouts are already in.' : `The workouts go into ${esc(blockTitle(cur, p.blocks.indexOf(cur)))}, which you are in now.`}${r.history && !got.includes(k + ':log') ? ' Your logged sessions, week 0 to week 2, go into your history and are ticked off on the calendar.' : ''} Nothing already there is changed.</p><button class="btn wide" data-act="addready" data-k="${k}">Add to current block</button></div>`).join('');
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
   h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
@@ -111,15 +107,6 @@ Object.assign(ACT, {
   useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); scrollTo(0, 0); },
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
-  addready(d){
-    const p = curPlan(), b = currentBlock(p), r = READY[d.k], got = set_().ready || [];
-    if (!b || !r) return;
-    freezeBlock(p, b);
-    if (!got.includes(d.k)){ if (!addReady(S, p, b.id, d.k, uid)) return; got.push(d.k); }
-    if (r.history && !got.includes(d.k + ':log')){ if (!addReadyHistory(S, p, b.id, d.k, uid)) return; got.push(d.k + ':log'); }
-    set_().ready = got;
-    cache = new Map(); save(); openBlock(b.id); toast('Added. Drag any day to move it.');
-  },
 
   editblock(d){ const p = curPlan(); blockSheet(p, p.blocks.find(b => b.id === d.bid)); },
   spectype(d, el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); },
