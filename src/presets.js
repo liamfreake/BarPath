@@ -87,16 +87,25 @@ const rowText = (ex, r) => {
   return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? ' at ' + effortName() + ' ' + effortRange(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
 };
 
-/* ---- your lifts: most recently used first, then the newest ones you have not used ---- */
+/* ---- your lifts: the next week of your block first, then most recently used, then the newest you have not used ---- */
+/* The lifts scheduled in the week after this one, inside the block you are in, soonest first. */
+function nextWeekLifts(){
+  const mp = mainPlan(), here = mp && mp.start ? currentBlock(mp) : null, range = here && blockRanges(mp)[here.id];
+  if (!range) return [];
+  const from = addDays(range.start, 7 * Math.max(0, Math.floor(diffDays(range.start, today()) / 7) + 1)), seen = new Set();
+  if (from > range.end) return [];
+  return occurrences(mp, from, addDays(from, 6)).filter(o => o.block === here && !(o.override && o.override.skip))
+    .map(o => workoutById(o.entry.workoutId)).filter(w => w && !seen.has(w.id) && seen.add(w.id));
+}
 function orderedLifts(){
-  const list = saved(), last = new Map();
+  const next = nextWeekLifts(), list = saved().filter(w => !next.includes(w)), last = new Map();
   S.sessions.forEach(s => {
     const w = (s.workoutId && list.find(x => x.id === s.workoutId)) || (!s.workoutId && list.find(x => x.name && x.name === s.name && (x.type || 'workout') === (s.type || 'workout')));
     if (w) last.set(w.id, Math.max(last.get(w.id) || 0, s.start));
   });
   const used = list.filter(w => last.has(w.id)).sort((a, b) => last.get(b.id) - last.get(a.id));
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
-  return [...used, ...rest];
+  return [...next, ...used, ...rest];
 }
 const liftItem = w => `<button class="item" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${typeName(w.type)}. ${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="num">Start</span></button>`;
 function liftList(q){

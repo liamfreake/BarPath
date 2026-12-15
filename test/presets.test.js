@@ -6,7 +6,12 @@ const ctx = { S:null, cache:null, save(){}, uid:(() => { let n = 0; return () =>
 ctx.saved = () => ctx.S.workouts.filter(w => !w.planOnly);
 ctx.exOf = id => ctx.S.exercises.find(e => e.id === id) || { id, name:'?', eq:'machine', m:{} };
 ctx.isCardio = ex => ex.eq === 'cardio';
+ctx.NOW = '2026-12-15'; ctx.today = () => ctx.NOW;
+ctx.workoutById = id => ctx.S.workouts.find(w => w.id === id);
+ctx.mainPlan = () => ctx.S.plans && ctx.S.plans[0];
 vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('src/schedule.js', 'utf8').split('if (typeof module')[0], ctx);
+vm.runInContext(`currentBlock = p => { const now = today(), r = blockRanges(p); return p.blocks.find(b => r[b.id].start <= now && now <= r[b.id].end) || p.blocks.find(b => r[b.id].start > now) || null; };`, ctx);
 vm.runInContext(fs.readFileSync('src/presets.js', 'utf8') + '\nthis.api = { PRESETS, PRESET_EX, PRESET_CATS, presetLift, orderedLifts, liftFromSession, yourLifts };', ctx);
 const api = ctx.api, loc = x => JSON.parse(JSON.stringify(x));   /* values from the sandbox, as plain objects here */
 const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m, bw:!!bw })), workouts:[], sessions:[] });
@@ -44,5 +49,21 @@ const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id,
   assert.deepStrictEqual(loc(w.items[0].rows.map(r => [r.sets, r.reps, r.mode, r.val, r.warm])), [[1,5,'wt',135,true], [2,5,'rpe',8,false], [1,3,'rpe',9,false]]);
   assert.deepStrictEqual(loc(w.items[1].rows), [{ sets:1, min:20, dist:3, val:7 }]);
   assert.strictEqual(w.items[2].rows[0].mode, 'wt'); assert.strictEqual(w.items[2].ss, true);
+}
+{ /* the next week of the current block comes first */
+  const mk = (id, created) => ({ id, name:id, type:'workout', created, items:[] });
+  ctx.S = fresh(); ctx.S.workouts = [mk('a', 1), mk('b', 2), mk('c', 3), mk('d', 4), mk('e', 5)];
+  ctx.S.sessions = [{ id:'1', start:100, name:'x', workoutId:'e', type:'workout' }];
+  const ent = (id, w, off, more) => ({ id, workoutId:w, blockId:'blk', offset:off, repeat:'weekly', ...more });
+  ctx.S.plans = [{ id:'p', start:'2026-12-07', blocks:[{ id:'blk', weeks:4 }], overrides:{}, entries:[ent('e1', 'a', 2), ent('e2', 'c', 0), ent('e3', 'b', 4, { repeat:'none' })] }];
+  /* today is Tuesday of week 2 of 4, so next week is 21 to 27 December: c on Monday, a on Wednesday; b is once only, in week 1 */
+  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['c','a','e','d','b']);
+  ctx.NOW = '2026-12-30';           /* the last week of the block: nothing after it */
+  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['e','d','c','b','a']);
+  ctx.NOW = '2026-12-01';           /* before the block starts: its first week counts as next */
+  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['c','a','e','d','b'], 'first week of an upcoming block');
+  ctx.S.plans[0].overrides['e2|1'] = { skip:true };
+  ctx.NOW = '2026-12-15';
+  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['a','e','d','c','b'], 'a skipped day is not counted');
 }
 console.log('presets ok');

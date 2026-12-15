@@ -167,3 +167,8 @@ td.num{font-size:18px}
 .pcard{flex:0 0 190px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink);font:inherit;cursor:pointer}
 .pcard b{font-size:16px}
 .pcard .mute{font-size:13px}
+/* On a wide screen the pop-up floats in the middle with space all round, not stuck to the bottom edge of the window. */
+@media (min-width:600px){
+  .shade{align-items:center;padding:24px}
+  .sheet{border-radius:18px;max-height:calc(100% - 8px);padding-bottom:18px}
+}

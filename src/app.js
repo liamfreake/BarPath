@@ -400,18 +400,17 @@ const SCREENS = {
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
     if (S.active) h += `<div class="card"><h3>${esc(S.active.name)}</h3><p class="mute">In progress, ${elapsed()}</p><button class="btn pri wide" data-act="resume">Resume workout</button></div>`;
-    const now = today(), mp = mainPlan(), here = currentBlock(mp);
-    /* One card for each different workout: its soonest date, counting what was missed in the last week. */
-    const seen = new Set(), next = occurrences(mp, addDays(now, -7), addDays(now, 400)).map(o => ({ p:mp, o }))
-      .filter(({ p, o }) => !(o.override && o.override.skip) && !doneSession(p.id, o.entry.id, o.n) && workoutById(o.entry.workoutId))
-      .filter(({ o }) => !seen.has(o.entry.workoutId) && seen.add(o.entry.workoutId))
-      .sort((a, b) => ((b.o.block === here && !!here) - (a.o.block === here && !!here)) || (a.o.date < b.o.date ? -1 : a.o.date > b.o.date ? 1 : 0));
+    const now = today(), mp = mainPlan();
+    /* Only what is planned for today. */
+    const planned = occurrences(mp, now, now).filter(o => !(o.override && o.override.skip) && workoutById(o.entry.workoutId));
+    const next = planned.filter(o => !doneSession(mp.id, o.entry.id, o.n)).map(o => ({ p:mp, o }));
     h += '<h2>Scheduled</h2>';
-    if (!next.length) h += '<div class="card"><p class="mute">Nothing is planned.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
+    if (!planned.length) h += '<div class="card"><p class="mute">Nothing is planned for today.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
+    else if (!next.length) h += '<div class="card"><p class="mute">Everything planned for today is done.</p></div>';
     else h += next.map(({ p, o }) => {
       const w = workoutById(o.entry.workoutId), at = `data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"`;
-      return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">${o.date === now ? 'Today' : (o.date < now ? 'Missed, ' : '') + day(o.date)}. ${o.block ? `${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}, ` : ''}${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
-        <div class="row"><button class="btn ${o.date === now ? 'pri' : ''}" data-act="startocc" ${at}>Start</button><button class="btn" data-act="occ" ${at}>Options</button></div></div>`;
+      return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">Today. ${o.block ? `${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}, ` : ''}${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
+        <div class="row"><button class="btn pri" data-act="startocc" ${at}>Start</button><button class="btn" data-act="occ" ${at}>Options</button></div></div>`;
     }).join('');
     h += yourLifts();
     if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
