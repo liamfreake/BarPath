@@ -16,3 +16,6 @@ create policy "Each person changes only their own row" on public.lift_data
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "Each person deletes only their own row" on public.lift_data
   for delete using (auth.uid() = user_id);
+
+-- Needed on newer Supabase projects, which no longer give signed-in users access to new tables automatically.
+grant select, insert, update, delete on public.lift_data to authenticated;

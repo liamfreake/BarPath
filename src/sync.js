@@ -2,19 +2,19 @@
    Your data is encrypted here, on the device, before it is sent. The server keeps an account and one
    scrambled block of text it cannot read. The password you type is never sent: it is stretched into two
    separate keys, one that proves who you are to the server and one that locks the data. */
-const SYNC_CONFIG = { url:'', key:'' };            /* the project's address and public key, once known */
+const SYNC_CONFIG = { url:'https://fyrwaajbafvfvrzahwfm.supabase.co', key:'sb_publishable_WF6H7P28X8mkk8TCpd9Ngg_UjtjqHSh' };   /* this project's address and public key (safe to share: the table's row rules protect the data) */
 const enc8 = s => new TextEncoder().encode(s);
 function syncCfg(){
   let c = {}; try { c = JSON.parse(localStorage.getItem('liftlog.sync') || '{}'); } catch (e) {}
-  return { url:(SYNC_CONFIG.url || c.url || '').trim().replace(/\/+$/, ''), key:(SYNC_CONFIG.key || c.key || '').trim() };
+  return { url:(c.url || SYNC_CONFIG.url || '').trim().replace(/\/+$/, ''), key:(c.key || SYNC_CONFIG.key || '').trim() };
 }
 const syncReady = () => { const c = syncCfg(); return !!(c.url && c.key); };
-function keepCfg(url, key){ if (!SYNC_CONFIG.url && url) try { localStorage.setItem('liftlog.sync', JSON.stringify({ url:url.trim(), key:key.trim() })); } catch (e) {} }
+function keepCfg(url, key){ if (url) try { localStorage.setItem('liftlog.sync', JSON.stringify({ url:url.trim(), key:key.trim() })); } catch (e) {} }
 
 async function sb(path, { method = 'GET', body, token, prefer } = {}){
   const c = syncCfg();
   const res = await fetch(c.url + path, { method, body:body ? JSON.stringify(body) : undefined,
-    headers:{ apikey:c.key, Authorization:'Bearer ' + (token || c.key), 'Content-Type':'application/json', ...(prefer ? { Prefer:prefer } : {}) } });
+    headers:{ apikey:c.key, ...(token || c.key.startsWith('eyJ') ? { Authorization:'Bearer ' + (token || c.key) } : {}), 'Content-Type':'application/json', ...(prefer ? { Prefer:prefer } : {}) } });   /* the newer public keys are not tokens, so they go in apikey only */
   let data = null; try { data = await res.json(); } catch (e) {}
   if (!res.ok){ const err = new Error((data && (data.msg || data.error_description || data.message)) || res.statusText); err.status = res.status; err.data = data; throw err; }
   return data;
