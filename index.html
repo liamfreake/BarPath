@@ -215,7 +215,7 @@ td.num{font-size:17px}
 .tile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .blockhead .num{font-size:36px;line-height:1}
 .tile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.3;padding-bottom:3px;margin-bottom:-3px}
+.blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.24;padding-bottom:3px;margin-bottom:-3px}
 .blk.open .item.blockhead{border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep);background:var(--steel-soft)}
 .blocks.multi .item.blockhead{cursor:grab}
 .blk.dragging{opacity:.35}
@@ -322,9 +322,18 @@ td.num{font-size:17px}
   #app{padding-top:calc(env(safe-area-inset-top) + 12px)}
 }
 
+/* ---------- mouse: the page scrolls above the tab bar ---------- */
+@media (hover:hover) and (pointer:fine){
+  html,body{height:100%;overflow:hidden}
+  #scroll{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior-y:contain;outline:0}
+  body.signed-in #scroll{bottom:var(--navh,0px)}
+  #app{padding-bottom:24px}
+}
+
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  @media (hover:hover) and (pointer:fine){body.signed-in #scroll{bottom:0;left:calc(var(--rail-w) + env(safe-area-inset-left))}}
   nav{top:0;right:auto;border-right:1px solid rgba(0,0,0,.28);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:2px;padding:calc(env(safe-area-inset-top) + 20px) 0 20px env(safe-area-inset-left);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:10px;padding:0 20px 18px;color:var(--on-rail);font:700 26px/1 var(--num)}
   nav .brand .logo{width:38px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}
@@ -363,7 +372,7 @@ td.num{font-size:17px}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<div id="scroll"><main id="app"></main></div>
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
 <div id="update" role="status"></div>
@@ -1118,9 +1127,16 @@ function tidy(){
     }
   }
 }
-function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
-function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); scrollTo(0, p.y || 0); }
-function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); scrollTo(0, 0); }
+/* With a mouse the page scrolls inside #scroll, which stops above the tab bar, so its scroll bar does not run behind the tabs. On touch screens the window scrolls. */
+const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
+const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
+const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
+const nudgeY = d => setY(getY() + d);
+const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
+addEventListener('resize', fitNav);
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
+function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
+function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
 /* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
 function dropDraft(){ if (draft && ![view, ...trail].some(v => v.name === 'workout' && v.arg === draft.id)) draft = null; }
 /* Leaving a new workout that has something in it asks first. A tab switch leaves it from any screen on top of it; Back only from its own. */
@@ -1134,7 +1150,7 @@ function leaving(next, fromAnywhere){
 function render(){
   cache = new Map();
   if (!S) return;
-  const y = scrollY;
+  const y = getY();
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
   const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
@@ -1144,7 +1160,8 @@ function render(){
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
-  scrollTo(0, y);
+  fitNav();
+  setY(y);
 }
 
 /* ---------- sign in ---------- */
@@ -1519,7 +1536,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 043969a</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 70f401e</p>`;
   }
 });
 
@@ -1921,7 +1938,7 @@ function entrySheet(p, e, at = {}){
 }
 
 Object.assign(ACT, {
-  useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); scrollTo(0, 0); },
+  useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); setY(0); },
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
 
@@ -2237,7 +2254,7 @@ function mark(d){
 function dragFrame(){
   if (!drag) return;
   const edge = drag.y < 90 ? -9 : drag.y > innerHeight - 130 ? 9 : 0;   /* scroll while held near an edge */
-  if (edge && drag.far){ scrollBy(0, edge); mark(dayAt(drag.x, drag.y)); }
+  if (edge && drag.far){ nudgeY(edge); mark(dayAt(drag.x, drag.y)); }
   drag.frame = requestAnimationFrame(dragFrame);
 }
 function endDrag(){
@@ -2312,7 +2329,7 @@ function stopReorder(){
 function scrollWhileHeld(){
   if (!reorder) return;
   const edge = reorder.y < 90 ? -10 : reorder.y > innerHeight - 110 ? 10 : 0;     /* scroll while held near an edge */
-  if (edge){ scrollBy(0, edge); aim(reorder.x, reorder.y); }
+  if (edge){ nudgeY(edge); aim(reorder.x, reorder.y); }
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
 }
 document.addEventListener('pointerdown', ev => {

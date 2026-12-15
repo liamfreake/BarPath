@@ -193,7 +193,7 @@ td.num{font-size:17px}
 .tile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .blockhead .num{font-size:36px;line-height:1}
 .tile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
-.blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.3;padding-bottom:3px;margin-bottom:-3px}
+.blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.24;padding-bottom:3px;margin-bottom:-3px}
 .blk.open .item.blockhead{border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep);background:var(--steel-soft)}
 .blocks.multi .item.blockhead{cursor:grab}
 .blk.dragging{opacity:.35}
@@ -300,9 +300,18 @@ td.num{font-size:17px}
   #app{padding-top:calc(env(safe-area-inset-top) + 12px)}
 }
 
+/* ---------- mouse: the page scrolls above the tab bar ---------- */
+@media (hover:hover) and (pointer:fine){
+  html,body{height:100%;overflow:hidden}
+  #scroll{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior-y:contain;outline:0}
+  body.signed-in #scroll{bottom:var(--navh,0px)}
+  #app{padding-bottom:24px}
+}
+
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  @media (hover:hover) and (pointer:fine){body.signed-in #scroll{bottom:0;left:calc(var(--rail-w) + env(safe-area-inset-left))}}
   nav{top:0;right:auto;border-right:1px solid rgba(0,0,0,.28);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:2px;padding:calc(env(safe-area-inset-top) + 20px) 0 20px env(safe-area-inset-left);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:10px;padding:0 20px 18px;color:var(--on-rail);font:700 26px/1 var(--num)}
   nav .brand .logo{width:38px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}

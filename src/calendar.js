@@ -216,7 +216,7 @@ function mark(d){
 function dragFrame(){
   if (!drag) return;
   const edge = drag.y < 90 ? -9 : drag.y > innerHeight - 130 ? 9 : 0;   /* scroll while held near an edge */
-  if (edge && drag.far){ scrollBy(0, edge); mark(dayAt(drag.x, drag.y)); }
+  if (edge && drag.far){ nudgeY(edge); mark(dayAt(drag.x, drag.y)); }
   drag.frame = requestAnimationFrame(dragFrame);
 }
 function endDrag(){

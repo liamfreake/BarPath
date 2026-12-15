@@ -125,9 +125,16 @@ function tidy(){
     }
   }
 }
-function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
-function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); scrollTo(0, p.y || 0); }
-function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); scrollTo(0, 0); }
+/* With a mouse the page scrolls inside #scroll, which stops above the tab bar, so its scroll bar does not run behind the tabs. On touch screens the window scrolls. */
+const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
+const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
+const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
+const nudgeY = d => setY(getY() + d);
+const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
+addEventListener('resize', fitNav);
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
+function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
+function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
 /* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
 function dropDraft(){ if (draft && ![view, ...trail].some(v => v.name === 'workout' && v.arg === draft.id)) draft = null; }
 /* Leaving a new workout that has something in it asks first. A tab switch leaves it from any screen on top of it; Back only from its own. */
@@ -141,7 +148,7 @@ function leaving(next, fromAnywhere){
 function render(){
   cache = new Map();
   if (!S) return;
-  const y = scrollY;
+  const y = getY();
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
   const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
@@ -151,7 +158,8 @@ function render(){
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
-  scrollTo(0, y);
+  fitNav();
+  setY(y);
 }
 
 /* ---------- sign in ---------- */

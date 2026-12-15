@@ -24,7 +24,7 @@ function stopReorder(){
 function scrollWhileHeld(){
   if (!reorder) return;
   const edge = reorder.y < 90 ? -10 : reorder.y > innerHeight - 110 ? 10 : 0;     /* scroll while held near an edge */
-  if (edge){ scrollBy(0, edge); aim(reorder.x, reorder.y); }
+  if (edge){ nudgeY(edge); aim(reorder.x, reorder.y); }
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
 }
 document.addEventListener('pointerdown', ev => {

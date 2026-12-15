@@ -126,7 +126,7 @@ function entrySheet(p, e, at = {}){
 }
 
 Object.assign(ACT, {
-  useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); scrollTo(0, 0); },
+  useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); setY(0); },
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
 

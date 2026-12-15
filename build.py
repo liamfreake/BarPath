@@ -48,7 +48,7 @@ html = f"""<!DOCTYPE html>
 {fonts}{(src / "style.css").read_text()}</style>
 </head>
 <body>
-<main id="app"></main>
+<div id="scroll"><main id="app"></main></div>
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
 <div id="update" role="status"></div>
