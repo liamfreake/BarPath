@@ -254,7 +254,7 @@ function startSession(opts){
   if (S.active){ toast('Finish or discard the workout in progress first.'); return tab('train'), go('live'); }
   const { workout, ref, deload } = opts;
   S.active = { id:uid(), start:Date.now(), name: workout ? workout.name || 'Workout' : 'Open workout', type: workout ? workout.type : 'workout', deload:!!deload,
-    planRef: ref || null, items: workout ? planTargets(workout) : [] };
+    workoutId: workout ? workout.id : null, planRef: ref || null, items: workout ? planTargets(workout) : [] };
   save(); trail = []; view = { name:'train' }; go('live');
 }
 function lastSets(exId){
@@ -406,15 +406,16 @@ const SCREENS = {
       .filter(({ p, o }) => !(o.override && o.override.skip) && !doneSession(p.id, o.entry.id, o.n) && workoutById(o.entry.workoutId))
       .filter(({ o }) => !seen.has(o.entry.workoutId) && seen.add(o.entry.workoutId))
       .sort((a, b) => ((b.o.block === here && !!here) - (a.o.block === here && !!here)) || (a.o.date < b.o.date ? -1 : a.o.date > b.o.date ? 1 : 0));
-    if (next.length) h += '<h2>Scheduled</h2>' + next.map(({ p, o }) => {
+    h += '<h2>Scheduled</h2>';
+    if (!next.length) h += '<div class="card"><p class="mute">Nothing is planned.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
+    else h += next.map(({ p, o }) => {
       const w = workoutById(o.entry.workoutId), at = `data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"`;
       return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">${o.date === now ? 'Today' : (o.date < now ? 'Missed, ' : '') + day(o.date)}. ${o.block ? `${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}, ` : ''}${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
         <div class="row"><button class="btn ${o.date === now ? 'pri' : ''}" data-act="startocc" ${at}>Start</button><button class="btn" data-act="occ" ${at}>Options</button></div></div>`;
     }).join('');
-    if (saved().length) h += `<h2>Workouts</h2><div class="list">${saved().map(w => `<button class="item" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Workout')}</b><span class="mute">${typeName(w.type)}. ${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="num">Start</span></button>`).join('')}</div>`;
-    else if (!S.active) h += '<div class="card"><h3>Build your first workout</h3><p class="mute">Set exercises, sets, reps and a target effort or percentage. The app works out the weight.</p><button class="btn pri wide" data-act="newworkout">New workout</button></div>';
-    if (!S.active) h += '<button class="btn wide" data-act="startempty">Start an empty workout</button>';
-    return h;
+    h += yourLifts();
+    if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
+    return h + explore();
   },
 
   live(){
@@ -595,7 +596,7 @@ function convertUnit(to){
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : type === 'mobility' ? { sets:2, setsHi:'', reps:10, repsHi:'', mode:'none', val:'', warm:false } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
 const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
@@ -617,9 +618,9 @@ const ACT = {
   exercise(d){ closeSheet(); go('exercise', d.id); },
   session(d){ go('session', d.id); },
   workout(d){ go('workout', d.id); },
-  newworkout(){ const w = { id:uid(), name:'', type:'workout', items:[] }; S.workouts.push(w); save(); go('workout', w.id); },
+  newworkout(){ const w = { id:uid(), name:'', type:'workout', created:Date.now(), items:[] }; S.workouts.push(w); save(); go('workout', w.id); },
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
-  startw(d){ startSession({ workout:workoutById(d.id) }); },
+  startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
   additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
@@ -725,6 +726,7 @@ document.addEventListener('submit', ev => { ev.preventDefault(); const f = FORMS
 const toNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : ''; };
 function onEdit(el, committed){
   const d = el.dataset;
+  if (el.id === 'lq') return $('#lifts').innerHTML = liftList(el.value);
   if (el.id === 'q'){ $('#picks').innerHTML = pickList(el.value); return $('#newrow').innerHTML = newExRow(el.value); }
   if (!S) return;
   if (el.id === 'exq'){ view.q = el.value; return $('#exlist').innerHTML = exList(el.value); }

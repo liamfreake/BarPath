@@ -1,0 +1,157 @@
+/* ---------- Train tab: your lifts, explore, and saving a finished lift as a preset ---------- */
+
+/* Exercises the presets use that are not in the starting list. Added to the person's exercises when a preset is added. */
+const PRESET_EX = {
+  p_glutebridge:['Glute bridge','bodyweight',{glute:1,ham:.25},true],
+  p_bwsquat:['Bodyweight squat','bodyweight',{quad:1,glute:.5},true],
+  p_deadbug:['Dead bug','bodyweight',{abs:1}],
+  p_birddog:['Bird dog','bodyweight',{abs:.5,lback:.5,glute:.25}],
+  p_pullapart:['Band pull-apart','bodyweight',{rdelt:1,uback:.5}],
+  p_pushup:['Push-up','bodyweight',{chest:1,tri:.5,fdelt:.5},true],
+  p_pogo:['Pogo hop','bodyweight',{calf:1,quad:.25}],
+  p_broadjump:['Broad jump','bodyweight',{quad:.5,glute:.75,ham:.5,calf:.5}],
+  p_clappush:['Clap push-up','bodyweight',{chest:.75,tri:.5,fdelt:.5}],
+  p_rope:['Jump rope','cardio',{}],
+  p_catcow:['Cat-cow','bodyweight',{}],
+  p_9090:['90/90 hip switch','bodyweight',{}],
+  p_wgs:["World's greatest stretch (each side)",'bodyweight',{}],
+  p_deepsq:['Deep squat hold (seconds)','bodyweight',{}],
+  p_hipflex:['Half-kneeling hip flexor stretch (seconds each side)','bodyweight',{}],
+  p_ankle:['Ankle rock (each side)','bodyweight',{}],
+  p_throt:['Thoracic rotation (each side)','bodyweight',{}],
+  p_wallslide:['Wall slide','bodyweight',{}],
+  p_pecstretch:['Doorway pec stretch (seconds each side)','bodyweight',{}],
+  p_armcircle:['Arm circles','bodyweight',{}],
+  p_hamstretch:['Standing hamstring stretch (seconds each side)','bodyweight',{}],
+  p_childs:["Child's pose (seconds)",'bodyweight',{}]
+};
+/* Row shapes: W working sets at an effort, I isolation sets (8-12 at 8-10), B plain sets, C cardio intervals. */
+const pW = (sets, reps, val = 8) => ({ sets, setsHi:'', reps, repsHi:'', mode:'rpe', val, valHi:'', warm:false });
+const pI = (sets = 2) => ({ sets, setsHi:'', reps:8, repsHi:12, mode:'rpe', val:8, valHi:10, warm:false });
+const pB = (sets, reps, warm = false) => ({ sets, setsHi:'', reps, repsHi:'', mode:'none', val:'', valHi:'', warm });
+const pC = (sets, min, val) => ({ sets, min, dist:'', val });
+const PRESET_CATS = [['primer','Primers','primer'],['lift','Lifts','workout'],['mobility','Mobility','mobility'],['cardio','Cardio','cardio']];
+const PRESETS = [
+  { id:'pr-lower', cat:'primer', name:'Lower body primer', blurb:'Wake up hips and legs before squats or deadlifts.', min:8,
+    items:[['p_glutebridge', pB(2,10,true)], ['p_bwsquat', pB(2,10,true)], ['lunge', pB(1,8,true)], ['p_deadbug', pB(2,8,true)]] },
+  { id:'pr-upper', cat:'primer', name:'Upper body primer', blurb:'Shoulders and upper back ready for pressing and rowing.', min:8,
+    items:[['p_pullapart', pB(2,15,true)], ['p_pushup', pB(2,8,true)], ['facepull', pB(2,12,true)], ['p_birddog', pB(2,8,true)]] },
+  { id:'pr-power', cat:'primer', name:'Power primer', blurb:'Short, fast jumps and throws before heavy or explosive work.', min:8,
+    items:[['p_pogo', pB(2,10,true)], ['p_broadjump', pB(3,3,true)], ['p_clappush', pB(2,3,true)]] },
+
+  { id:'lf-full', cat:'lift', name:'Full body strength', blurb:'Squat, bench, row and hinge in one session.', min:60,
+    items:[['squat', pW(3,5)], ['bench', pW(3,5)], ['row', pW(3,8)], ['rdl', pW(2,8)], ['cablecrunch', pI(2)]] },
+  { id:'lf-upper', cat:'lift', name:'Upper body', blurb:'Press, pull and arm work.', min:60,
+    items:[['bench', pW(4,6)], ['row', pW(4,8)], ['ohp', pW(3,8)], ['pulldown', pW(3,10)], ['dbcurl', pI(2)], ['pushdown', pI(2)]] },
+  { id:'lf-lower', cat:'lift', name:'Lower body', blurb:'Squat, hinge, then legs and calves.', min:60,
+    items:[['squat', pW(4,5)], ['rdl', pW(3,8)], ['legpress', pW(3,10)], ['legcurl', pW(3,12)], ['calfraise', pW(3,12)]] },
+  { id:'lf-push', cat:'lift', name:'Push day', blurb:'Chest, shoulders and triceps.', min:55,
+    items:[['bench', pW(4,6)], ['dbincline', pW(3,10)], ['dbohp', pW(3,10)], ['latraise', pI(3)], ['pushdown', pI(2)]] },
+  { id:'lf-pull', cat:'lift', name:'Pull day', blurb:'Back and biceps.', min:55,
+    items:[['row', pW(4,8)], ['pulldown', pW(3,10)], ['dbrow', pW(3,10)], ['facepull', pI(2)], ['dbcurl', pI(2)]] },
+
+  { id:'mb-hips', cat:'mobility', name:'Hips and lower body', blurb:'Open up hips, ankles and hip flexors. Holds are in seconds.', min:10,
+    items:[['p_9090', pB(2,8)], ['p_wgs', pB(2,5)], ['p_deepsq', pB(2,30)], ['p_hipflex', pB(2,30)], ['p_ankle', pB(2,10)]] },
+  { id:'mb-shoulders', cat:'mobility', name:'Shoulders and upper back', blurb:'Free up the thoracic spine, chest and shoulders.', min:10,
+    items:[['p_catcow', pB(2,10)], ['p_throt', pB(2,8)], ['p_wallslide', pB(2,10)], ['p_pecstretch', pB(2,30)], ['p_armcircle', pB(2,10)]] },
+  { id:'mb-full', cat:'mobility', name:'Full body reset', blurb:'One pass through the main joints. Good for a rest day.', min:10,
+    items:[['p_catcow', pB(1,10)], ['p_wgs', pB(1,5)], ['p_deepsq', pB(1,30)], ['p_throt', pB(1,8)], ['p_hamstretch', pB(1,30)], ['p_childs', pB(1,30)]] },
+
+  { id:'cd-bike', cat:'cardio', name:'Easy bike, 40 min', blurb:'Steady and conversational.', min:40, items:[['bike', pC(1,40,6)]] },
+  { id:'cd-walk', cat:'cardio', name:'Brisk walk, 30 min', blurb:'Low effort, good for recovery days.', min:30, items:[['walk', pC(1,30,6)]] },
+  { id:'cd-run', cat:'cardio', name:'Run intervals, 6 × 2 min', blurb:'Hard 2 minute runs. Rest about 2 minutes between.', min:30, items:[['run', pC(6,2,8)]] },
+  { id:'cd-row', cat:'cardio', name:'Rowing, 4 × 4 min', blurb:'Four hard 4 minute pieces. Rest 3 minutes between.', min:30, items:[['rower', pC(4,4,8)]] },
+  { id:'cd-stairs', cat:'cardio', name:'Stair climber, 20 min', blurb:'Steady, strong effort.', min:20, items:[['stairs', pC(1,20,7)]] },
+  { id:'cd-rope', cat:'cardio', name:'Jump rope, 10 × 1 min', blurb:'One minute on, then rest 30 seconds.', min:15, items:[['p_rope', pC(10,1,8)]] }
+];
+
+/* ---- turning a preset into the person's own saved lift ---- */
+function presetExId(id){
+  if (S.exercises.some(e => e.id === id)) return id;
+  const spec = PRESET_EX[id]; if (!spec) return id;
+  const same = S.exercises.find(e => e.name.toLowerCase() === spec[0].toLowerCase());
+  if (same) return same.id;
+  S.exercises.push({ id, name:spec[0], eq:spec[1], m:{ ...spec[2] }, bw:!!spec[3] }); cache = new Map();
+  return id;
+}
+function presetLift(pr){
+  const have = S.workouts.find(w => !w.planOnly && w.preset === pr.id);
+  if (have) return have;
+  const type = PRESET_CATS.find(c => c[0] === pr.cat)[2];
+  const w = { id:uid(), name:pr.name, type, preset:pr.id, created:Date.now(), items:pr.items.map(([id, row]) => ({ exId:presetExId(id), ss:false, rows:[{ ...row }] })) };
+  S.workouts.push(w); save();
+  return w;
+}
+const rowText = (ex, r) => {
+  if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ', ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
+  return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? ' at ' + effortName() + ' ' + effortRange(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
+};
+
+/* ---- your lifts: most recently used first, then the newest ones you have not used ---- */
+function orderedLifts(){
+  const list = saved(), last = new Map();
+  S.sessions.forEach(s => {
+    const w = (s.workoutId && list.find(x => x.id === s.workoutId)) || (!s.workoutId && list.find(x => x.name && x.name === s.name && (x.type || 'workout') === (s.type || 'workout')));
+    if (w) last.set(w.id, Math.max(last.get(w.id) || 0, s.start));
+  });
+  const used = list.filter(w => last.has(w.id)).sort((a, b) => last.get(b.id) - last.get(a.id));
+  const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
+  return [...used, ...rest];
+}
+const liftItem = w => `<button class="item" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${typeName(w.type)}. ${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="num">Start</span></button>`;
+function liftList(q){
+  const t = String(q || '').trim().toLowerCase();
+  const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
+  return list.length ? list.map(liftItem).join('') : '<p class="mute">No lifts match.</p>';
+}
+function yourLifts(){
+  const all = orderedLifts(), top = all.slice(0, 5);
+  let h = '<h2>Your lifts</h2>';
+  if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
+  h += `<div class="list">${top.map(liftItem).join('')}</div>`;
+  if (all.length > top.length) h += `<button class="btn wide" data-act="seeall">See all ${all.length}</button>`;
+  return h;
+}
+
+/* ---- explore: ready-made sessions in a row you scroll sideways ---- */
+function explore(){
+  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => `<h3 class="rowhead">${title}</h3><div class="hscroll">${PRESETS.filter(p => p.cat === cat).map(p =>
+    `<button class="pcard" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>`).join('');
+}
+
+/* ---- a finished lift, kept as a preset ---- */
+function liftFromSession(s, name){
+  const items = s.items.map(it => {
+    const ex = exOf(it.exId), rows = [];
+    it.sets.forEach(x => {
+      const r = isCardio(ex) ? { sets:1, min:x.min, dist:x.dist || '', val:x.rpe != null && x.rpe >= 6 ? x.rpe : '' }
+        : { sets:1, setsHi:'', reps:+x.r || '', repsHi:'', mode:x.rpe != null ? 'rpe' : x.w !== '' && x.w != null ? 'wt' : 'none', val:x.rpe != null ? x.rpe : x.w !== '' && x.w != null ? +x.w : '', valHi:'', warm:!!x.warm };
+      const prev = rows[rows.length - 1], same = prev && JSON.stringify({ ...prev, sets:0 }) === JSON.stringify({ ...r, sets:0 });
+      if (same) prev.sets++; else rows.push(r);
+    });
+    return { exId:it.exId, ss:!!it.ss, rows };
+  }).filter(it => it.rows.length);
+  if (items[0]) items[0].ss = false;
+  return { id:uid(), name, type:s.type || 'workout', created:Date.now(), items };
+}
+
+Object.assign(ACT, {
+  seeall(){
+    sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div><button class="btn wide" data-act="close">Close</button>`);
+  },
+  preset(d){
+    const pr = PRESETS.find(p => p.id === d.id); if (!pr) return;
+    sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r]) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
+      <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button><button class="btn wide" data-act="close">Close</button>`);
+  },
+  startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; if (S.active){ closeSheet(); return toast('Finish or discard the workout in progress first.'); } closeSheet(); startSession({ workout:presetLift(pr) }); },
+  addpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; const had = S.workouts.some(w => !w.planOnly && w.preset === pr.id); presetLift(pr); closeSheet(); render(); toast(had ? 'Already in your lifts.' : 'Added to your lifts.'); },
+  savepreset(d){
+    const s = S.sessions.find(x => x.id === d.id), name = ($('#pn').value || '').trim();
+    if (!s) return;
+    if (!name) return toast('Name it first.');
+    const w = liftFromSession(s, name);
+    if (!w.items.length) return toast('There are no sets to save.');
+    S.workouts.push(w); s.workoutId = w.id; s.name = name; save(); render(); toast('Saved to your lifts.');
+  }
+});

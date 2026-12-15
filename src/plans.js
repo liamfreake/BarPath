@@ -1,5 +1,5 @@
 /* ---------- the plan: blocks strung together, repeating workouts, one-off edits ---------- */
-const TYPES = [['primer','Primer'],['workout','Workout'],['finisher','Finisher'],['cardio','Cardio']];
+const TYPES = [['primer','Primer'],['workout','Workout'],['finisher','Finisher'],['mobility','Mobility'],['cardio','Cardio']];
 const typeName = t => (TYPES.find(x => x[0] === t) || TYPES[1])[1];
 const EMPHASES = ['Hypertrophy','Strength (general)','Strength (concentric)','Strength (eccentric)','Strength (isometric)','Power','Speed'];
 const REPEATS = [['none','Does not repeat'],['weekly','Every week'],['biweekly','Every 2 weeks'],['monthly','Every month']];

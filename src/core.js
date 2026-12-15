@@ -114,7 +114,7 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
   const c = SENS.steady;
   const events = [];
   sessions.forEach(s => {
-    if (s.type === 'primer') return;
+    if (s.type === 'primer' || s.type === 'mobility') return;
     const sets = [];
     s.items.forEach(it => { if (it.exId === ex.id) it.sets.forEach(x => sets.push(x)); });
     if (sets.some(x => x.done)) events.push({ t:s.start, s, sets });
@@ -230,7 +230,7 @@ function muscleScores(exById, sessions, from, to){
   const total = {}, by = {};
   MUSCLES.forEach(([k]) => { total[k] = 0; by[k] = {}; });
   sessions.forEach(s => {
-    if (s.type === 'primer' || s.start < from || s.start > to) return;
+    if (s.type === 'primer' || s.type === 'mobility' || s.start < from || s.start > to) return;
     s.items.forEach(it => {
       const ex = exById[it.exId]; if (!ex) return;
       it.sets.forEach(x => {

@@ -161,3 +161,9 @@ td.num{font-size:18px}
 .grip{background:none;border:0;color:var(--mute);font-size:22px;font-weight:700;letter-spacing:-3px;line-height:1;min-width:34px;min-height:44px;padding:0 6px 0 0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 [data-ritem].drop-before{box-shadow:0 -4px 0 var(--blue)}
 [data-ritem].drop-after{box-shadow:0 4px 0 var(--blue)}
+
+.rowhead{margin:14px 0 8px;font-size:18px}
+.hscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.pcard{flex:0 0 190px;scroll-snap-align:start;display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--ink);font:inherit;cursor:pointer}
+.pcard b{font-size:16px}
+.pcard .mute{font-size:13px}
