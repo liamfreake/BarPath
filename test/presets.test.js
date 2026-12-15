@@ -61,8 +61,8 @@ const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id,
   ctx.NOW = '2026-12-30';           /* the last week of the block: nothing after it */
   assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['e','d','c','b','a']);
   ctx.NOW = '2026-12-01';           /* before the block starts: its first week counts as next */
-  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['c','a','e','d','b'], 'first week of an upcoming block');
-  ctx.S.plans[0].overrides['e2|1'] = { skip:true };
+  assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['c','a','b','e','d'], 'first week of an upcoming block, by date');
+  ctx.S.plans[0].overrides['e2|2'] = { skip:true };
   ctx.NOW = '2026-12-15';
   assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['a','e','d','c','b'], 'a skipped day is not counted');
 }
