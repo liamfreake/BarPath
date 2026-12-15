@@ -172,3 +172,5 @@ td.num{font-size:18px}
   .shade{align-items:center;padding:24px}
   .sheet{border-radius:18px;max-height:calc(100% - 8px);padding-bottom:18px}
 }
+.chev{color:var(--mute);font-weight:400;margin-left:2px}
+.maxline:empty{display:none}

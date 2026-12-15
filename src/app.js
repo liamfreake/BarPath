@@ -301,8 +301,8 @@ function maxLine(item){
   if (isCardio(exOf(item.exId))) return 'Log minutes, distance and effort.';
   const m = maxOf(item.exId), today = todayBest(item);
   const targets = [...new Set(item.sets.filter(x => !x.done).map(x => targetText(x.t)).filter(Boolean))];
-  return (m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet. Log a set to estimate one.')
-    + (today ? ` · today <b>${whole(today)}</b>` : '') + (targets.length ? `<br>Target ${esc(targets.join(', '))}` : '');
+  return (m ? `Est. max <b>${whole(m)}</b> ${u()}` : '')
+    + (today ? ` · today <b>${whole(today)}</b>` : '') + (targets.length ? `${m || today ? '<br>' : ''}Target ${esc(targets.join(', '))}` : '');
 }
 function plates(item){
   const ex = exOf(item.exId);
@@ -424,7 +424,7 @@ const SCREENS = {
     const tags = supersetLabels(a.items);
     a.items.forEach((item, i) => {
       const ex = exOf(item.exId);
-      h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('live', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>
+      h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('live', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-label="${esc(ex.name)}, view details"><h3>${esc(ex.name)} <span class="chev" aria-hidden="true">›</span></h3></button></div>
         <p class="maxline" id="mx${i}">${maxLine(item)}</p><div class="plates" id="pl${i}">${plates(item)}</div>
         ${setRows(item, i, 'active')}
         <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button><button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
@@ -477,7 +477,7 @@ const SCREENS = {
     const best = {};
     sessions.forEach(({ s, sets }) => sets.forEach(x => { if (+x.r >= 1 && (!best[+x.r] || +x.w > best[+x.r].w)) best[+x.r] = { w:+x.w, t:s.start }; }));
     if (isCardio(ex)) return head(ex.name) + '<h2>History</h2>' + (sessions.length ? `<div class="list">${sessions.slice(0, 40).map(({ s, sets }) => `<div class="item"><span class="grow"><b>${dstr(s.start)}</b><span class="mute">${sets.map(x => `${fmt(+x.min)} min${x.dist ? `, ${fmt(+x.dist)} ${distUnit()}` : ''}`).join('; ')}</span></span></div>`).join('')}</div>` : '<p class="mute">Nothing logged yet.</p>');
-    let h = head(ex.name) + `<div class="card">${h0.max ? `<div class="big">${whole(h0.max)}<small>${u()} estimated max</small></div>` : '<p>No max yet. Log a set, or enter one you know.</p>'}
+    let h = head(ex.name) + `<div class="card"><p class="mute" style="margin:0 0 6px">Estimated one-rep max</p><div class="big">${h0.max ? whole(h0.max) : '–'}<small>${u()}</small></div>
       ${h0.lowStreak ? `<p class="mute">${h0.lowStreak} of ${h0.need} low sessions in a row before this drops.</p>` : ''}
       ${chart(h0.points)}<div class="row"><button class="btn sm" data-act="setmax" data-id="${esc(id)}">Set max by hand</button></div></div>`;
     if (h0.max) h += `<h2>Weights off this max</h2><div class="list">${[[1,9],[3,8],[5,8],[8,8],[10,8]].map(([r, p]) => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'} at ${effortName()} ${effortLabel(p)}</span><span class="num">${fmt(prescribe(ex, { mode:'rpe', reps:r, val:p }, h0.max, set_().bodyweight, incOf(ex)))} ${u()}</span></div>`).join('')}</div>`;
@@ -567,17 +567,19 @@ function exList(q){
     .map(e => { const m = maxOf(e.id); return `<button class="item" data-act="exercise" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(muscleText(e))}</span></span><span class="num">${m ? whole(m) : ''}</span></button>`; }).join('') || '<div class="item mute">No match. Tap New to add it.</div>';
 }
 function chart(points){
-  if (points.length < 2) return '';
+  if (!points.length) return '<p class="mute">The graph starts once you log a set.</p>';
   const pts = points.slice(-30), vals = pts.flatMap(p => [p.max, p.best].filter(Boolean));
   let lo = Math.min(...vals), hi = Math.max(...vals);
   lo = Math.max(lo * .9, lo - (hi - lo) * .15 - 1); hi += (hi - lo) * .1 + 1;
-  const X = i => 36 + i * (298 / (pts.length - 1)), Y = v => 118 - (v - lo) / (hi - lo) * 104;
-  return `<svg class="chart" viewBox="0 0 342 140" role="img" aria-label="Estimated max over time">
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const X = p => 36 + (t1 > t0 ? (p.t - t0) / (t1 - t0) : .5) * 298, Y = v => 118 - (v - lo) / (hi - lo) * 104;   /* spaced by date, so a long gap shows as one */
+  return `<svg class="chart" viewBox="0 0 342 140" role="img" aria-label="Estimated one-rep max over time">
     ${[0, .5, 1].map(f => { const v = lo + (hi - lo) * f; return `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`; }).join('')}
-    ${pts.map((p, i) => p.best ? `<circle cx="${X(i)}" cy="${Y(p.best)}" r="3" fill="var(--mute)"/>` : '').join('')}
-    <polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${pts.map((p, i) => `${X(i)},${Y(p.max)}`).join(' ')}"/>
-    <text x="36" y="136">${dstr(pts[0].t)}</text><text x="338" y="136" text-anchor="end">${dstr(pts[pts.length - 1].t)}</text></svg>
-    <p class="mute">Line: estimated max. Dots: best set each session.</p>`;
+    ${pts.map(p => p.best ? `<circle cx="${X(p)}" cy="${Y(p.best)}" r="3" fill="var(--mute)"/>` : '').join('')}
+    ${pts.length > 1 ? `<polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => `${X(p)},${Y(p.max)}`).join(' ')}"/>` : ''}
+    ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.max)}" r="${pts.length > 1 ? 3.5 : 5}" fill="var(--blue)"/>`).join('')}
+    <text x="36" y="136">${dstr(t0)}</text>${t1 > t0 ? `<text x="338" y="136" text-anchor="end">${dstr(t1)}</text>` : ''}</svg>
+    <p class="mute">Line: estimated one-rep max. Grey dots: best set each session.</p>`;
 }
 
 function convertUnit(to){

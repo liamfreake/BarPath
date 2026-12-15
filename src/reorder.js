@@ -31,7 +31,7 @@ document.addEventListener('pointerdown', ev => {
   if (!g || !S || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const card = g.closest('[data-ritem]'); if (!card) return;
   ev.preventDefault(); stopReorder();
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent;
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
   document.body.appendChild(ghost); card.classList.add('dragging');
   reorder = { g, card, ghost, kind:g.dataset.grip, from:+card.dataset.ritem, to:null, id:ev.pointerId, x:ev.clientX, y:ev.clientY };
   try { g.setPointerCapture(ev.pointerId); } catch (e) {}
