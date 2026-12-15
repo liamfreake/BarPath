@@ -125,4 +125,15 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   assert.deepStrictEqual(see().filter(x => x.startsWith('1x')), [], 'no later-day sets with a single day');
   assert.strictEqual(s.timesBefore(st, s.occurrences(p)[0], 'squat'), 0);
 }
+/* empty leftovers of "New workout" are cleared; named, filled or scheduled ones stay */
+{
+  const st = { workouts:[{ id:'a', name:'', items:[] }, { id:'b', name:'  ', items:[] }, { id:'c', name:'Legs', items:[] },
+    { id:'d', name:'', items:[{ exId:'x', rows:[] }] }, { id:'e', name:'', items:[] }, { id:'f' }],
+    plans:[{ entries:[{ workoutId:'e' }] }] };
+  s.dropEmptyWorkouts(st);
+  assert.deepStrictEqual(st.workouts.map(w => w.id), ['c', 'd', 'e'], 'blank unnamed leftovers go');
+  const none = { workouts:[{ id:'z', name:'', items:[] }] };
+  s.dropEmptyWorkouts(none);
+  assert.deepStrictEqual(none.workouts, [], 'works without plans');
+}
 console.log('schedule ok');

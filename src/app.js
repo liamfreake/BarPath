@@ -78,6 +78,7 @@ function fresh(unit){
 }
 function adopt(state){
   S = upgrade(state, isoOf(new Date()));
+  dropEmptyWorkouts(S);
   S.body = S.body || [];
   S.plans.forEach(p => p.blocks.forEach(b => { if (b.name && !b.note && !b.emph.length) b.note = b.name; delete b.name; }));
   const have = new Set(S.exercises.map(e => e.id));
@@ -125,8 +126,17 @@ function tidy(){
   }
 }
 function go(name, arg){ trail.push({ ...view, y:scrollY }); view = { name, arg }; render(); scrollTo(0, 0); }
-function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; render(); scrollTo(0, p.y || 0); }
-function tab(name){ tidy(); trail = []; view = { name }; render(); scrollTo(0, 0); }
+function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); scrollTo(0, p.y || 0); }
+function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); scrollTo(0, 0); }
+/* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
+function dropDraft(){ if (draft && ![view, ...trail].some(v => v.name === 'workout' && v.arg === draft.id)) draft = null; }
+/* Leaving a new workout that has something in it asks first. A tab switch leaves it from any screen on top of it; Back only from its own. */
+function leaving(next, fromAnywhere){
+  const here = (fromAnywhere ? [view, ...trail] : [view]).some(v => v.name === 'workout' && draft && v.arg === draft.id);
+  if (here && (String(draft.name || '').trim() || draft.items.length))
+    return ask('Discard this workout?', 'It has not been saved. Tap Save at the bottom to keep it.', 'Discard', next);
+  next();
+}
 
 function render(){
   cache = new Map();
@@ -155,7 +165,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; closeSheet(); $('#app').classList.remove('wide', 'duo', 'narrow'); document.body.classList.remove('signed-in');
+  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'duo', 'narrow'); document.body.classList.remove('signed-in');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -258,12 +268,22 @@ function planTargets(w){
           : blank(ex, { ...extra, warm:!!r.warm, t:{ reps:r.reps, repsHi:r.repsHi, mode:r.mode, val:r.val, valHi:r.valHi, speed:r.speed } }));
       }
     });
-    return { exId:it.exId, ss:!!it.ss, sets };
+    return { exId:it.exId, ss:!!it.ss, sets: sets.length ? sets : [blank(ex)] };
   });
 }
+/* Only one workout runs at a time. A blank one is simply replaced; any other asks what to do. */
+function freeUp(label, retry){
+  const a = S.active;
+  if (!a) return true;
+  if (!a.items.length){ S.active = null; return true; }
+  const done = a.items.reduce((n, it) => n + it.sets.filter(x => x.done).length, 0);
+  sheet(`<h2>${esc(a.name)} is in progress</h2><p>${done ? `${done} ${done === 1 ? 'set is' : 'sets are'} logged.` : 'Nothing is logged yet.'} Finish or discard it to start ${esc(label)}.</p>
+    <button class="btn wide pri" data-act="golive">Go to ${esc(a.name)}</button><button class="btn wide bad" data-act="swapstart">Discard it and start ${esc(label)}</button><button class="btn wide" data-act="close">Cancel</button>`, { retry });
+  return false;
+}
 function startSession(opts){
-  if (S.active){ toast('Finish or discard the workout in progress first.'); return tab('train'), go('live'); }
   const { workout, ref, deload } = opts;
+  if (!freeUp(workout ? workout.name || 'this workout' : 'an empty lift', () => startSession(opts))) return;
   S.active = { id:uid(), start:Date.now(), name: workout ? workout.name || 'Workout' : 'Open workout', type: workout ? workout.type : 'workout', deload:!!deload,
     workoutId: workout ? workout.id : null, planRef: ref || null, items: workout ? planTargets(workout) : [] };
   save(); trail = []; view = { name:'train' }; go('live');
@@ -412,10 +432,11 @@ const SCREENS = {
   workout(id){
     const w = workoutById(id);
     if (!w) return head('Workout deleted');
-    let h = head('Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
+    let h = head(w === draft ? 'New workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
     h += editorItems(w.items);
     h += `<button class="btn wide" data-act="additem">Add exercise</button>`;
+    if (w === draft) return h + '<button class="btn wide pri" data-act="savenew">Save</button>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button>`;
   },
@@ -582,7 +603,7 @@ const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
   ok(){ const f = sheetCtx.ok; closeSheet(); f(); },
-  back, tab: d => tab(d.k),
+  back: () => leaving(back), tab: d => leaving(() => tab(d.k), true),
   forgot(){ ask('Erase and start over?', 'The password cannot be recovered. This deletes the data on this device. If you have a backup whose password you remember, you can restore it afterwards.', 'Erase everything', async () => { await wipeBlob(); gate(); }); },
   lock: async () => { await flush(); gate(); },
   erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },
@@ -595,7 +616,16 @@ const ACT = {
   exercise(d){ closeSheet(); go('exercise', d.id); },
   session(d){ go('session', d.id); },
   workout(d){ go('workout', d.id); },
-  newworkout(){ const w = { id:uid(), name:'', type:'workout', created:Date.now(), items:[] }; S.workouts.push(w); save(); go('workout', w.id); },
+  newworkout(){ draft = { id:uid(), name:'', type:'workout', created:Date.now(), items:[] }; go('workout', draft.id); },
+  savenew(){
+    const w = draft, name = w && String(w.name || '').trim();
+    if (!w) return;
+    if (!name) return toast('Name the workout first.');
+    if (!w.items.length) return toast('Add an exercise first.');
+    w.name = name; S.workouts.push(w); draft = null; save(); back(); toast('Saved to your workouts.');
+  },
+  golive(){ closeSheet(); tab('train'); go('live'); },
+  swapstart(){ const f = sheetCtx && sheetCtx.retry; closeSheet(); if (f){ S.active = null; save(); f(); } },
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },

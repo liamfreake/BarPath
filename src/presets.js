@@ -153,7 +153,7 @@ Object.assign(ACT, {
     sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r]) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
       <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button><button class="btn wide" data-act="close">Close</button>`);
   },
-  startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; if (S.active){ closeSheet(); return toast('Finish or discard the workout in progress first.'); } closeSheet(); startSession({ workout:presetLift(pr) }); },
+  startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; closeSheet(); if (!freeUp(pr.name, () => ACT.startpreset(d))) return; startSession({ workout:presetLift(pr) }); },
   addpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; const had = S.workouts.some(w => !w.planOnly && w.preset === pr.id); presetLift(pr); closeSheet(); render(); toast(had ? 'Already in your lifts.' : 'Added to your lifts.'); },
   savepreset(d){
     const s = S.sessions.find(x => x.id === d.id), name = ($('#pn').value || '').trim();

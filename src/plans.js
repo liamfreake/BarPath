@@ -6,7 +6,8 @@ const REPEATS = [['none','Does not repeat'],['weekly','Every week'],['biweekly',
 const today = () => isoOf(new Date());
 const day = (iso, opts = { weekday:'short', month:'short', day:'numeric' }) => parseIso(iso).toLocaleDateString(undefined, opts);
 const planById = id => S.plans.find(p => p.id === id);
-const workoutById = id => S.workouts.find(w => w.id === id);
+let draft = null;   /* a workout begun with New workout; it joins the saved ones only when Save is tapped */
+const workoutById = id => S.workouts.find(w => w.id === id) || (draft && draft.id === id ? draft : undefined);
 const saved = () => S.workouts.filter(w => !w.planOnly);
 const doneSession = (planId, entryId, n) => S.sessions.find(s => s.planRef && s.planRef.planId === planId && s.planRef.entryId === entryId && s.planRef.n === n);
 

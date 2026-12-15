@@ -101,6 +101,13 @@ function upgrade(state, today){
   return state;
 }
 
+/* A workout with no name and no exercises is a leftover of an empty "New workout". Nothing points to it, so it goes. */
+function dropEmptyWorkouts(state){
+  const used = new Set((state.plans || []).flatMap(p => p.entries.map(e => e.workoutId)));
+  state.workouts = state.workouts.filter(w => used.has(w.id) || String(w.name || '').trim() || (w.items || []).length);
+  return state;
+}
+
 /* "A1, A2" for supersetted neighbours; '' for exercises on their own. */
 function supersetLabels(items){
   const groups = [];
@@ -326,4 +333,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
