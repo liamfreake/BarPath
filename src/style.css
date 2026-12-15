@@ -152,3 +152,8 @@ td.num{font-size:18px}
 .blockopen{margin-top:4px}
 .sheet p.mute{margin:0 0 14px}
 .sheet .field+p.mute{margin-top:-6px}
+.chips button[data-w="0.5"]{border:2px dashed var(--ink)}
+.sheet .chips{margin:8px 0 16px}
+#picks{margin-bottom:12px}
+#newrow .btn{margin-bottom:8px}
+#app p.mute+.field,#app p.mute+label.field{margin-top:16px}

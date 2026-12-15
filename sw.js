@@ -1,5 +1,5 @@
 // Keeps the app working with no signal. A new version is picked up the next time you open it.
-const CACHE = 'liftlog-81915bde90';
+const CACHE = 'liftlog-f74b7925cb';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('liftlog-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

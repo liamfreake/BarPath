@@ -168,6 +168,11 @@ td.num{font-size:18px}
 .blockopen{margin-top:4px}
 .sheet p.mute{margin:0 0 14px}
 .sheet .field+p.mute{margin-top:-6px}
+.chips button[data-w="0.5"]{border:2px dashed var(--ink)}
+.sheet .chips{margin:8px 0 16px}
+#picks{margin-bottom:12px}
+#newrow .btn{margin-bottom:8px}
+#app p.mute+.field,#app p.mute+label.field{margin-top:16px}
 </style>
 </head>
 <body>
@@ -1116,13 +1121,16 @@ function pickList(q){
   let list = S.exercises.filter(e => e.name.toLowerCase().includes(q.toLowerCase()) && e.id !== sheetCtx.like);
   list.sort((a, b) => (like ? similarity(like, b) - similarity(like, a) : 0) || a.name.localeCompare(b.name));
   if (sheetCtx.cardioFirst) list.sort((a, b) => (b.eq === 'cardio') - (a.eq === 'cardio'));
-  return list.map(e => `<button class="item" data-act="pick" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(muscleText(e))}</span></span></button>`).join('') || '<div class="item mute">No match. Add it under Exercises.</div>';
+  return list.map(e => `<button class="item" data-act="pick" data-id="${esc(e.id)}"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(muscleText(e))}</span></span></button>`).join('') || '<div class="item mute">No match. You can add it as a new exercise below.</div>';
 }
 const muscleText = e => e.eq === 'cardio' ? 'Cardio' : MUSCLES.filter(([k]) => e.m[k] >= .5).sort((a, b) => e.m[b[0]] - e.m[a[0]]).map(([, l]) => l).join(', ');
 function picker(title, like, fn, cardioFirst){
-  sheet(`<h2>${esc(title)}</h2><input id="q" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off"><div class="list" id="picks" style="margin-top:10px"></div><button class="btn wide" data-act="close">Cancel</button>`, { like, fn, cardioFirst });
-  $('#picks').innerHTML = pickList('');
+  sheet(`<h2>${esc(title)}</h2><input id="q" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off"><div class="list" id="picks" style="margin-top:10px"></div><div id="newrow"></div><button class="btn wide" data-act="close">Cancel</button>`, { like, fn, cardioFirst });
+  $('#picks').innerHTML = pickList(''); $('#newrow').innerHTML = newExRow('');
 }
+/* An exercise that is not in the list can be made right here. */
+const newExRow = q => `<button class="btn wide" data-act="newlift" data-n="${esc(q.trim())}">${q.trim() ? `Add “${esc(q.trim())}” as a new exercise` : 'Add a new exercise'}</button>`;
+const EQUIP = [['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['cardio','Cardio']];
 
 /* ---------- screens ---------- */
 const SCREENS = {
@@ -1405,6 +1413,23 @@ const ACT = {
   discard(){ ask('Discard workout?', 'Nothing from this workout is saved.', 'Discard workout', () => { S.active = null; save(); tab('train'); }); },
   finish,
   pick(d){ const f = sheetCtx.fn; closeSheet(); f(d.id); },
+  newlift(d){
+    sheet(`<h2>New exercise</h2><label class="field"><span>Name</span><input id="xn" value="${esc(d.n || '')}" autocomplete="off"></label>
+      <label class="field"><span>Equipment</span><select id="xe">${options(EQUIP, 'barbell')}</select></label>
+      <p class="mute">Which muscles does it work? Tap once for main, twice for helping, a third time to clear.</p>
+      <div class="chips" id="xm">${MUSCLES.map(([k, l]) => `<button data-act="xmus" data-k="${k}" data-w="0" aria-pressed="false">${l}</button>`).join('')}</div>
+      <button class="btn pri wide" data-act="savelift">Add exercise</button><button class="btn wide" data-act="close">Cancel</button>`, { fn:sheetCtx.fn });
+  },
+  xmus(d, el){ const w = el.dataset.w === '0' ? '1' : el.dataset.w === '1' ? '0.5' : '0'; el.dataset.w = w; el.setAttribute('aria-pressed', w === '1'); },
+  savelift(){
+    const name = $('#xn').value.trim(), eq = $('#xe').value, m = {};
+    document.querySelectorAll('#xm button').forEach(b => { if (+b.dataset.w) m[b.dataset.k] = +b.dataset.w; });
+    if (!name) return toast('Give it a name.');
+    if (eq !== 'cardio' && !Object.keys(m).length) return toast('Pick at least one muscle it works.');
+    let e = S.exercises.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!e){ e = { id:'c_' + uid(), name, eq, m:eq === 'cardio' ? {} : m, bw:eq === 'bodyweight' }; S.exercises.push(e); cache.clear(); save(); }
+    const f = sheetCtx.fn; closeSheet(); f(e.id);
+  },
   delsession(d){ ask('Delete this workout?', 'It is removed from your history and your maxes are recalculated. This cannot be undone.', 'Delete workout', () => { S.sessions = S.sessions.filter(s => s.id !== d.id); save(); back(); }); },
   setmax(d){
     sheet(`<h2>Set max</h2><p class="mute">The estimate restarts from this number and keeps adjusting from your next sets.</p><label class="field"><span>${exOf(d.id).bw ? 'Total load including bodyweight' : '1 rep max'}, ${u()}</span><input id="mv" inputmode="decimal"></label><button class="btn pri wide" data-act="savemax" data-id="${esc(d.id)}">Save max</button><button class="btn wide" data-act="close">Cancel</button>`);
@@ -1431,7 +1456,7 @@ document.addEventListener('submit', ev => { ev.preventDefault(); const f = FORMS
 const toNum = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n >= 0 ? n : ''; };
 function onEdit(el, committed){
   const d = el.dataset;
-  if (el.id === 'q') return $('#picks').innerHTML = pickList(el.value);
+  if (el.id === 'q'){ $('#picks').innerHTML = pickList(el.value); return $('#newrow').innerHTML = newExRow(el.value); }
   if (!S) return;
   if (el.id === 'exq'){ view.q = el.value; return $('#exlist').innerHTML = exList(el.value); }
   if (d.f){                                   /* a logged or live set */
