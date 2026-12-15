@@ -763,7 +763,7 @@ const KINDS = { main:PROG.main[0], comp:PROG.comp[0], iso:PROG.iso[0], power:PRO
 const READY = {
   'ecc-dec-2026': {
     title:'Eccentric focused block',
-    note:'Day 1 to Day 5 from your December 2026 plan, on Monday to Friday.',
+    note:'Day 1 to Day 5 from your December 2026 plan, Monday to Friday.',
     exercises:{
       c_hurdlebox:['Hurdle to box','bodyweight',{quad:.75,glute:.5,calf:.5}],
       c_landmine:['Landmine rotation','barbell',{abs:1,lback:.25}],
@@ -778,6 +778,7 @@ const READY = {
       c_pullpunch:['Pull to punch','cable',{lats:.5,uback:.5,chest:.5,tri:.25,abs:.5}],
       c_bbbulg:['Barbell Bulgarian split squat','barbell',{quad:1,glute:.75,ham:.25}],
       c_copen:['Copenhagen plank','bodyweight',{abs:.5}],
+      c_sadb:['Single-arm dumbbell bench press','dumbbell',{chest:1,tri:.5,fdelt:.5}],
       c_highpull:['High pull','barbell',{uback:.75,glute:.5,quad:.5,ham:.25,sdelt:.25}]
     },
     /* the kind of lift in this block, and own sets where the plan gives them */
@@ -797,17 +798,21 @@ const READY = {
     ]
   }
 };
-/* Puts a ready-made block's workouts, exercises and lift kinds into a block. Nothing already there is changed. */
-function addReady(state, plan, blockId, key, newId){
-  const spec = READY[key], block = plan.blocks.find(b => b.id === blockId), range = blockRanges(plan)[blockId];
-  if (!spec || !block || !range) return null;
+/* Makes sure the block's own exercises exist, and says which id each one has here. */
+function readyExercises(state, spec){
   const idOf = {};
   Object.entries(spec.exercises).forEach(([id, [name, eq, m]]) => {
     const have = state.exercises.find(e => e.id === id || e.name.toLowerCase() === name.toLowerCase());
     if (have) return void (idOf[id] = have.id);
     state.exercises.push({ id, name, eq, m, bw:false }); idOf[id] = id;
   });
-  const real = id => idOf[id] || id;
+  return id => idOf[id] || id;
+}
+/* Puts a ready-made block's workouts, exercises and lift kinds into a block. Nothing already there is changed. */
+function addReady(state, plan, blockId, key, newId){
+  const spec = READY[key], block = plan.blocks.find(b => b.id === blockId), range = blockRanges(plan)[blockId];
+  if (!spec || !block || !range) return null;
+  const real = readyExercises(state, spec);
   block.progress = true; block.prog = block.prog || {};
   Object.entries(spec.kinds).forEach(([id, cat]) => {
     if (block.prog[real(id)]) return;
@@ -824,6 +829,48 @@ function addReady(state, plan, blockId, key, newId){
     const e = { id:newId(), workoutId:w.id, blockId, repeat:'weekly', offset, untilOffset:null };
     plan.entries.push(e); made.push(w.id);
   });
+  return made;
+}
+
+/* Sessions already trained, written as: exercise, then "weight x reps @ effort"; f is a set taken to failure and *2 means twice. */
+READY['ecc-dec-2026'].history = [
+  [0, 1, [['c_landmine','70x6@6'], ['fsquat','155x6@7 185x5@8'], ['c_sadb','40x7@10 40x7@10'], ['dbrow','70x8@8'], ['ohext','12.5x6 22.5x6f'], ['preacher','150x6f']]],
+  [0, 2, [['c_stepup','185x4@6*2'], ['c_nordic','25x8@7 35x6@9'], ['pulldown','160x8@7 200x6'], ['c_slcalf','50x8@9']]],
+  [1, 1, [['c_landmine','75x6@7 75x6@8'], ['fsquat','185x6@6.5 185x6 185x6@7'], ['c_sadb','42.5x8@8 45x9@9']]],
+  [1, 2, [['c_stepup','225x5@8*2'], ['pullup','0x8 0x10'], ['c_nordic','35x6@8 35x7@9'], ['latraise','20x7f 20x6f'], ['preacher','30x8f']]],
+  [1, 3, [['c_bbbulg','165x6@8*2'], ['c_slcalf','65x8@8'], ['cablelat','22.5x5f 17.5x7f'], ['ohext','22.5x8f 12.5x8f 22.5x8f 12.5x8f']]],
+  [1, 4, [['c_pullpunch','60x4@8 60x4@7'], ['fsquat','185x5@6 195x4@7 205x3@7'], ['backext','90x6@8 90x10@7'], ['c_copen','0x30 0x30'], ['latraise','19x7@9 20.5x8@9'], ['ohext','22.5x10@9 12.5x10 24x9f 14x8f']]],
+  [1, 5, [['c_highpull','185x4@7*2'], ['c_sadb','47.5x9@8 50x7f'], ['row','175x6@8*2'], ['cablelat','20x9f 22.5x6f'], ['dbcurl','50x6f*2'], ['reardelt','15x8@8']]],
+  [2, 1, [['c_hurdlebox','0x3*2'], ['c_landmine','75x5@7'], ['fsquat','195x5@7*2'], ['c_sadb','55x7f'], ['fly','135x8'], ['preacher','35x4f 30x7f'], ['cablelat','22.5x7f']]],
+  [2, 2, [['c_broadjump','0x3*2'], ['c_stepup','230x4@8*2'], ['pullup','25x6f*2'], ['c_nordic','35x8@9 35x7']]]
+];
+/* "185x6@6.5 195x5f*2" into sets */
+function parseSets(text){
+  const out = [];
+  text.split(' ').filter(Boolean).forEach(tok => {
+    const m = /^([\d.]+)x([\d.]+)(?:@([\d.]+)|(f))?(?:\*(\d+))?$/.exec(tok);
+    if (!m) throw new Error('Cannot read ' + tok);
+    for (let i = 0; i < (+m[5] || 1); i++) out.push({ w:m[1], r:m[2], rpe:m[4] ? 10 : m[3] ? +m[3] : null, warm:false, done:true });
+  });
+  return out;
+}
+/* Puts the sessions already trained into the history, and ticks off the block days they were. Each date is a Monday-to-Friday day of its week, week 1 being the block's first. */
+function addReadyHistory(state, plan, blockId, key, newId){
+  const spec = READY[key], range = blockRanges(plan)[blockId];
+  if (!spec || !spec.history || !range) return null;
+  const real = readyExercises(state, spec), monday = mondayOf(range.start), made = [], marked = new Map();
+  spec.history.forEach(([week, day, lifts]) => {
+    const date = addDays(monday, (week - 1) * 7 + day - 1), name = spec.days[day - 1][0];
+    const [y, m, d] = date.split('-').map(Number), start = new Date(y, m - 1, d, 12).getTime();
+    const entry = week >= 1 ? plan.entries.find(e => e.blockId === blockId && (state.workouts.find(w => w.id === e.workoutId) || {}).name === name) : null;
+    const sess = { id:newId(), start, end:start + 36e5, name, type:'workout', deload:false, ready:key,
+      planRef:entry ? { planId:plan.id, entryId:entry.id, n:week - 1 } : null,
+      items:lifts.map(([id, text]) => ({ exId:real(id), ss:false, sets:parseSets(text) })) };
+    state.sessions.push(sess); made.push(sess.id);
+    if (entry){ if (!marked.has(entry)) marked.set(entry, new Set()); marked.get(entry).add(week - 1); }
+  });
+  state.sessions.sort((a, b) => a.start - b.start);
+  marked.forEach((ns, entry) => freezeDone(state, plan, entry, n => ns.has(n)));
   return made;
 }
 
@@ -1632,8 +1679,9 @@ SCREENS.build = () => {
   if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const cur = currentBlock(p);
-  const todo = Object.entries(READY).filter(([k]) => !(set_().ready || []).includes(k));
-  if (todo.length && cur) h += todo.map(([k, r]) => `<div class="card"><h3>${esc(r.title)}</h3><p class="mute">${esc(r.note)} It goes into ${esc(blockTitle(cur, p.blocks.indexOf(cur)))}, which you are in now. Nothing already there is changed.</p><button class="btn wide" data-act="addready" data-k="${k}">Add to current block</button></div>`).join('');
+  const got = set_().ready || [];
+  const todo = Object.entries(READY).filter(([k, r]) => !got.includes(k) || (r.history && !got.includes(k + ':log')));
+  if (todo.length && cur) h += todo.map(([k, r]) => `<div class="card"><h3>${esc(r.title)}</h3><p class="mute">${esc(r.note)} ${got.includes(k) ? 'The workouts are already in.' : `The workouts go into ${esc(blockTitle(cur, p.blocks.indexOf(cur)))}, which you are in now.`}${r.history && !got.includes(k + ':log') ? ' Your logged sessions, week 0 to week 2, go into your history and are ticked off on the calendar.' : ''} Nothing already there is changed.</p><button class="btn wide" data-act="addready" data-k="${k}">Add to current block</button></div>`).join('');
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
   h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
@@ -1692,14 +1740,15 @@ Object.assign(ACT, {
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
   addready(d){
-    const p = curPlan(), b = currentBlock(p);
-    if (!b || !READY[d.k]) return;
+    const p = curPlan(), b = currentBlock(p), r = READY[d.k], got = set_().ready || [];
+    if (!b || !r) return;
     freezeBlock(p, b);
-    const made = addReady(S, p, b.id, d.k, uid);
-    if (!made) return;
-    set_().ready = [...(set_().ready || []), d.k];
-    cache = new Map(); save(); openBlock(b.id); toast('Added to your block. Drag any day to move it.');
+    if (!got.includes(d.k)){ if (!addReady(S, p, b.id, d.k, uid)) return; got.push(d.k); }
+    if (r.history && !got.includes(d.k + ':log')){ if (!addReadyHistory(S, p, b.id, d.k, uid)) return; got.push(d.k + ':log'); }
+    set_().ready = got;
+    cache = new Map(); save(); openBlock(b.id); toast('Added. Drag any day to move it.');
   },
+
   editblock(d){ const p = curPlan(); blockSheet(p, p.blocks.find(b => b.id === d.bid)); },
   spectype(d, el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); },
   saveblock(d){
