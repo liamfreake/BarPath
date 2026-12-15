@@ -148,4 +148,23 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 9, 0)), 'abcd', 'bad index ignored');
   assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 0, 9)), 'abcd', 'bad target ignored');
 }
+/* a week can be a list of sets, each with its own reps and weight */
+{
+  const st = { exercises:[{ id:'e1', name:'X', m:{} }] };
+  const block = { weeks:4, progress:true, prog:{ e1:{ cat:'main', weeks:[[{ sets:1, reps:6, mode:'pct', val:70 }, { sets:1, reps:3, mode:'pct', val:80 }], []] } } };
+  const item = { exId:'e1', ss:false, rows:[{ warm:true, sets:1, reps:5, mode:'pct', val:40 }, { warm:false, sets:9, reps:9, mode:'none', val:'' }] };
+  const w0 = s.progressed(st, block, 0, item, false);
+  assert.deepStrictEqual(w0.rows.map(r => [!!r.warm, r.reps, r.val]), [[true, 5, 40], [false, 6, 70], [false, 3, 80]], 'a list of sets replaces the working sets and keeps the warm-ups');
+  assert.strictEqual(s.progressed(st, block, 1, item, false), null, 'an empty week leaves the lift out');
+  const w2 = s.progressed(st, block, 2, item, false);
+  assert.deepStrictEqual(w2.rows.filter(r => !r.warm).map(r => [r.sets, r.reps, r.val]), [[4, 4, 80]], 'a week nobody changed still uses the block default');
+  assert.strictEqual(s.weekRows(st, block, 'e1', 2).length, 4, 'a default row of 4 sets lists as 4 sets');
+  assert.deepStrictEqual(s.weekRows(st, block, 'e1', 1), [], 'an empty week lists as no sets');
+  assert.strictEqual(s.weekRows(st, block, 'e1', 0)[1].reps, 3);
+  const copy = s.weekRows(st, block, 'e1', 0); copy[0].reps = 99;
+  assert.strictEqual(block.prog.e1.weeks[0][0].reps, 6, 'the list is a copy');
+  assert.strictEqual(s.weekRows(st, { ...block, prog:{ e1:{ cat:'own' } } }, 'e1', 0), null, 'a lift with no progression has no weeks');
+  const later = s.weekRows(st, block, 'e1', 3, true);
+  assert.deepStrictEqual(later.map(r => r.reps), [], 'the default later-day week 4 is off');
+}
 console.log('schedule ok');

@@ -218,7 +218,11 @@ td.num{font-size:17px}
 .wkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:4px;align-items:end}
 .wkgrid .field{margin-bottom:4px}
 .wkgrid .wide2{grid-column:span 2}
-@media (min-width:600px){.wkgrid{grid-template-columns:repeat(7,1fr)}.wkgrid .wide2{grid-column:span 2}}
+.wkgrid .setno{grid-column:1/-1;margin-top:6px}
+.wkgrid .rmset{margin-bottom:4px}
+.wkgrid+.wkgrid{border-top:1px dashed var(--line)}
+@media (min-width:600px){.wkgrid{grid-template-columns:44px repeat(7,1fr)}.wkgrid .wide2{grid-column:span 2}.wkgrid .setno{grid-column:auto;align-self:end;margin:0 0 16px}.wkgrid .rmset{grid-column:-2/-1;justify-self:end}
+  .wkgrid.tight{grid-template-columns:repeat(3,1fr)}.wkgrid.tight .setno{grid-column:1/-1;margin:6px 0 0}.wkgrid.tight .rmset{grid-column:auto;justify-self:start}}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:1px solid var(--accent-ink);border-radius:var(--r3);padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
 .calbar span{flex:1;min-width:140px}
 .calbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}

@@ -467,7 +467,7 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression, week by week. Change any week below.${esc(secondText(p, b, exId))}` : null;
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
@@ -600,7 +600,7 @@ function convertUnit(to){
   if (to === s.unit) return;
   const f = to === 'kg' ? 0.45359237 : 2.20462262, c = v => v === '' || v == null ? v : to === 'kg' ? Math.round(v * f * 1000) / 1000 : Math.round(v * f * 10) / 10;
   allSessions().forEach(x => x.items.forEach(i => i.sets.forEach(y => { y.w = c(y.w); if (y.bw) y.bw = c(y.bw); if (y.t && y.t.mode === 'wt') y.t.val = c(y.t.val); })));
-  S.plans.forEach(p => p.blocks.forEach(b => Object.values(b.prog || {}).forEach(x => (x.weeks || []).forEach(r => { if (r && r.mode === 'wt') r.val = c(r.val); }))));
+  S.plans.forEach(p => p.blocks.forEach(b => Object.values(b.prog || {}).forEach(x => [...(x.weeks || []), ...(x.second || [])].flatMap(r => Array.isArray(r) ? r : [r]).forEach(r => { if (r && r.mode === 'wt') r.val = c(r.val); }))));
   [...S.workouts, ...S.plans.flatMap(p => Object.values(p.overrides))].forEach(w => (w.items || []).forEach(i => i.rows.forEach(r => { if (r.mode === 'wt') r.val = c(r.val); if (r.dist) r.dist = Math.round(r.dist * (to === 'kg' ? 1.609344 : 0.621371) * 100) / 100; })));
   S.maxes.forEach(m => m.value = c(m.value));
   S.exercises.forEach(e => delete e.inc);

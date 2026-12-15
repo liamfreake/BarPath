@@ -167,8 +167,9 @@ function catOf(ex){
 const stepFor = (week, weeks) => weeks < 4 ? week : week === weeks - 1 ? 3 : Math.floor(week * 3 / (weeks - 1));
 const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id) || { id, name:'', m:{} };
 const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
-/* `later` is true for the second and any further time the lift is trained in the same week. */
-function weekRow(state, block, exId, week, later){
+/* `later` is true for the second and any further time the lift is trained in the same week.
+   A week is one row (sets x reps), or a list of rows with one for each set the user has added. */
+function weekEntry(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;
   const mine = block.prog && block.prog[exId];
   const step = stepFor(week, block.weeks);
@@ -179,6 +180,9 @@ function weekRow(state, block, exId, week, later){
   }
   return (mine && mine.weeks && mine.weeks[week]) || PROG[cat][step];
 }
+/* A week as a list of single sets, for editing: a row of 3 sets becomes 3 rows. An empty list means the lift is left out. */
+const asRows = e => e == null ? null : Array.isArray(e) ? e : (+e.sets > 0 ? Array.from({ length:Math.round(+e.sets) }, () => ({ ...e, sets:1 })) : []);
+const weekRows = (state, block, exId, week, later) => { const e = weekEntry(state, block, exId, week, later); return e == null ? null : asRows(e).map(r => ({ ...r })); };
 /* How many times before this one the lift is trained in the same block week. */
 function timesBefore(state, o, exId){
   if (!o.plan || !o.block) return 0;
@@ -191,10 +195,11 @@ function timesBefore(state, o, exId){
 const progresses = w => (w.type || 'workout') === 'workout';
 /* The workout supplies the exercises and warm-ups; the block supplies the working sets. */
 function progressed(state, block, week, item, later){
-  const row = weekRow(state, block, item.exId, week, later);
-  if (!row) return item;
-  if (!(+row.sets > 0)) return null;                      /* this week the lift is left out of this day */
-  return { ...item, rows:[...item.rows.filter(r => r.warm), { setsHi:'', ...row, warm:false }] };
+  const entry = weekEntry(state, block, item.exId, week, later);
+  if (!entry) return item;
+  const work = (Array.isArray(entry) ? entry : [entry]).filter(r => +r.sets > 0).map(r => ({ setsHi:'', ...r, warm:false }));
+  if (!work.length) return null;                          /* this week the lift is left out of this day */
+  return { ...item, rows:[...item.rows.filter(r => r.warm), ...work] };
 }
 
 /* ---- rearranging, editing and copying on the block calendar ---- */
@@ -341,4 +346,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
