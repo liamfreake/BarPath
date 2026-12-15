@@ -180,7 +180,7 @@ async function syncCreate(){
   }
 }
 function gateAccount(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Choose a username and password. One login works on your phone and laptop, and your data is kept in your account, locked with your password so nobody else can read it.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Choose a username and password. One login works on your phone and laptop, and your data is kept in your account, locked with your password so nobody else can read it.</p>
     <form id="acctform"><label class="field"><span>Username</span><input id="au" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
     <label class="field"><span>Password, at least 8 characters</span><input id="ap" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="ap2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -191,7 +191,7 @@ function gateAccount(){
 }
 /* The sign-in page for a device with nothing on it yet. */
 function gateJoin(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Sign in with your username and password. Your data comes down to this device and is locked with the same password.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Sign in with your username and password. Your data comes down to this device and is locked with the same password.</p>
     <form id="joinform">${syncFields()}<label class="field"><span>Username</span><input id="se" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
     <label class="field"><span>Password</span><input id="sp" type="password" autocomplete="current-password" required></label>
     <button class="btn pri wide">Sign in</button><div class="err" id="err" role="alert"></div></form><button class="link" data-act="gatenew">Create a new account instead</button></div>`;

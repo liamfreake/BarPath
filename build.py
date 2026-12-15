@@ -29,16 +29,16 @@ html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Lift log</title>
+<title>BarPath</title>
 <meta name="claude:search" content="A password-protected strength training log. Build workouts and multi-week plans, get weights from RPE or percent of max, log sets live, and see estimated one-rep maxes and weekly work for each muscle group.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#DEDED5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111713" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lift log">
+<meta name="apple-mobile-web-app-title" content="BarPath">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="referrer" content="no-referrer">
 <link rel="manifest" href="manifest.webmanifest">
@@ -60,14 +60,14 @@ html = f"""<!DOCTYPE html>
 """
 (out / "index.html").write_text(html)
 
-# icon: the same mark, chalk and steel on forest green. The whole square is painted, as iOS rounds the corners itself.
+# icon: the same mark, cream and steel on deep blue. The whole square is painted, as iOS rounds the corners itself.
 def icon(size):
     s = size * 4
-    im = Image.new("RGB", (s, s), "#196432")
+    im = Image.new("RGB", (s, s), "#2F5272")
     d = ImageDraw.Draw(im)
     k = .84 * s / 96                                  # the mark spans 84% of the width
     x0, y0 = .08 * s, (s - 56 * k) / 2
-    paint = {"bar": "#B8C5D0", "p1": "#DEDED5", "p2": "#B8C5D0"}
+    paint = {"bar": "#B8C5D0", "p1": "#F2F2EF", "p2": "#B8C5D0"}
     for x, y, w, h, r, c in SHAPES:
         d.rounded_rectangle([x0 + x*k, y0 + y*k, x0 + (x+w)*k, y0 + (y+h)*k], radius=r*k, fill=paint[c])
     im.resize((size, size), Image.LANCZOS).save(out / f"icon-{size}.png")
@@ -75,8 +75,8 @@ for n in (180, 192, 512):
     icon(n)
 
 (out / "manifest.webmanifest").write_text(json.dumps({
-    "name": "Lift log", "short_name": "Lift log", "start_url": "./", "scope": "./", "display": "standalone",
-    "background_color": "#DEDED5", "theme_color": "#DEDED5",
+    "name": "BarPath", "short_name": "BarPath", "start_url": "./", "scope": "./", "display": "standalone",
+    "background_color": "#F2F2EF", "theme_color": "#F2F2EF",
     "icons": [{"src": f"icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]}, indent=1))
 
 version = hashlib.sha256(html.encode()).hexdigest()[:10]

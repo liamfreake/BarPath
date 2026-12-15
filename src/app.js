@@ -138,7 +138,7 @@ function render(){
   document.body.classList.add('signed-in');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
-    + `<nav aria-label="Main"><div class="brand">${LOGO}<span>Lift log</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
+    + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   scrollTo(0, y);
 }
 
@@ -158,14 +158,14 @@ async function gate(){
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
     <form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
     <button class="link" data-act="forgot">Forgot password?</button></div>`;
 }
 /* Using the app on this device only, with no account. */
 function gateLocal(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
     <form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>

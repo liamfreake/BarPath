@@ -1,24 +1,24 @@
-/* Lift log. Three colours: chalk for the page, forest for buttons and the navigation, steel for selections and highlights.
+/* BarPath. Cream is the page, chalk is the boxes on it, and two blues are the accents: deep blue for buttons and the navigation, steel blue for selections and highlights.
    Phones: one column, a bottom tab bar, thumb-sized controls. Laptops: a left sidebar and a wider page. */
 :root{
-  --chalk:#DEDED5;--forest:#196432;--steel:#B8C5D0;
-  --bg:var(--chalk);--paper:#F2F2EF;--field:#F8F8F7;
-  --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#777C72;--line:#C9CABF;
-  --accent:var(--forest);--accent-hi:#124F26;--on-accent:#fff;
-  --steel-soft:#D8DFE5;--steel-deep:#5A7083;
-  --rail:var(--forest);--on-rail:var(--chalk);--rail-steel:var(--steel);--rail-press:rgba(0,0,0,.2);
-  --danger:#A3261D;--scrim:rgba(14,28,20,.58);--lift:0 10px 32px rgba(14,28,20,.24);
+  --chalk:#DEDED5;--cream:#F2F2EF;--blue:#2F5272;--steel:#B8C5D0;
+  --bg:var(--cream);--paper:var(--chalk);--field:#F8F8F6;
+  --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#777C72;--line:#BDBEB2;
+  --accent:var(--blue);--accent-hi:#223F59;--on-accent:#fff;
+  --steel-soft:#CFDAE3;--steel-deep:#4F657A;
+  --rail:var(--blue);--on-rail:var(--cream);--rail-steel:var(--steel);--rail-press:rgba(0,0,0,.2);
+  --danger:#A3261D;--scrim:rgba(16,26,38,.58);--lift:0 10px 32px rgba(16,26,38,.24);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2346514A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   --num:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif;
   --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --rail-w:248px;
   color-scheme:light}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#111713;--paper:#1A231E;--field:#222D27;
-  --ink:#E6E6DE;--mute:#A9B5AE;--hint:#8E9A93;--edge:#6F7D74;--line:#2A3630;
-  --accent:#5CB97E;--accent-hi:#74C894;--on-accent:#0B1A11;
-  --steel:#2B3944;--steel-soft:#222E37;--steel-deep:#8FA3B3;
-  --rail:#0E2B19;--on-rail:#DEDED5;--rail-steel:#8FA3B3;--rail-press:rgba(255,255,255,.1);
+  --bg:#10161C;--paper:#19222B;--field:#222D38;
+  --ink:#E6E6DE;--mute:#A9B5AE;--hint:#8E9A93;--edge:#6F7F8F;--line:#2C3947;
+  --accent:#7FB0DB;--accent-hi:#9ABFE4;--on-accent:#0B1620;
+  --steel:#2B3A48;--steel-soft:#222F3C;--steel-deep:#8FA3B3;
+  --rail:#12263A;--on-rail:#DEDED5;--rail-steel:#8FA3B3;--rail-press:rgba(255,255,255,.1);
   --danger:#FF9A8F;--scrim:rgba(0,0,0,.66);--lift:0 10px 32px rgba(0,0,0,.5);
   --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23A9B5AE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   color-scheme:dark}}
@@ -53,7 +53,7 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-ca
 .note{font-size:14.5px;background:var(--steel-soft);border:1px solid var(--steel);border-radius:12px;padding:10px 14px;margin-bottom:12px}
 #app p.mute+.field,#app p.mute+label.field{margin-top:16px}
 
-/* ---------- navigation: a forest tab bar on phones, a forest sidebar on laptops ---------- */
+/* ---------- navigation: a blue tab bar on phones, a blue sidebar on laptops ---------- */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:4px;background:var(--rail);padding:6px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(8px,env(safe-area-inset-left))}
 nav:empty{display:none}
 nav .brand{display:none}

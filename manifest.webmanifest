@@ -1,11 +1,11 @@
 {
- "name": "Lift log",
- "short_name": "Lift log",
+ "name": "BarPath",
+ "short_name": "BarPath",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#DEDED5",
- "theme_color": "#DEDED5",
+ "background_color": "#F2F2EF",
+ "theme_color": "#F2F2EF",
  "icons": [
   {
    "src": "icon-192.png",
