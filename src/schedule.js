@@ -326,4 +326,75 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+/* ---- ready-made blocks: training written out elsewhere, added to a block in one step ---- */
+const row = (sets, reps, more) => ({ sets, setsHi:'', reps, repsHi:'', mode:'none', val:'', warm:false, ...more });
+const ISO_ROW = row(2, 8, { repsHi:12, mode:'rpe', val:8, valHi:10 });
+const KINDS = { main:PROG.main[0], comp:PROG.comp[0], iso:PROG.iso[0], power:PROG.power[0] };
+const READY = {
+  'ecc-dec-2026': {
+    title:'Eccentric focused block',
+    note:'Day 1 to Day 5 from your December 2026 plan, on Monday to Friday.',
+    exercises:{
+      c_hurdlebox:['Hurdle to box','bodyweight',{quad:.75,glute:.5,calf:.5}],
+      c_landmine:['Landmine rotation','barbell',{abs:1,lback:.25}],
+      c_boxjump:['Box jump','bodyweight',{quad:.75,glute:.5,calf:.5}],
+      c_clappush:['Clap push-up','bodyweight',{chest:.75,tri:.5,fdelt:.5}],
+      c_situp:['Weighted sit-up','bodyweight',{abs:1}],
+      c_broadjump:['Broad jump','bodyweight',{quad:.5,glute:.75,ham:.5,calf:.5}],
+      c_stepup:['Explosive step-up','barbell',{quad:1,glute:.75,calf:.25}],
+      c_nordic:['Nordic hamstring curl','bodyweight',{ham:1,glute:.25}],
+      c_slcalf:['Single-leg calf raise','dumbbell',{calf:1}],
+      c_sprint:['Sprint intervals / jump session','cardio',{}],
+      c_pullpunch:['Pull to punch','cable',{lats:.5,uback:.5,chest:.5,tri:.25,abs:.5}],
+      c_bbbulg:['Barbell Bulgarian split squat','barbell',{quad:1,glute:.75,ham:.25}],
+      c_copen:['Copenhagen plank','bodyweight',{abs:.5}],
+      c_highpull:['High pull','barbell',{uback:.75,glute:.5,quad:.5,ham:.25,sdelt:.25}]
+    },
+    /* the kind of lift in this block, and own sets where the plan gives them */
+    kinds:{ fsquat:'main', bench:'main', pullup:'comp', c_nordic:'comp', dbohp:'comp', c_slcalf:'iso', latraise:'iso', dbcurl:'iso', reardelt:'iso',
+      c_pullpunch:'comp', c_bbbulg:'comp', backext:'comp', row:'comp', c_highpull:'power',
+      c_hurdlebox:'own', c_landmine:'own', c_situp:'own', hammer:'own', ohext:'own', c_broadjump:'own', c_stepup:'own', c_sprint:'own', c_copen:'own',
+      c_boxjump:'comp', c_clappush:'comp' },
+    /* one rep after each set of the lift it follows */
+    weeks:{ c_boxjump:[2,3,4,2].map(n => row(n, 1)), c_clappush:[2,3,4,2].map(n => row(n, 1)) },
+    days:[
+      ['Day 1 - anterior', 0, [['c_hurdlebox', row(3,3)], ['c_landmine', row(2,6)], ['fsquat'], ['c_boxjump', null, true], ['bench'], ['c_clappush', null, true],
+        ['c_situp', row(2,8,{ repsHi:10 })], ['hammer', row(2,6,{ repsHi:8 })], ['ohext', row(2,6,{ repsHi:8 })]]],
+      ['Day 2 - posterior', 1, [['c_broadjump', row(3,2)], ['c_stepup', row(2,5)], ['pullup'], ['c_nordic'], ['dbohp'], ['c_slcalf']]],
+      ['Day 3 - accessories', 2, [['c_sprint', { sets:1, min:20, dist:'', val:'' }], ['latraise'], ['ohext', ISO_ROW], ['dbcurl'], ['reardelt']]],
+      ['Day 4 - lower', 3, [['c_pullpunch'], ['fsquat'], ['c_bbbulg'], ['c_copen', row(2,30)], ['backext']]],
+      ['Day 5 - upper', 4, [['c_highpull'], ['bench'], ['row'], ['ohext', ISO_ROW], ['latraise'], ['dbcurl']]]
+    ]
+  }
+};
+/* Puts a ready-made block's workouts, exercises and lift kinds into a block. Nothing already there is changed. */
+function addReady(state, plan, blockId, key, newId){
+  const spec = READY[key], block = plan.blocks.find(b => b.id === blockId), range = blockRanges(plan)[blockId];
+  if (!spec || !block || !range) return null;
+  const idOf = {};
+  Object.entries(spec.exercises).forEach(([id, [name, eq, m]]) => {
+    const have = state.exercises.find(e => e.id === id || e.name.toLowerCase() === name.toLowerCase());
+    if (have) return void (idOf[id] = have.id);
+    state.exercises.push({ id, name, eq, m, bw:false }); idOf[id] = id;
+  });
+  const real = id => idOf[id] || id;
+  block.progress = true; block.prog = block.prog || {};
+  Object.entries(spec.kinds).forEach(([id, cat]) => {
+    if (block.prog[real(id)]) return;
+    block.prog[real(id)] = spec.weeks[id] ? { cat, weeks:copy(spec.weeks[id]) } : { cat };
+  });
+  const monday = mondayOf(range.start), made = [];
+  spec.days.forEach(([name, dow, items]) => {
+    const w = { id:newId(), name, type:'workout', planOnly:true, items:items.map(([id, rows, ss]) => {
+      const ex = state.exercises.find(e => e.id === real(id)), r = rows || copy(KINDS[spec.kinds[id]] || KINDS.comp);
+      return { exId:real(id), ss:!!ss, rows:[ex && ex.eq === 'cardio' && !rows ? { sets:1, min:20, dist:'', val:'' } : { setsHi:'', ...copy(r), warm:false }] };
+    }) };
+    state.workouts.push(w);
+    const offset = ((diffDays(range.start, addDays(monday, dow)) % 7) + 7) % 7;
+    const e = { id:newId(), workoutId:w.id, blockId, repeat:'weekly', offset, untilOffset:null };
+    plan.entries.push(e); made.push(w.id);
+  });
+  return made;
+}
+
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords, READY, addReady };

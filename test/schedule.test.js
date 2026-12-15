@@ -118,4 +118,28 @@ assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
   assert.deepStrictEqual(see().filter(x => x.startsWith('1x')), [], 'no later-day sets with a single day');
   assert.strictEqual(s.timesBefore(st, s.occurrences(p)[0], 'squat'), 0);
 }
+{
+  /* a ready-made block goes into an existing block once, without changing what is there */
+  const core = require('../src/core.js');
+  const st = { exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m, bw:!!bw })), workouts:[], sessions:[],
+    plans:[{ start:'2026-12-07', blocks:[{ id:'b', weeks:4, emph:[], note:'', progress:false, prog:{ bench:{ cat:'own' } } }], overrides:{}, entries:[] }] };
+  const p = st.plans[0]; let k = 0; const nid = () => 'n' + (++k);
+  const made = s.addReady(st, p, 'b', 'ecc-dec-2026', nid);
+  assert.strictEqual(made.length, 5);
+  assert.strictEqual(p.entries.length, 5);
+  assert.deepStrictEqual(p.entries.map(e => e.offset), [0,1,2,3,4], 'Monday to Friday');
+  assert.deepStrictEqual(s.occurrences(p).slice(0, 5).map(o => o.date), ['2026-12-07','2026-12-08','2026-12-09','2026-12-10','2026-12-11']);
+  assert.strictEqual(p.blocks[0].progress, true);
+  assert.strictEqual(p.blocks[0].prog.bench.cat, 'own', 'what was already set stays');
+  assert.strictEqual(p.blocks[0].prog.fsquat.cat, 'main');
+  const lifts = o => s.itemsOn(st, o).map(i => { const r = i.rows.at(-1); return `${i.exId} ${r.sets}x${r.reps}${r.repsHi ? '-' + r.repsHi : ''}${r.mode === 'pct' ? '@' + r.val : ''}`; });
+  const occ = s.occurrences(p), d1 = occ.filter(o => o.entry.offset === 0), d4 = occ.filter(o => o.entry.offset === 3);
+  assert.deepStrictEqual(lifts(d1[0]).slice(0, 6), ['c_hurdlebox 3x3','c_landmine 2x6','fsquat 2x6@70','c_boxjump 2x1','bench 2x6@70','c_clappush 2x1']);
+  assert.strictEqual(lifts(d1[2]).find(x => x.startsWith('fsquat')), 'fsquat 4x4@80');
+  assert.strictEqual(lifts(d1[2]).find(x => x.startsWith('c_boxjump')), 'c_boxjump 4x1', 'one rep after each set of the lift it follows');
+  assert.strictEqual(lifts(d4[0]).find(x => x.startsWith('fsquat')), 'fsquat 1x5@70', 'second front squat of the week');
+  assert.ok(!lifts(d4[3]).some(x => x.startsWith('fsquat')), 'off in week 4');
+  assert.deepStrictEqual(s.supersetLabels(st.workouts[0].items).slice(2, 6), ['A1','A2','B1','B2']);
+  assert.ok(st.exercises.some(e => e.id === 'c_nordic'));
+}
 console.log('schedule ok');

@@ -50,6 +50,9 @@ SCREENS.build = () => {
   const oi = p.blocks.findIndex(b => b.id === view.open);
   if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
+  const cur = currentBlock(p);
+  const todo = Object.entries(READY).filter(([k]) => !(set_().ready || []).includes(k));
+  if (todo.length && cur) h += todo.map(([k, r]) => `<div class="card"><h3>${esc(r.title)}</h3><p class="mute">${esc(r.note)} It goes into ${esc(blockTitle(cur, p.blocks.indexOf(cur)))}, which you are in now. Nothing already there is changed.</p><button class="btn wide" data-act="addready" data-k="${k}">Add to current block</button></div>`).join('');
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
   h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
@@ -77,6 +80,11 @@ function blockSheet(p, b){
 const trainedIn = (p, b) => S.sessions.some(s => s.planRef && s.planRef.planId === p.id && p.entries.some(e => e.blockId === b.id && e.id === s.planRef.entryId));
 /* Before a block changes, dates already trained take a copy of what was planned. */
 function freezeBlock(p, b){ p.entries.filter(e => e.blockId === b.id).forEach(e => freezeDone(S, p, e, n => !!doneSession(p.id, e.id, n))); }
+/* The block being trained now, or the next one to start if today falls in a gap. */
+function currentBlock(p){
+  const now = today(), r = blockRanges(p);
+  return p.blocks.find(b => r[b.id].start <= now && now <= r[b.id].end) || p.blocks.find(b => r[b.id].start > now) || null;
+}
 function openBlock(id){
   view.open = id; view.place = view.moved = null; render();
   const el = document.querySelector('.blk'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });   /* only scroll when the list has gone off the top */
@@ -102,6 +110,15 @@ Object.assign(ACT, {
   useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); scrollTo(0, 0); },
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
   addblock(){ blockSheet(curPlan(), null); },
+  addready(d){
+    const p = curPlan(), b = currentBlock(p);
+    if (!b || !READY[d.k]) return;
+    freezeBlock(p, b);
+    const made = addReady(S, p, b.id, d.k, uid);
+    if (!made) return;
+    set_().ready = [...(set_().ready || []), d.k];
+    cache = new Map(); save(); openBlock(b.id); toast('Added to your block. Drag any day to move it.');
+  },
   editblock(d){ const p = curPlan(); blockSheet(p, p.blocks.find(b => b.id === d.bid)); },
   spectype(d, el){ el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true'); },
   saveblock(d){

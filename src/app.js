@@ -381,9 +381,7 @@ const SCREENS = {
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
     if (S.active) h += `<div class="card"><h3>${esc(S.active.name)}</h3><p class="mute">In progress, ${elapsed()}</p><button class="btn pri wide" data-act="resume">Resume workout</button></div>`;
-    const now = today(), mp = mainPlan(), ranges = blockRanges(mp);
-    /* The block being trained now, or the next one to start if today falls in a gap. */
-    const here = mp.blocks.find(b => ranges[b.id].start <= now && now <= ranges[b.id].end) || mp.blocks.find(b => ranges[b.id].start > now);
+    const now = today(), mp = mainPlan(), here = currentBlock(mp);
     /* One card for each different workout: its soonest date, counting what was missed in the last week. */
     const seen = new Set(), next = occurrences(mp, addDays(now, -7), addDays(now, 400)).map(o => ({ p:mp, o }))
       .filter(({ p, o }) => !(o.override && o.override.skip) && !doneSession(p.id, o.entry.id, o.n) && workoutById(o.entry.workoutId))
