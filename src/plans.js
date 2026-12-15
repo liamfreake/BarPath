@@ -58,7 +58,7 @@ SCREENS.build = () => {
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
   h += `<h2>Saved workouts</h2><p class="mute">Ready-made sessions you can drop into any block.</p>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
-    <button class="btn wide" data-act="newworkout">New workout</button>`;
+    <button class="btn wide pri apart" data-act="newworkout">New workout</button>`;
   const older = S.plans.filter(x => x !== p && (x.blocks.length || x.entries.length));
   if (older.length) h += `<h2>Earlier plans</h2><p class="mute">Made before there was a single plan. They are kept here and do not show on your Train screen.</p><div class="list">${older.map(x => `<div class="item"><span class="grow"><b>${esc(x.name || (x.blocks[0] ? blockTitle(x.blocks[0], 0) : 'Plan'))}</b><span class="mute">${x.blocks.length} ${x.blocks.length === 1 ? 'block' : 'blocks'}, ${x.entries.length} scheduled</span></span><button class="btn sm" data-act="useplan" data-id="${x.id}">Use</button><button class="btn sm bad" data-act="dropplan" data-id="${x.id}">Delete</button></div>`).join('')}</div>`;
   return h;
