@@ -312,6 +312,8 @@ function plates(item){
 }
 const RPES = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
 const clip = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.4a5.5 5.5 0 0 1-7.8-7.8l9-8.9a3.7 3.7 0 0 1 5.2 5.2l-9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.2"/></svg>';
+/* The handle for dragging an exercise to a new place (see reorder.js). Arrow keys move it too. */
+const grip = (list, i, name) => `<button class="grip" data-grip="${list}" data-ri="${i}" aria-label="Move ${esc(name)}: drag, or use the up and down arrow keys" title="Drag to move">⋮⋮</button>`;
 const distUnit = () => u() === 'kg' ? 'km' : 'mi';
 function setRows(item, i, sid){
   const live = sid === 'active', cardio = isCardio(exOf(item.exId));
@@ -411,18 +413,17 @@ const SCREENS = {
   live(){
     const a = S.active;
     if (!a) return head('No workout in progress');
-    let h = head(a.name, '<button class="btn pri" data-act="finish">Finish</button>') + `<p class="mute" style="margin:-10px 0 12px"><span id="elapsed">${elapsed()}</span>${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>`;
+    let h = head(a.name) + `<p class="mute" style="margin:-10px 0 12px"><span id="elapsed">${elapsed()}</span>${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>`;
     const tags = supersetLabels(a.items);
     a.items.forEach((item, i) => {
       const ex = exOf(item.exId);
-      h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>
+      h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('live', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>
         <p class="maxline" id="mx${i}">${maxLine(item)}</p><div class="plates" id="pl${i}">${plates(item)}</div>
         ${setRows(item, i, 'active')}
-        <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button>${isCardio(ex) ? '' : `<button class="btn sm" data-act="addwarm" data-i="${i}">Add warm-up</button>`}<button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button></div>
-        <div class="row" style="margin-top:8px"><button class="btn sm" data-act="liveup" data-i="${i}" ${i ? '' : 'disabled'}>Move up</button><button class="btn sm" data-act="livedown" data-i="${i}" ${i < a.items.length - 1 ? '' : 'disabled'}>Move down</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
+        <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button><button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
     });
     if (!a.items.length) h += '<p class="mute">Add your first exercise to start logging.</p>';
-    return h + '<button class="btn wide" data-act="addex">Add exercise</button><button class="btn wide bad" data-act="discard">Discard workout</button>';
+    return h + '<button class="btn wide" data-act="addex">Add exercise</button><button class="btn wide bad" data-act="discard">Discard workout</button><button class="btn wide pri" data-act="finish">Finish workout</button>';
   },
 
   workout(id){
@@ -533,7 +534,7 @@ function editorItems(items, planned){
   const tags = supersetLabels(items);
   return items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex);
-    let h = `<div class="card ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    let h = `<div class="card ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note) h += `<p class="mute">${note}</p>`;
     it.rows.forEach((r, j) => {
@@ -550,7 +551,7 @@ function editorItems(items, planned){
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
-    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button><button class="btn sm" data-act="moveup" data-i="${i}" ${i ? '' : 'disabled'}>Move up</button><button class="btn sm" data-act="movedown" data-i="${i}" ${i < items.length - 1 ? '' : 'disabled'}>Move down</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div>`;
+    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div>`;
   }).join('');
 }
 const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];
@@ -618,11 +619,7 @@ const ACT = {
   addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
-  moveup(d){ moveItem(curWorkout().items, +d.i, -1); save(); render(); },
-  movedown(d){ moveItem(curWorkout().items, +d.i, 1); save(); render(); },
   band(d){ const it = curWorkout().items[d.i]; it.ss = !it.ss; save(); render(); },
-  liveup(d){ moveItem(S.active.items, +d.i, -1); save(); render(); },
-  livedown(d){ moveItem(S.active.items, +d.i, 1); save(); render(); },
   liveband(d){ const it = S.active.items[d.i]; it.ss = !it.ss; save(); render(); },
   delworkout(){ const id = view.arg; ask('Delete this workout?', 'It is also removed from any plan. Your history stays.', 'Delete workout', () => {
     S.workouts = S.workouts.filter(w => w.id !== id);
@@ -630,7 +627,6 @@ const ACT = {
     save(); back(); }); },
 
   addset(d){ const it = S.active.items[d.i], s = it.sets, p = s[s.length - 1]; s.push(blank(exOf(it.exId), { t: p && !p.warm && p.t ? { ...p.t } : undefined })); save(); render(); },
-  addwarm(d){ const it = S.active.items[d.i], s = it.sets; if (isCardio(exOf(it.exId))) return toast('Add another set for a cardio warm-up.'); let k = s.findIndex(x => !x.warm); if (k < 0) k = s.length; s.splice(k, 0, { w:'', r:'', rpe:null, warm:true, done:false }); save(); render(); },
   done(d){
     const item = sessionOf(d.sid).items[d.i], x = item.sets[d.j], ex = exOf(item.exId);
     if (!x.done && isCardio(ex)){

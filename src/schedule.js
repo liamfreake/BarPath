@@ -110,16 +110,16 @@ function supersetLabels(items){
   return out;
 }
 
-/* Move an exercise up or down. Inside a superset it swaps with its partner; otherwise whole supersets move together. */
-function moveItem(items, i, by){
-  const groups = [];
-  items.forEach((it, k) => { if (k && it.ss) groups[groups.length - 1].push(it); else groups.push([it]); });
-  const item = items[i], g = groups.findIndex(x => x.includes(item)), k = groups[g].indexOf(item);
-  if (groups[g][k + by]) [groups[g][k], groups[g][k + by]] = [groups[g][k + by], groups[g][k]];
-  else if (groups[g + by]) [groups[g], groups[g + by]] = [groups[g + by], groups[g]];
-  else return items;
-  groups.forEach(x => x.forEach((it, n) => it.ss = n > 0));
-  items.splice(0, items.length, ...groups.flat());
+/* Drag and drop: move the exercise at `from` so it sits before the one now at `to` (`to` = items.length puts it last).
+   It leaves its superset, unless it is dropped between two exercises that are in one, which it then joins. */
+function dropItem(items, from, to){
+  if (!(from >= 0 && from < items.length && to >= 0 && to <= items.length) || to === from || to === from + 1) return items;
+  const [d] = items.splice(from, 1);
+  if (!d.ss && items[from] && items[from].ss) items[from].ss = false;      /* the exercise after it now starts its superset */
+  if (to > from) to--;
+  d.ss = !!(items[to] && items[to].ss);
+  items.splice(to, 0, d);
+  if (items[0]) items[0].ss = false;
   return items;
 }
 
@@ -444,4 +444,4 @@ function addReadyHistory(state, plan, blockId, key, newId){
   return made;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, moveItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords, READY, addReady, addReadyHistory, parseSets };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords, READY, addReady, addReadyHistory, parseSets };

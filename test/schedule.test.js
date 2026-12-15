@@ -10,10 +10,17 @@ assert.deepStrictEqual(dates({ date:'2027-03-08', repeat:'weekly', until:'2027-0
 assert.deepStrictEqual(dates({ date:'2027-01-05', repeat:'none' }), ['2027-01-05']);
 const mk = () => [{n:'x'},{n:'a',ss:false},{n:'b',ss:true},{n:'y',ss:false}];
 const show = l => l.map(i => (i.ss ? '+' : '') + i.n).join(' ');
-assert.strictEqual(show(s.moveItem(mk(), 2, -1)), 'x b +a y');
-assert.strictEqual(show(s.moveItem(mk(), 1, -1)), 'a +b x y');
-assert.strictEqual(show(s.moveItem(mk(), 0, 1)), 'a +b x y');
-assert.strictEqual(show(s.moveItem(mk(), 3, -1)), 'x y a +b');
+/* drag and drop: x, a +b, y */
+assert.strictEqual(show(s.dropItem(mk(), 3, 0)), 'y x a +b', 'to the top');
+assert.strictEqual(show(s.dropItem(mk(), 0, 4)), 'a +b y x', 'to the end');
+assert.strictEqual(show(s.dropItem(mk(), 0, 2)), 'a +x +b y', 'dropped between two members, it joins the superset');
+assert.strictEqual(show(s.dropItem(mk(), 3, 2)), 'x a +y +b', 'dropped between two members, it joins the superset');
+assert.strictEqual(show(s.dropItem(mk(), 1, 4)), 'x b y a', 'the partner is left alone when the other leaves');
+assert.strictEqual(show(s.dropItem(mk(), 2, 1)), 'x b a y', 'a member dragged out becomes alone');
+assert.strictEqual(show(s.dropItem(mk(), 2, 0)), 'b x a y', 'to the top, first never joined');
+assert.strictEqual(show(s.dropItem(mk(), 1, 1)), 'x a +b y', 'dropped where it was');
+assert.strictEqual(show(s.dropItem(mk(), 1, 2)), 'x a +b y', 'dropped just after itself');
+assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored');
 {
   let k = 0; const id = () => 'new' + (++k);
   const fresh = () => ({ workouts:[{ id:'w', name:'Lower', type:'workout', items:[{exId:'squat', rows:[{reps:5}]}] }],

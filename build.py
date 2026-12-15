@@ -16,7 +16,7 @@ for weight in (600, 700):
 
 strip = lambda f: (src / f).read_text().split("if (typeof module")[0]
 core = strip("core.js") + strip("schedule.js").replace("if (typeof require !== 'undefined' && typeof estimate === 'undefined') Object.assign(globalThis, require('./core.js'));", "")
-app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "progress.js", "sync.js")) + "\ngate();\n"
+app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "reorder.js", "progress.js", "sync.js")) + "\ngate();\n"
 app = app.replace("__BUILD__", hashlib.sha256(app.encode()).hexdigest()[:7])   # shown in Settings so you can tell which version is running
 html = f"""<!DOCTYPE html>
 <html lang="en">
