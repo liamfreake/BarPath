@@ -43,10 +43,12 @@ SCREENS.build = () => {
   if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
   p.blocks.forEach((b, i) => {
     const open = view.open === b.id, r = ranges[b.id];
-    h += `<section class="blk ${open ? 'open' : ''}" id="blk-${b.id}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
-    if (open) h += blockBody(p, b, i);
+    h += `<section class="blk ${open ? 'open' : ''}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
     h += '</section>';
   });
+  /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
+  const oi = p.blocks.findIndex(b => b.id === view.open);
+  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -77,7 +79,7 @@ const trainedIn = (p, b) => S.sessions.some(s => s.planRef && s.planRef.planId =
 function freezeBlock(p, b){ p.entries.filter(e => e.blockId === b.id).forEach(e => freezeDone(S, p, e, n => !!doneSession(p.id, e.id, n))); }
 function openBlock(id){
   view.open = id; view.place = view.moved = null; render();
-  const el = document.getElementById('blk-' + id); if (el) el.scrollIntoView({ block:'start' });
+  const el = document.querySelector('.blk'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });   /* only scroll when the list has gone off the top */
 }
 
 function entrySheet(p, e, at = {}){

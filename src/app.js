@@ -470,11 +470,11 @@ const SCREENS = {
   muscles(){ return SCREENS.progress(); }
 };
 function muscleBody(){
-    const win = view.win || '7', now = Date.now(), monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-    const from = win === 'week' ? monday.getTime() : now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
+    const win = view.win === '28' ? '28' : '7', now = Date.now();
+    const from = now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
     const { total, by } = muscleScores(Object.fromEntries(S.exercises.map(e => [e.id, e])), allSessions(), from, now + DAY);
     const { low, high } = set_(), scale = Math.max(high * 1.25, ...Object.values(total).map(v => v / div));
-    let h = `<div class="seg">${[['7','Last 7 days'],['week','This week'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
+    let h = `<div class="seg">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
       <div class="key"><span><i class="under"></i>Under ${low}</span><span><i class="in"></i>${low} to ${high} sets</span><span><i class="over"></i>Over ${high}</span></div><div class="list">`;
     h += MUSCLES.map(([k, l]) => {
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;

@@ -149,3 +149,4 @@ td.num{font-size:18px}
   .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.blockopen{margin-top:4px}

@@ -165,6 +165,7 @@ td.num{font-size:18px}
   .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.blockopen{margin-top:4px}
 </style>
 </head>
 <body>
@@ -1223,11 +1224,11 @@ const SCREENS = {
   muscles(){ return SCREENS.progress(); }
 };
 function muscleBody(){
-    const win = view.win || '7', now = Date.now(), monday = new Date(); monday.setHours(0, 0, 0, 0); monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
-    const from = win === 'week' ? monday.getTime() : now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
+    const win = view.win === '28' ? '28' : '7', now = Date.now();
+    const from = now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
     const { total, by } = muscleScores(Object.fromEntries(S.exercises.map(e => [e.id, e])), allSessions(), from, now + DAY);
     const { low, high } = set_(), scale = Math.max(high * 1.25, ...Object.values(total).map(v => v / div));
-    let h = `<div class="seg">${[['7','Last 7 days'],['week','This week'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
+    let h = `<div class="seg">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
       <div class="key"><span><i class="under"></i>Under ${low}</span><span><i class="in"></i>${low} to ${high} sets</span><span><i class="over"></i>Over ${high}</span></div><div class="list">`;
     h += MUSCLES.map(([k, l]) => {
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;
@@ -1525,10 +1526,12 @@ SCREENS.build = () => {
   if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
   p.blocks.forEach((b, i) => {
     const open = view.open === b.id, r = ranges[b.id];
-    h += `<section class="blk ${open ? 'open' : ''}" id="blk-${b.id}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
-    if (open) h += blockBody(p, b, i);
+    h += `<section class="blk ${open ? 'open' : ''}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
     h += '</section>';
   });
+  /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
+  const oi = p.blocks.findIndex(b => b.id === view.open);
+  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -1559,7 +1562,7 @@ const trainedIn = (p, b) => S.sessions.some(s => s.planRef && s.planRef.planId =
 function freezeBlock(p, b){ p.entries.filter(e => e.blockId === b.id).forEach(e => freezeDone(S, p, e, n => !!doneSession(p.id, e.id, n))); }
 function openBlock(id){
   view.open = id; view.place = view.moved = null; render();
-  const el = document.getElementById('blk-' + id); if (el) el.scrollIntoView({ block:'start' });
+  const el = document.querySelector('.blk'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });   /* only scroll when the list has gone off the top */
 }
 
 function entrySheet(p, e, at = {}){
