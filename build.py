@@ -60,14 +60,14 @@ html = f"""<!DOCTYPE html>
 """
 (out / "index.html").write_text(html)
 
-# icon: the same mark, cream and steel on deep blue. The whole square is painted, as iOS rounds the corners itself.
+# icon: the same mark, dark steel plates on steel blue. The whole square is painted, as iOS rounds the corners itself.
 def icon(size):
     s = size * 4
-    im = Image.new("RGB", (s, s), "#2F5272")
+    im = Image.new("RGB", (s, s), "#B8C5D0")
     d = ImageDraw.Draw(im)
     k = .84 * s / 96                                  # the mark spans 84% of the width
     x0, y0 = .08 * s, (s - 56 * k) / 2
-    paint = {"bar": "#B8C5D0", "p1": "#F2F2EF", "p2": "#B8C5D0"}
+    paint = {"bar": "#4F657A", "p1": "#26394B", "p2": "#4F657A"}
     for x, y, w, h, r, c in SHAPES:
         d.rounded_rectangle([x0 + x*k, y0 + y*k, x0 + (x+w)*k, y0 + (y+h)*k], radius=r*k, fill=paint[c])
     im.resize((size, size), Image.LANCZOS).save(out / f"icon-{size}.png")
