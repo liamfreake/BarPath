@@ -132,6 +132,8 @@ const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scro
 const nudgeY = d => setY(getY() + d);
 const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
+const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
+sideNav.addEventListener('change', () => { if (S) render(); });
 function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
@@ -149,7 +151,8 @@ function render(){
   cache = new Map();
   if (!S) return;
   const y = getY();
-  const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
+  const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']]
+    : [['build','Plan'],['progress','Progress'],['train','Train'],['exercises','Exercises'],['settings','Settings']];   /* Train in the middle of the tab bar */
   const rootName = trail.length ? trail[0].name : view.name;
   const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));

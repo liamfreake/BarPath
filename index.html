@@ -82,7 +82,8 @@ nav:empty{display:none}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:var(--r2);color:var(--on-rail);font-size:11.5px;font-weight:600;line-height:1.1}
 nav button svg{width:23px;height:23px;flex:none}
-nav button[aria-current=page]{background:var(--paper);color:var(--steel-deep)}
+nav button[aria-current=page]{flex:1.45;max-width:170px;min-height:60px;margin-top:-8px;background:var(--paper);color:var(--steel-deep);font-size:12.5px;font-weight:800;box-shadow:0 -2px 10px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.18)}
+nav button[aria-current=page] svg{width:27px;height:27px}
 nav button:active{background:var(--rail-press)}
 nav button[aria-current=page]:active{background:var(--paper)}
 nav button:focus-visible{outline-color:var(--on-rail);outline-offset:-3px}
@@ -328,6 +329,8 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 @media (max-height:500px){
   nav{padding-top:4px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   nav button{min-height:44px;flex-direction:row;gap:8px;font-size:14px}
+  nav button[aria-current=page]{min-height:44px;margin-top:0;font-size:14px;box-shadow:none}
+  nav button[aria-current=page] svg{width:22px;height:22px}
   nav button svg{width:22px;height:22px}
   #app{padding-top:calc(env(safe-area-inset-top) + 12px)}
 }
@@ -349,6 +352,8 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   nav .brand .logo{width:38px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}
   nav button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:12px;min-height:42px;padding:0 20px;border-radius:0;font-size:14.5px;text-align:left}
   nav button svg{width:20px;height:20px}
+  nav button[aria-current=page]{flex:none;max-width:none;min-height:42px;margin-top:0;font-size:14.5px;font-weight:600;box-shadow:none}
+  nav button[aria-current=page] svg{width:20px;height:20px}
   #app{max-width:880px;padding:26px 32px 48px}
   #app.wide{max-width:1280px}
   #app.narrow{max-width:700px}
@@ -1144,6 +1149,8 @@ const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scro
 const nudgeY = d => setY(getY() + d);
 const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
+const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
+sideNav.addEventListener('change', () => { if (S) render(); });
 function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
@@ -1161,7 +1168,8 @@ function render(){
   cache = new Map();
   if (!S) return;
   const y = getY();
-  const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
+  const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']]
+    : [['build','Plan'],['progress','Progress'],['train','Train'],['exercises','Exercises'],['settings','Settings']];   /* Train in the middle of the tab bar */
   const rootName = trail.length ? trail[0].name : view.name;
   const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
@@ -1546,7 +1554,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 43c768f</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 99645f3</p>`;
   }
 });
 
