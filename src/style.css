@@ -171,6 +171,9 @@ td.num{font-size:19px}
 #newrow .btn{margin-bottom:8px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 92px);background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 18px;z-index:50;max-width:min(92vw,520px);font-weight:600;box-shadow:var(--lift)}
 #toast:empty{display:none}
+#update{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 10px);z-index:55;display:flex;align-items:center;gap:12px;max-width:min(92vw,420px);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px;box-shadow:var(--lift)}
+#update:empty{display:none}
+#update button{min-height:34px;padding:4px 14px;border:0;border-radius:7px;background:var(--accent);color:var(--on-accent);font-weight:600}
 
 /* ---------- plan: blocks, progression, calendar ---------- */
 .blk{margin-bottom:10px;scroll-margin-top:12px}

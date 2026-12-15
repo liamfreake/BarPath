@@ -752,4 +752,19 @@ document.addEventListener('visibilitychange', () => {
 });
 setInterval(() => { const el = $('#elapsed'); if (el && S && S.active) el.textContent = elapsed(); }, 20000);
 
-if ('serviceWorker' in navigator && !inArtifact && window.isSecureContext && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+/* Keeping the installed app current. A phone app is resumed, not reloaded, so the app asks for a new version each time it comes
+   back to the front, and says so when one has arrived. Reloading asks for the password again, so it waits for a tap. */
+function updateReady(){
+  const el = $('#update'); if (!el || el.firstChild) return;
+  el.innerHTML = '<span>A new version is ready.</span><button data-act="reload">Reload</button>';
+}
+ACT.reload = () => { (S ? flush() : Promise.resolve()).then(() => location.reload(), () => location.reload()); };
+if ('serviceWorker' in navigator && !inArtifact && window.isSecureContext && location.protocol.startsWith('http')){
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    const check = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    setInterval(check, 30 * 60000);
+    if (had) navigator.serviceWorker.addEventListener('controllerchange', updateReady);
+  }).catch(() => {});
+}
