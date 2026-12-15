@@ -136,4 +136,16 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   s.dropEmptyWorkouts(none);
   assert.deepStrictEqual(none.workouts, [], 'works without plans');
 }
+/* blocks dragged into a new order: the marker shows the gap it lands in */
+{
+  const ids = l => l.join('');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 0, 3)), 'bcad', 'forward, into the gap before d');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 0, 4)), 'bcda', 'to the end');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 3, 0)), 'dabc', 'to the start');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 2, 1)), 'acbd', 'back one');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 1, 1)), 'abcd', 'dropped where it was');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 1, 2)), 'abcd', 'dropped just after itself');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 9, 0)), 'abcd', 'bad index ignored');
+  assert.strictEqual(ids(s.moveTo(['a','b','c','d'], 0, 9)), 'abcd', 'bad target ignored');
+}
 console.log('schedule ok');

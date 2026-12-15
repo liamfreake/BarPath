@@ -101,6 +101,14 @@ function upgrade(state, today){
   return state;
 }
 
+/* Moves the item at `from` so it lands before position `to` (0 to length), where a drag marker showed it. */
+function moveTo(list, from, to){
+  if (!(from >= 0 && from < list.length && to >= 0 && to <= list.length)) return list;
+  const [x] = list.splice(from, 1);
+  list.splice(to > from ? to - 1 : to, 0, x);
+  return list;
+}
+
 /* A workout with no name and no exercises is a leftover of an empty "New workout". Nothing points to it, so it goes. */
 function dropEmptyWorkouts(state){
   const used = new Set((state.plans || []).flatMap(p => p.entries.map(e => e.workoutId)));
@@ -333,4 +341,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekRow, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

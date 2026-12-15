@@ -42,16 +42,18 @@ SCREENS.build = () => {
   const p = mainPlan(), ranges = blockRanges(p);
   let h = head('Plan') + '<h2>Blocks</h2>';
   if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
-  h += '<div class="blocks">';
-  p.blocks.forEach((b, i) => {
-    const open = view.open === b.id, r = ranges[b.id];
-    h += `<section class="blk ${open ? 'open' : ''}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
-    h += '</section>';
-  });
-  h += '</div>';
+  else if (p.blocks.length > 1) h += '<p class="mute">Drag a block to change the order. On a phone, hold it first.</p>';
+  if (p.blocks.length){
+    h += `<div class="blocks ${p.blocks.length > 1 ? 'multi' : ''}">`;
+    p.blocks.forEach((b, i) => {
+      const open = view.open === b.id, r = ranges[b.id];
+      h += `<section class="blk ${open ? 'open' : ''}" data-bi="${i}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"${p.blocks.length > 1 ? ' aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"' : ''}><span class="tile-top"><span class="num">${i + 1}</span><span class="mute">${open ? 'Close' : 'Open'}</span></span><span class="tile-text"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}</span><span class="mute">${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span></button></section>`;
+    });
+    h += '</div>';
+  }
   /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
   const oi = p.blocks.findIndex(b => b.id === view.open);
-  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
+  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -77,9 +79,21 @@ function blockSheet(p, b){
     <button class="btn pri wide" data-act="saveblock" data-bid="${b ? b.id : ''}">${b ? 'Save' : 'Add block'}</button><button class="btn wide" data-act="close">Cancel</button>`);
 }
 
+/* Where the row of blocks has been scrolled to, kept across redraws. */
+let blocksX = 0;
+document.addEventListener('scroll', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('blocks')) blocksX = t.scrollLeft; }, true);
 const trainedIn = (p, b) => S.sessions.some(s => s.planRef && s.planRef.planId === p.id && p.entries.some(e => e.blockId === b.id && e.id === s.planRef.entryId));
 /* Before a block changes, dates already trained take a copy of what was planned. */
 function freezeBlock(p, b){ p.entries.filter(e => e.blockId === b.id).forEach(e => freezeDone(S, p, e, n => !!doneSession(p.id, e.id, n))); }
+/* Moves the block at `from` to land before position `to`, as the drag marker showed. Each block starts where the one before ends,
+   so the dates and the lifts in them follow. Blocks you have trained in stay put, and so do those they would push along. */
+function moveBlockTo(from, to){
+  const p = curPlan(), dest = to > from ? to - 1 : to;
+  if (!(from >= 0 && from < p.blocks.length) || dest === from) return false;
+  if (p.blocks.slice(Math.min(from, dest), Math.max(from, dest) + 1).some(b => trainedIn(p, b))){ toast('A block you have already trained in cannot change places.'); return false; }
+  moveTo(p.blocks, from, to); save(); render();
+  return true;
+}
 /* The block being trained now, or the next one to start if today falls in a gap. */
 function currentBlock(p){
   const now = today(), r = blockRanges(p);
@@ -87,7 +101,12 @@ function currentBlock(p){
 }
 function openBlock(id){
   view.open = id; view.place = view.moved = null; render();
-  const el = document.querySelector('.blk'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });   /* only scroll when the list has gone off the top */
+  const strip = document.querySelector('.blocks'), tile = strip && strip.querySelector('.blk.open');
+  if (tile){                                    /* bring the open block into view along the row */
+    const left = tile.offsetLeft - 8, right = tile.offsetLeft + tile.offsetWidth + 8 - strip.clientWidth;
+    if (left < strip.scrollLeft) strip.scrollLeft = left; else if (right > strip.scrollLeft) strip.scrollLeft = right;
+  }
+  if (strip && strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ block:'start' });   /* only scroll when the row has gone off the top */
 }
 
 function entrySheet(p, e, at = {}){
@@ -130,13 +149,6 @@ Object.assign(ACT, {
     const p = curPlan(), b = copyBlock(S, p, d.bid, uid);
     save(); openBlock(b.id);
     toast(`Copied. The new block starts ${day(blockRanges(p)[b.id].start)}.`);
-  },
-  moveblock(d){
-    const p = curPlan(), i = p.blocks.findIndex(b => b.id === d.bid), j = i + +d.k;
-    if (j < 0 || j >= p.blocks.length) return;
-    if (trainedIn(p, p.blocks[i]) || trainedIn(p, p.blocks[j])) return toast('A block you have already trained in cannot change places.');
-    [p.blocks[i], p.blocks[j]] = [p.blocks[j], p.blocks[i]];
-    save(); openBlock(d.bid);
   },
   rmblock(d){
     const p = curPlan(), b = p.blocks.find(x => x.id === d.bid);

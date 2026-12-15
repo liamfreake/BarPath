@@ -1,6 +1,7 @@
 /* Dragging exercises into a new order, in a workout in progress and in the workout builder.
    Grab the handle on a card and drop it above or below another one. The handle ignores scrolling (touch-action:none),
-   so a finger can drag it straight away; the rest of the card still scrolls as usual. */
+   so a finger can drag it straight away; the rest of the card still scrolls as usual.
+   The blocks on the Plan tab are dragged too (further down). */
 let reorder = null;
 const listFor = kind => kind === 'live' ? (S.active && S.active.items) : curWorkout().items;
 const cardAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-ritem]') : null; };
@@ -63,5 +64,116 @@ document.addEventListener('keydown', ev => {
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
   dropItem(list, i, up ? i - 1 : i + 2); save(); render();
   const again = document.querySelector(`.grip[data-grip="${g.dataset.grip}"][data-ri="${up ? i - 1 : i + 1}"]`);
+  if (again) again.focus();
+});
+
+/* ---------- blocks on the Plan tab ----------
+   The blocks sit in one row that scrolls sideways. Drag a block to a gap between two others. A mouse drags straight away; a finger
+   has to hold first, so that swiping still scrolls the row. Held near either end of the row, it scrolls on its own. Built on pointer
+   and touch events because the browser's own drag and drop does not work by touch. */
+let bdrag = null, bpress = null, bswallow = false;
+const blockTiles = () => [...document.querySelectorAll('.blocks > .blk')];
+const tileAt = t => S && view.name === 'build' && t.closest && blockTiles().length > 1 ? t.closest('.blocks > .blk') : null;
+function markBlock(tile, after){
+  document.querySelectorAll('.drop-bx,.drop-ax').forEach(e => e.classList.remove('drop-bx', 'drop-ax'));
+  if (tile) tile.classList.add(after ? 'drop-ax' : 'drop-bx');
+}
+/* Which gap the pointer is over: before or after the nearest tile, as long as it is near the row. */
+function aimBlock(x, y){
+  const strip = document.querySelector('.blocks'); if (!strip) return;
+  const box = strip.getBoundingClientRect();
+  bdrag.to = null; markBlock(null);
+  if (y < box.top - 60 || y > box.bottom + 60) return;
+  let best = null, gap = Infinity;
+  blockTiles().forEach(t => {
+    const r = t.getBoundingClientRect(), d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    if (d < gap){ gap = d; best = { t, r }; }
+  });
+  if (!best) return;
+  const after = x > best.r.left + best.r.width / 2, i = +best.t.dataset.bi, to = i + (after ? 1 : 0);
+  if ((to > bdrag.from ? to - 1 : to) === bdrag.from) return;                  /* that would leave it where it is */
+  bdrag.to = to; markBlock(best.t, after);
+}
+function beginBlockDrag(el, x, y){
+  if (!el.isConnected) return;
+  const ghost = document.createElement('div'); ghost.className = 'ghost blockghost'; ghost.textContent = el.querySelector('b').textContent;
+  document.body.appendChild(ghost); el.classList.add('dragging');
+  bdrag = { el, ghost, from:+el.dataset.bi, to:null, x0:x, y0:y, x, y, far:false };
+  moveBlockDrag(x, y);
+  bdrag.frame = requestAnimationFrame(blockFrame);
+}
+function moveBlockDrag(x, y){
+  bdrag.x = x; bdrag.y = y; bdrag.far = bdrag.far || Math.hypot(x - bdrag.x0, y - bdrag.y0) > 8;
+  const half = bdrag.ghost.offsetWidth / 2;                                      /* keep the label on screen at the edges */
+  bdrag.ghost.style.left = Math.min(Math.max(x, half + 8), innerWidth - half - 8) + 'px'; bdrag.ghost.style.top = y + 'px';
+  aimBlock(x, y);
+}
+function blockFrame(){
+  if (!bdrag) return;
+  const strip = document.querySelector('.blocks');
+  if (strip && bdrag.far){
+    const r = strip.getBoundingClientRect(), near = bdrag.y > r.top - 60 && bdrag.y < r.bottom + 60;
+    const dx = !near ? 0 : bdrag.x < r.left + 56 ? -12 : bdrag.x > r.right - 56 ? 12 : 0;     /* scroll along the row while held near an end */
+    if (dx){ strip.scrollLeft += dx; aimBlock(bdrag.x, bdrag.y); }
+  }
+  bdrag.frame = requestAnimationFrame(blockFrame);
+}
+function endBlockDrag(){
+  if (bpress){ clearTimeout(bpress.timer); bpress = null; }
+  if (!bdrag) return;
+  cancelAnimationFrame(bdrag.frame); bdrag.ghost.remove(); bdrag.el.classList.remove('dragging'); markBlock(null); bdrag = null;
+}
+function dropBlock(){
+  const { from, to } = bdrag;
+  endBlockDrag();
+  bswallow = true; setTimeout(() => bswallow = false, 50);
+  if (to != null) moveBlockTo(from, to);
+}
+document.addEventListener('click', ev => { if (bswallow){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+document.addEventListener('pointerdown', ev => {
+  const el = ev.pointerType === 'mouse' && ev.button === 0 && tileAt(ev.target);
+  if (el) bpress = { el, x:ev.clientX, y:ev.clientY };
+});
+document.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse') return;
+  if (bdrag) return ev.buttons ? moveBlockDrag(ev.clientX, ev.clientY) : endBlockDrag();    /* the button was let go outside the window */
+  if (bpress && Math.hypot(ev.clientX - bpress.x, ev.clientY - bpress.y) > 6){ const el = bpress.el; bpress = null; beginBlockDrag(el, ev.clientX, ev.clientY); }
+});
+document.addEventListener('pointerup', ev => {
+  if (ev.pointerType !== 'mouse') return;
+  if (bdrag) dropBlock(); else bpress = null;
+});
+
+document.addEventListener('touchstart', ev => {
+  endBlockDrag();
+  const el = ev.touches.length === 1 && tileAt(ev.target); if (!el) return;
+  const t = ev.touches[0];
+  bpress = { el, x:t.clientX, y:t.clientY, timer:setTimeout(() => { const s = bpress; bpress = null; beginBlockDrag(s.el, s.x, s.y); if (navigator.vibrate) navigator.vibrate(10); }, 300) };
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  const t = ev.touches[0];
+  if (bdrag){ ev.preventDefault(); return moveBlockDrag(t.clientX, t.clientY); }
+  if (bpress && Math.hypot(t.clientX - bpress.x, t.clientY - bpress.y) > 10) endBlockDrag();   /* it is a scroll */
+}, { passive:false });
+document.addEventListener('touchend', ev => {
+  if (!bdrag) return endBlockDrag();
+  ev.preventDefault();
+  if (bdrag.far) return dropBlock();
+  const el = bdrag.el; endBlockDrag(); el.querySelector('[data-act=block]').click();            /* held but not moved: same as a tap */
+}, { passive:false });
+document.addEventListener('touchcancel', endBlockDrag);
+window.addEventListener('blur', endBlockDrag);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.blocks')) ev.preventDefault(); });
+
+/* The same move from the keyboard: shift and an arrow key on a focused block. */
+document.addEventListener('keydown', ev => {
+  const tile = ev.target.closest && ev.target.closest('.blocks > .blk');
+  if (!tile || !S || !ev.shiftKey || !['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(ev.key)) return;
+  ev.preventDefault();
+  const i = +tile.dataset.bi, earlier = ev.key === 'ArrowLeft' || ev.key === 'ArrowUp';
+  if (earlier ? i < 1 : i > blockTiles().length - 2) return;
+  if (!moveBlockTo(i, earlier ? i - 1 : i + 2)) return;
+  const again = document.querySelector(`.blocks > .blk[data-bi="${earlier ? i - 1 : i + 1}"] button`);
   if (again) again.focus();
 });

@@ -115,7 +115,7 @@ function liftList(q){
 }
 function yourLifts(){
   const all = orderedLifts(), top = all.slice(0, 5);
-  let h = '<h2>Your lifts</h2>';
+  let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
   h += `<div class="list">${top.map(liftItem).join('')}</div>`;
   if (all.length > top.length) h += `<button class="btn wide" data-act="seeall">See all ${all.length}</button>`;

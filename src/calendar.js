@@ -16,14 +16,12 @@ const nameOf = o => (workoutById(o.entry.workoutId) || {}).name || 'Workout';
 const planState = p => JSON.stringify([p.entries, p.overrides]);
 const shortDay = d => day(d, { weekday:'short', month:'short', day:'numeric' });
 
-function blockBody(p, b, i){
+function blockBody(p, b){
   const range = blockRanges(p)[b.id], now = today();
   const occ = occurrences(p, range.start, range.end).filter(o => !(o.override && o.override.moved) && workoutById(o.entry.workoutId));
   const at = `data-bid="${b.id}"`;
 
-  let h = `<div class="blockbody"><div class="blockacts"><button class="btn sm" data-act="editblock" ${at}>Edit block</button><button class="btn sm" data-act="copyblock" ${at}>Copy</button>
-    ${p.blocks.length > 1 ? `<button class="btn sm" data-act="moveblock" data-k="-1" ${at} ${i ? '' : 'disabled'}>Move earlier</button><button class="btn sm" data-act="moveblock" data-k="1" ${at} ${i < p.blocks.length - 1 ? '' : 'disabled'}>Move later</button>` : ''}
-    <button class="btn sm bad" data-act="rmblock" ${at}>Remove</button></div>`;
+  let h = `<div class="blockbody"><div class="blockacts"><button class="btn sm" data-act="editblock" ${at}>Edit block</button><button class="btn sm" data-act="copyblock" ${at}>Copy</button><button class="btn sm bad" data-act="rmblock" ${at}>Remove</button></div>`;
 
   const place = view.place;
   if (view.moved && view.moved.after !== planState(p)) view.moved = null;

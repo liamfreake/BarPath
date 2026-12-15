@@ -144,12 +144,13 @@ function render(){
   const y = scrollY;
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
-  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'duo' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
-  ['wide', 'duo', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
+  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
+  ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
   document.body.classList.add('signed-in');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
+  const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
   scrollTo(0, y);
 }
 
@@ -165,7 +166,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'duo', 'narrow'); document.body.classList.remove('signed-in');
+  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -401,7 +402,7 @@ const SCREENS = {
     /* Only what is planned for today. */
     const planned = occurrences(mp, now, now).filter(o => !(o.override && o.override.skip) && workoutById(o.entry.workoutId));
     const next = planned.filter(o => !doneSession(mp.id, o.entry.id, o.n)).map(o => ({ p:mp, o }));
-    h += '<div class="cols"><div><h2>Scheduled</h2>';
+    h += '<h2>Scheduled</h2>';
     if (!planned.length) h += '<div class="card"><p class="mute">Nothing is planned for today.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
     else if (!next.length) h += '<div class="card"><p class="mute">Everything planned for today is done.</p></div>';
     else h += next.map(({ p, o }) => {
@@ -411,7 +412,7 @@ const SCREENS = {
     }).join('');
     h += yourLifts();
     if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
-    return h + '</div><div>' + explore() + '</div></div>';
+    return h + explore();
   },
 
   live(){
@@ -495,7 +496,7 @@ function muscleBody(){
     const from = now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
     const { total, by } = muscleScores(Object.fromEntries(S.exercises.map(e => [e.id, e])), allSessions(), from, now + DAY);
     const { low, high } = set_(), scale = Math.max(high * 1.25, ...Object.values(total).map(v => v / div));
-    let h = `<div class="seg">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
+    let h = `<div class="seg sub">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
       <div class="key"><span><i class="under"></i>Under ${low}</span><span><i class="in"></i>${low} to ${high} sets</span><span><i class="over"></i>Over ${high}</span></div><div class="list">`;
     h += MUSCLES.map(([k, l]) => {
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;

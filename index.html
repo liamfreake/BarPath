@@ -125,9 +125,12 @@ input[type=file]{padding:8px;min-height:0;font-size:15px}
 input[type=file]::file-selector-button{margin-right:12px;min-height:32px;padding:4px 12px;border:1px solid var(--edge);border-radius:var(--r2);background:var(--paper);color:var(--ink);font:600 14px var(--body);cursor:pointer}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .four{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg{display:flex;background:var(--field);border:1px solid var(--line);border-radius:var(--r2);padding:3px;gap:3px;margin-bottom:10px}
-.seg button{flex:1;border:0;background:none;border-radius:6px;min-height:var(--ctl-sm);font-size:14px;font-weight:600;color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.seg{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 14px;box-shadow:inset 0 1px 2px rgba(23,32,27,.07)}
+.seg button{flex:1;min-height:50px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:16px;font-weight:600;transition:background-color .15s,color .15s,box-shadow .15s}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 1px 3px rgba(12,48,24,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.seg.sub{border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
+.seg.sub button{min-height:var(--ctl-sm);font-size:14px;border-radius:7px}
+@media (pointer:fine){.seg button{min-height:46px}}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chips button{border:1px solid var(--edge);background:var(--paper);border-radius:var(--r2);min-height:var(--ctl-sm);padding:3px 12px;font-size:13.5px;font-weight:600}
 .chips button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -203,11 +206,20 @@ td.num{font-size:17px}
 #update button{min-height:34px;padding:4px 14px;border:0;border-radius:7px;background:var(--accent);color:var(--on-accent);font-weight:600}
 
 /* ---------- plan: blocks, progression, calendar ---------- */
-.blk{scroll-margin-top:12px}
-.blocks{display:grid;gap:6px;margin-bottom:10px}
-.item.blockhead{width:100%;border-radius:var(--r3);background:var(--paper);border:1px solid var(--edge)}
-.blockhead .num{min-width:22px;font-size:20px}
+/* The blocks sit in one row that scrolls sideways. Each is a nearly square tile. */
+.blocks{--tw:160px;position:relative;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;margin:0 -8px 6px;padding:2px 8px 10px;scroll-margin-top:12px}
+.blk{flex:0 0 var(--tw);display:flex;min-height:calc(var(--tw) * .94)}
+.item.blockhead{flex:1;min-width:0;min-height:0;flex-direction:column;align-items:stretch;justify-content:space-between;gap:6px;padding:12px 13px;border-radius:var(--r3);background:var(--paper);border:1px solid var(--edge)}
+.tile-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.blockhead .num{font-size:36px;line-height:1}
+.tile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.2}
 .blk.open .item.blockhead{border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep);background:var(--steel-soft)}
+.blocks.multi .item.blockhead{cursor:grab}
+.blk.dragging{opacity:.35}
+.ghost.blockghost{transform:translate(-50%,-150%)}
+.blk.drop-bx{box-shadow:-5px 0 0 var(--accent-ink)}
+.blk.drop-ax{box-shadow:5px 0 0 var(--accent-ink)}
 .blockopen{margin-top:4px}
 .blockbody{padding:8px 0 4px}
 .blockbody h3{margin:14px 0 6px}
@@ -323,7 +335,10 @@ td.num{font-size:17px}
   .mute{font-size:14px}
   .btn.wide{width:auto;min-width:140px;margin-right:6px}
   .gate .btn.wide{width:100%;margin-right:0}
-  .blocks{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .blocks{--tw:236px}
+  .item.blockhead{padding:16px 18px}
+  .blockhead .num{font-size:48px}
+  .blockhead b{font-size:20px}
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .pcard{flex-basis:196px}
   #toast{left:calc(50% + var(--rail-w) / 2);bottom:28px}
@@ -334,9 +349,7 @@ td.num{font-size:17px}
   .dow{font-size:13px}
   .day{min-height:84px;padding:4px}
   .sess{font-size:12.5px;padding:4px 6px}
-  #app.duo{max-width:1080px}
-  .duo .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
-  .duo .cols>div>h2:first-child{margin-top:0}
+  #app.mid{max-width:1080px}
   .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 
@@ -735,6 +748,14 @@ function upgrade(state, today){
   return state;
 }
 
+/* Moves the item at `from` so it lands before position `to` (0 to length), where a drag marker showed it. */
+function moveTo(list, from, to){
+  if (!(from >= 0 && from < list.length && to >= 0 && to <= list.length)) return list;
+  const [x] = list.splice(from, 1);
+  list.splice(to > from ? to - 1 : to, 0, x);
+  return list;
+}
+
 /* A workout with no name and no exercises is a leftover of an empty "New workout". Nothing points to it, so it goes. */
 function dropEmptyWorkouts(state){
   const used = new Set((state.plans || []).flatMap(p => p.entries.map(e => e.workoutId)));
@@ -1114,12 +1135,13 @@ function render(){
   const y = scrollY;
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
-  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'duo' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
-  ['wide', 'duo', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
+  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
+  ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
   document.body.classList.add('signed-in');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
+  const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
   scrollTo(0, y);
 }
 
@@ -1135,7 +1157,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'duo', 'narrow'); document.body.classList.remove('signed-in');
+  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -1371,7 +1393,7 @@ const SCREENS = {
     /* Only what is planned for today. */
     const planned = occurrences(mp, now, now).filter(o => !(o.override && o.override.skip) && workoutById(o.entry.workoutId));
     const next = planned.filter(o => !doneSession(mp.id, o.entry.id, o.n)).map(o => ({ p:mp, o }));
-    h += '<div class="cols"><div><h2>Scheduled</h2>';
+    h += '<h2>Scheduled</h2>';
     if (!planned.length) h += '<div class="card"><p class="mute">Nothing is planned for today.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
     else if (!next.length) h += '<div class="card"><p class="mute">Everything planned for today is done.</p></div>';
     else h += next.map(({ p, o }) => {
@@ -1381,7 +1403,7 @@ const SCREENS = {
     }).join('');
     h += yourLifts();
     if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
-    return h + '</div><div>' + explore() + '</div></div>';
+    return h + explore();
   },
 
   live(){
@@ -1465,7 +1487,7 @@ function muscleBody(){
     const from = now - (win === '28' ? 28 : 7) * DAY, div = win === '28' ? 4 : 1;
     const { total, by } = muscleScores(Object.fromEntries(S.exercises.map(e => [e.id, e])), allSessions(), from, now + DAY);
     const { low, high } = set_(), scale = Math.max(high * 1.25, ...Object.values(total).map(v => v / div));
-    let h = `<div class="seg">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
+    let h = `<div class="seg sub">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
       <div class="key"><span><i class="under"></i>Under ${low}</span><span><i class="in"></i>${low} to ${high} sets</span><span><i class="over"></i>Over ${high}</span></div><div class="list">`;
     h += MUSCLES.map(([k, l]) => {
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;
@@ -1495,7 +1517,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 5110904</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 64ea6a0</p>`;
   }
 });
 
@@ -1813,16 +1835,18 @@ SCREENS.build = () => {
   const p = mainPlan(), ranges = blockRanges(p);
   let h = head('Plan') + '<h2>Blocks</h2>';
   if (!p.blocks.length) h += '<p class="mute">Your plan is a string of training blocks, one after another. Add the first one.</p>';
-  h += '<div class="blocks">';
-  p.blocks.forEach((b, i) => {
-    const open = view.open === b.id, r = ranges[b.id];
-    h += `<section class="blk ${open ? 'open' : ''}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"><span class="num">${i + 1}</span><span class="grow"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}, ${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span><span class="mute">${open ? 'Close' : 'Open'}</span></button>`;
-    h += '</section>';
-  });
-  h += '</div>';
+  else if (p.blocks.length > 1) h += '<p class="mute">Drag a block to change the order. On a phone, hold it first.</p>';
+  if (p.blocks.length){
+    h += `<div class="blocks ${p.blocks.length > 1 ? 'multi' : ''}">`;
+    p.blocks.forEach((b, i) => {
+      const open = view.open === b.id, r = ranges[b.id];
+      h += `<section class="blk ${open ? 'open' : ''}" data-bi="${i}"><button class="item blockhead" data-act="block" data-bid="${b.id}" aria-expanded="${open}"${p.blocks.length > 1 ? ' aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"' : ''}><span class="tile-top"><span class="num">${i + 1}</span><span class="mute">${open ? 'Close' : 'Open'}</span></span><span class="tile-text"><b>${esc(blockTitle(b, i))}</b><span class="mute">${day(r.start, { month:'short', day:'numeric' })} to ${day(r.end, { month:'short', day:'numeric' })}</span><span class="mute">${b.weeks} ${b.weeks === 1 ? 'week' : 'weeks'}</span></span></button></section>`;
+    });
+    h += '</div>';
+  }
   /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
   const oi = p.blocks.findIndex(b => b.id === view.open);
-  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi], oi)}</div>`;
+  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -1848,9 +1872,21 @@ function blockSheet(p, b){
     <button class="btn pri wide" data-act="saveblock" data-bid="${b ? b.id : ''}">${b ? 'Save' : 'Add block'}</button><button class="btn wide" data-act="close">Cancel</button>`);
 }
 
+/* Where the row of blocks has been scrolled to, kept across redraws. */
+let blocksX = 0;
+document.addEventListener('scroll', ev => { const t = ev.target; if (t && t.classList && t.classList.contains('blocks')) blocksX = t.scrollLeft; }, true);
 const trainedIn = (p, b) => S.sessions.some(s => s.planRef && s.planRef.planId === p.id && p.entries.some(e => e.blockId === b.id && e.id === s.planRef.entryId));
 /* Before a block changes, dates already trained take a copy of what was planned. */
 function freezeBlock(p, b){ p.entries.filter(e => e.blockId === b.id).forEach(e => freezeDone(S, p, e, n => !!doneSession(p.id, e.id, n))); }
+/* Moves the block at `from` to land before position `to`, as the drag marker showed. Each block starts where the one before ends,
+   so the dates and the lifts in them follow. Blocks you have trained in stay put, and so do those they would push along. */
+function moveBlockTo(from, to){
+  const p = curPlan(), dest = to > from ? to - 1 : to;
+  if (!(from >= 0 && from < p.blocks.length) || dest === from) return false;
+  if (p.blocks.slice(Math.min(from, dest), Math.max(from, dest) + 1).some(b => trainedIn(p, b))){ toast('A block you have already trained in cannot change places.'); return false; }
+  moveTo(p.blocks, from, to); save(); render();
+  return true;
+}
 /* The block being trained now, or the next one to start if today falls in a gap. */
 function currentBlock(p){
   const now = today(), r = blockRanges(p);
@@ -1858,7 +1894,12 @@ function currentBlock(p){
 }
 function openBlock(id){
   view.open = id; view.place = view.moved = null; render();
-  const el = document.querySelector('.blk'); if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block:'start' });   /* only scroll when the list has gone off the top */
+  const strip = document.querySelector('.blocks'), tile = strip && strip.querySelector('.blk.open');
+  if (tile){                                    /* bring the open block into view along the row */
+    const left = tile.offsetLeft - 8, right = tile.offsetLeft + tile.offsetWidth + 8 - strip.clientWidth;
+    if (left < strip.scrollLeft) strip.scrollLeft = left; else if (right > strip.scrollLeft) strip.scrollLeft = right;
+  }
+  if (strip && strip.getBoundingClientRect().top < 0) strip.scrollIntoView({ block:'start' });   /* only scroll when the row has gone off the top */
 }
 
 function entrySheet(p, e, at = {}){
@@ -1901,13 +1942,6 @@ Object.assign(ACT, {
     const p = curPlan(), b = copyBlock(S, p, d.bid, uid);
     save(); openBlock(b.id);
     toast(`Copied. The new block starts ${day(blockRanges(p)[b.id].start)}.`);
-  },
-  moveblock(d){
-    const p = curPlan(), i = p.blocks.findIndex(b => b.id === d.bid), j = i + +d.k;
-    if (j < 0 || j >= p.blocks.length) return;
-    if (trainedIn(p, p.blocks[i]) || trainedIn(p, p.blocks[j])) return toast('A block you have already trained in cannot change places.');
-    [p.blocks[i], p.blocks[j]] = [p.blocks[j], p.blocks[i]];
-    save(); openBlock(d.bid);
   },
   rmblock(d){
     const p = curPlan(), b = p.blocks.find(x => x.id === d.bid);
@@ -2001,14 +2035,12 @@ const nameOf = o => (workoutById(o.entry.workoutId) || {}).name || 'Workout';
 const planState = p => JSON.stringify([p.entries, p.overrides]);
 const shortDay = d => day(d, { weekday:'short', month:'short', day:'numeric' });
 
-function blockBody(p, b, i){
+function blockBody(p, b){
   const range = blockRanges(p)[b.id], now = today();
   const occ = occurrences(p, range.start, range.end).filter(o => !(o.override && o.override.moved) && workoutById(o.entry.workoutId));
   const at = `data-bid="${b.id}"`;
 
-  let h = `<div class="blockbody"><div class="blockacts"><button class="btn sm" data-act="editblock" ${at}>Edit block</button><button class="btn sm" data-act="copyblock" ${at}>Copy</button>
-    ${p.blocks.length > 1 ? `<button class="btn sm" data-act="moveblock" data-k="-1" ${at} ${i ? '' : 'disabled'}>Move earlier</button><button class="btn sm" data-act="moveblock" data-k="1" ${at} ${i < p.blocks.length - 1 ? '' : 'disabled'}>Move later</button>` : ''}
-    <button class="btn sm bad" data-act="rmblock" ${at}>Remove</button></div>`;
+  let h = `<div class="blockbody"><div class="blockacts"><button class="btn sm" data-act="editblock" ${at}>Edit block</button><button class="btn sm" data-act="copyblock" ${at}>Copy</button><button class="btn sm bad" data-act="rmblock" ${at}>Remove</button></div>`;
 
   const place = view.place;
   if (view.moved && view.moved.after !== planState(p)) view.moved = null;
@@ -2254,7 +2286,8 @@ document.addEventListener('touchcancel', endDrag);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.week')) ev.preventDefault(); });
 /* Dragging exercises into a new order, in a workout in progress and in the workout builder.
    Grab the handle on a card and drop it above or below another one. The handle ignores scrolling (touch-action:none),
-   so a finger can drag it straight away; the rest of the card still scrolls as usual. */
+   so a finger can drag it straight away; the rest of the card still scrolls as usual.
+   The blocks on the Plan tab are dragged too (further down). */
 let reorder = null;
 const listFor = kind => kind === 'live' ? (S.active && S.active.items) : curWorkout().items;
 const cardAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('[data-ritem]') : null; };
@@ -2317,6 +2350,117 @@ document.addEventListener('keydown', ev => {
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
   dropItem(list, i, up ? i - 1 : i + 2); save(); render();
   const again = document.querySelector(`.grip[data-grip="${g.dataset.grip}"][data-ri="${up ? i - 1 : i + 1}"]`);
+  if (again) again.focus();
+});
+
+/* ---------- blocks on the Plan tab ----------
+   The blocks sit in one row that scrolls sideways. Drag a block to a gap between two others. A mouse drags straight away; a finger
+   has to hold first, so that swiping still scrolls the row. Held near either end of the row, it scrolls on its own. Built on pointer
+   and touch events because the browser's own drag and drop does not work by touch. */
+let bdrag = null, bpress = null, bswallow = false;
+const blockTiles = () => [...document.querySelectorAll('.blocks > .blk')];
+const tileAt = t => S && view.name === 'build' && t.closest && blockTiles().length > 1 ? t.closest('.blocks > .blk') : null;
+function markBlock(tile, after){
+  document.querySelectorAll('.drop-bx,.drop-ax').forEach(e => e.classList.remove('drop-bx', 'drop-ax'));
+  if (tile) tile.classList.add(after ? 'drop-ax' : 'drop-bx');
+}
+/* Which gap the pointer is over: before or after the nearest tile, as long as it is near the row. */
+function aimBlock(x, y){
+  const strip = document.querySelector('.blocks'); if (!strip) return;
+  const box = strip.getBoundingClientRect();
+  bdrag.to = null; markBlock(null);
+  if (y < box.top - 60 || y > box.bottom + 60) return;
+  let best = null, gap = Infinity;
+  blockTiles().forEach(t => {
+    const r = t.getBoundingClientRect(), d = x < r.left ? r.left - x : x > r.right ? x - r.right : 0;
+    if (d < gap){ gap = d; best = { t, r }; }
+  });
+  if (!best) return;
+  const after = x > best.r.left + best.r.width / 2, i = +best.t.dataset.bi, to = i + (after ? 1 : 0);
+  if ((to > bdrag.from ? to - 1 : to) === bdrag.from) return;                  /* that would leave it where it is */
+  bdrag.to = to; markBlock(best.t, after);
+}
+function beginBlockDrag(el, x, y){
+  if (!el.isConnected) return;
+  const ghost = document.createElement('div'); ghost.className = 'ghost blockghost'; ghost.textContent = el.querySelector('b').textContent;
+  document.body.appendChild(ghost); el.classList.add('dragging');
+  bdrag = { el, ghost, from:+el.dataset.bi, to:null, x0:x, y0:y, x, y, far:false };
+  moveBlockDrag(x, y);
+  bdrag.frame = requestAnimationFrame(blockFrame);
+}
+function moveBlockDrag(x, y){
+  bdrag.x = x; bdrag.y = y; bdrag.far = bdrag.far || Math.hypot(x - bdrag.x0, y - bdrag.y0) > 8;
+  const half = bdrag.ghost.offsetWidth / 2;                                      /* keep the label on screen at the edges */
+  bdrag.ghost.style.left = Math.min(Math.max(x, half + 8), innerWidth - half - 8) + 'px'; bdrag.ghost.style.top = y + 'px';
+  aimBlock(x, y);
+}
+function blockFrame(){
+  if (!bdrag) return;
+  const strip = document.querySelector('.blocks');
+  if (strip && bdrag.far){
+    const r = strip.getBoundingClientRect(), near = bdrag.y > r.top - 60 && bdrag.y < r.bottom + 60;
+    const dx = !near ? 0 : bdrag.x < r.left + 56 ? -12 : bdrag.x > r.right - 56 ? 12 : 0;     /* scroll along the row while held near an end */
+    if (dx){ strip.scrollLeft += dx; aimBlock(bdrag.x, bdrag.y); }
+  }
+  bdrag.frame = requestAnimationFrame(blockFrame);
+}
+function endBlockDrag(){
+  if (bpress){ clearTimeout(bpress.timer); bpress = null; }
+  if (!bdrag) return;
+  cancelAnimationFrame(bdrag.frame); bdrag.ghost.remove(); bdrag.el.classList.remove('dragging'); markBlock(null); bdrag = null;
+}
+function dropBlock(){
+  const { from, to } = bdrag;
+  endBlockDrag();
+  bswallow = true; setTimeout(() => bswallow = false, 50);
+  if (to != null) moveBlockTo(from, to);
+}
+document.addEventListener('click', ev => { if (bswallow){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+
+document.addEventListener('pointerdown', ev => {
+  const el = ev.pointerType === 'mouse' && ev.button === 0 && tileAt(ev.target);
+  if (el) bpress = { el, x:ev.clientX, y:ev.clientY };
+});
+document.addEventListener('pointermove', ev => {
+  if (ev.pointerType !== 'mouse') return;
+  if (bdrag) return ev.buttons ? moveBlockDrag(ev.clientX, ev.clientY) : endBlockDrag();    /* the button was let go outside the window */
+  if (bpress && Math.hypot(ev.clientX - bpress.x, ev.clientY - bpress.y) > 6){ const el = bpress.el; bpress = null; beginBlockDrag(el, ev.clientX, ev.clientY); }
+});
+document.addEventListener('pointerup', ev => {
+  if (ev.pointerType !== 'mouse') return;
+  if (bdrag) dropBlock(); else bpress = null;
+});
+
+document.addEventListener('touchstart', ev => {
+  endBlockDrag();
+  const el = ev.touches.length === 1 && tileAt(ev.target); if (!el) return;
+  const t = ev.touches[0];
+  bpress = { el, x:t.clientX, y:t.clientY, timer:setTimeout(() => { const s = bpress; bpress = null; beginBlockDrag(s.el, s.x, s.y); if (navigator.vibrate) navigator.vibrate(10); }, 300) };
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  const t = ev.touches[0];
+  if (bdrag){ ev.preventDefault(); return moveBlockDrag(t.clientX, t.clientY); }
+  if (bpress && Math.hypot(t.clientX - bpress.x, t.clientY - bpress.y) > 10) endBlockDrag();   /* it is a scroll */
+}, { passive:false });
+document.addEventListener('touchend', ev => {
+  if (!bdrag) return endBlockDrag();
+  ev.preventDefault();
+  if (bdrag.far) return dropBlock();
+  const el = bdrag.el; endBlockDrag(); el.querySelector('[data-act=block]').click();            /* held but not moved: same as a tap */
+}, { passive:false });
+document.addEventListener('touchcancel', endBlockDrag);
+window.addEventListener('blur', endBlockDrag);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.blocks')) ev.preventDefault(); });
+
+/* The same move from the keyboard: shift and an arrow key on a focused block. */
+document.addEventListener('keydown', ev => {
+  const tile = ev.target.closest && ev.target.closest('.blocks > .blk');
+  if (!tile || !S || !ev.shiftKey || !['ArrowLeft', 'ArrowUp', 'ArrowRight', 'ArrowDown'].includes(ev.key)) return;
+  ev.preventDefault();
+  const i = +tile.dataset.bi, earlier = ev.key === 'ArrowLeft' || ev.key === 'ArrowUp';
+  if (earlier ? i < 1 : i > blockTiles().length - 2) return;
+  if (!moveBlockTo(i, earlier ? i - 1 : i + 2)) return;
+  const again = document.querySelector(`.blocks > .blk[data-bi="${earlier ? i - 1 : i + 1}"] button`);
   if (again) again.focus();
 });
 /* ---------- Train tab: your lifts, explore, and saving a finished lift as a preset ---------- */
@@ -2436,7 +2580,7 @@ function liftList(q){
 }
 function yourLifts(){
   const all = orderedLifts(), top = all.slice(0, 5);
-  let h = '<h2>Your lifts</h2>';
+  let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
   h += `<div class="list">${top.map(liftItem).join('')}</div>`;
   if (all.length > top.length) h += `<button class="btn wide" data-act="seeall">See all ${all.length}</button>`;
