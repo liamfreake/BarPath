@@ -477,7 +477,7 @@ const SCREENS = {
   },
 
   exercises(){
-    return head('Exercises', '<button class="btn" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
+    return head('Exercises', '<button class="btn pri" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
   },
 
   exercise(id){
