@@ -1140,9 +1140,14 @@ const SCREENS = {
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
     if (S.active) h += `<div class="card"><h3>${esc(S.active.name)}</h3><p class="mute">In progress, ${elapsed()}</p><button class="btn pri wide" data-act="resume">Resume workout</button></div>`;
-    const now = today(), next = [mainPlan()].flatMap(p => occurrences(p, addDays(now, -3), addDays(now, 7)).map(o => ({ p, o })))
+    const now = today(), mp = mainPlan(), ranges = blockRanges(mp);
+    /* The block being trained now, or the next one to start if today falls in a gap. */
+    const here = mp.blocks.find(b => ranges[b.id].start <= now && now <= ranges[b.id].end) || mp.blocks.find(b => ranges[b.id].start > now);
+    /* One card for each different workout: its soonest date, counting what was missed in the last week. */
+    const seen = new Set(), next = occurrences(mp, addDays(now, -7), addDays(now, 400)).map(o => ({ p:mp, o }))
       .filter(({ p, o }) => !(o.override && o.override.skip) && !doneSession(p.id, o.entry.id, o.n) && workoutById(o.entry.workoutId))
-      .sort((a, b) => (a.o.date < now) - (b.o.date < now) || (a.o.date < b.o.date ? -1 : 1)).slice(0, 4);
+      .filter(({ o }) => !seen.has(o.entry.workoutId) && seen.add(o.entry.workoutId))
+      .sort((a, b) => ((b.o.block === here && !!here) - (a.o.block === here && !!here)) || (a.o.date < b.o.date ? -1 : a.o.date > b.o.date ? 1 : 0));
     if (next.length) h += '<h2>Scheduled</h2>' + next.map(({ p, o }) => {
       const w = workoutById(o.entry.workoutId), at = `data-pid="${p.id}" data-e="${o.entry.id}" data-n="${o.n}"`;
       return `<div class="card"><h3>${esc(w.name || 'Workout')}</h3><p class="mute">${o.date === now ? 'Today' : (o.date < now ? 'Missed, ' : '') + day(o.date)}. ${o.block ? `${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}, ` : ''}${typeName(w.type).toLowerCase()}${o.override && o.override.deload ? ', deload' : ''}</p>
