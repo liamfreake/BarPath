@@ -365,3 +365,5 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .btn,input,select,.card,.list,.day,.sess{border:1px solid ButtonText}
   nav button[aria-current=page]{outline:2px solid Highlight}
 }
+.foldbar{margin-bottom:10px}
+.fold{font-size:13px;white-space:nowrap;padding:6px 0 6px 12px}
