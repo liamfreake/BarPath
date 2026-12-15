@@ -35,6 +35,7 @@ async function writeBlob(v){
   toast('This browser will not save. Back up before closing.');
 }
 async function wipeBlob(){
+  try { localStorage.removeItem('liftlog.who'); } catch (e) {}
   try { await idb('readwrite', s => s.delete('vault')); } catch (e) {}
   try { localStorage.removeItem('liftlog.vault'); } catch (e) {}
   delete mem.vault;
@@ -60,10 +61,12 @@ async function unseal(blob, pass){
   return { state: JSON.parse(new TextDecoder().decode(pt)), key, salt, iter: env.iter };
 }
 let chain = Promise.resolve(), timer = null;
+/* The username (not a secret) is kept beside the locked data so the sign-in screen can fill it in. */
+function rememberWho(){ try { const u = S.settings.username || (S.sync && S.sync.username) || ''; if (u && localStorage.getItem('liftlog.who') !== u) localStorage.setItem('liftlog.who', u); } catch (e) {} }
 function save(){ if (S) S.modified = Date.now(); clearTimeout(timer); timer = setTimeout(flush, 250); syncSoon(); }
 function flush(){
   clearTimeout(timer); timer = null;
-  chain = chain.then(async () => { if (S && KEY) await writeBlob(await seal()); }).catch(() => toast('Could not save. Try again.'));
+  chain = chain.then(async () => { if (S && KEY){ await writeBlob(await seal()); rememberWho(); } }).catch(() => toast('Could not save. Try again.'));
   return chain;
 }
 
@@ -143,18 +146,17 @@ const gateArt = '<div class="plates" aria-hidden="true"><b class="bar"></b><i st
 async function gate(){
   S = KEY = null; closeSheet(); $('#app').classList.remove('wide');
   const blob = await readBlob();
-  const lockUser = '<input type="text" name="username" value="lift log" autocomplete="username" hidden>';
   if (!blob) return gateAccount();
-  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Enter your password to unlock your training data.</p>
-    <form id="unlock">${lockUser}<label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
+  let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
+  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
+    <form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
     <button class="link" data-act="forgot">Forgot password?</button></div>`;
 }
 /* Using the app on this device only, with no account. */
 function gateLocal(){
-  const lockUser = '<input type="text" name="username" value="lift log" autocomplete="username" hidden>';
-  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Create a password. It encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
-    <form id="create">${lockUser}<label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
+  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+    <form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
     <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>
@@ -164,22 +166,27 @@ function gateLocal(){
 
 const FORMS = {
   async create(){
-    const a = $('#pw').value, b = $('#pw2').value;
+    const a = $('#pw').value, b = $('#pw2').value, user = userKey($('#cu').value);
+    if (!USER_RE.test(user)) return $('#err').textContent = USER_RULE;
     if (a.length < 8) return $('#err').textContent = 'Use at least 8 characters.';
     if (a !== b) return $('#err').textContent = 'The two passwords do not match.';
     if (!window.crypto || !crypto.subtle) return $('#err').textContent = 'Open the app over https so it can encrypt your data.';
     $('#err').textContent = 'Setting up…';
     SALT = crypto.getRandomValues(new Uint8Array(16)); ITER = 600000; KEY = await derive(a, SALT, ITER);
-    adopt(fresh($('#unit').value)); await flush();
+    adopt(fresh($('#unit').value)); S.settings.username = user; await flush();
     try { navigator.storage && navigator.storage.persist(); } catch (e) {}
     tab('train');
   },
   async unlock(){
     $('#err').textContent = 'Unlocking…';
     try {
-      const r = await unseal(await readBlob(), $('#pw').value);
-      KEY = r.key; SALT = r.salt; ITER = r.iter; adopt(r.state); tab('train'); syncNow(true);
-    } catch (e) { const el = $('#err'); if (el) el.textContent = 'That password did not work. Try again.'; }
+      const r = await unseal(await readBlob(), $('#pw').value), typed = userKey($('#un').value), st = r.state, sy = st.sync || {};
+      const known = userKey((st.settings && st.settings.username) || sy.username);
+      if (known ? typed !== known && typed !== userKey(sy.email) : !USER_RE.test(typed)) throw new Error(known ? 'other' : 'rule');
+      KEY = r.key; SALT = r.salt; ITER = r.iter; adopt(st);
+      if (!known){ S.settings.username = typed; save(); }          /* a log made before usernames: this names it */
+      tab('train'); syncNow(true);
+    } catch (e) { const el = $('#err'); if (el) el.textContent = e.message === 'rule' ? USER_RULE : 'That username and password did not work. Try again.'; }
   },
   async restorepw(){
     try {
