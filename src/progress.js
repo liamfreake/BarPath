@@ -33,7 +33,7 @@ function weekBars(){
   });
   const hi = Math.max(1, ...data.map(d => d.vol)), cur = data[7];
   return `<div class="card"><span class="mute">This week</span><p><b class="num" style="font-size:30px">${big(cur.vol)} ${u()}</b></p><p class="mute">${cur.n} ${cur.n === 1 ? 'workout' : 'workouts'}, ${span_(cur.min)}</p>
-    <svg class="chart" viewBox="0 0 342 112" role="img" aria-label="Volume for each of the last 8 weeks">${data.map((d, i) => `<rect x="${i * 43 + 4}" y="${92 - d.vol / hi * 86}" width="34" height="${d.vol / hi * 86 + 1}" rx="3" fill="var(--${i === 7 ? 'blue' : 'line'})"/><text x="${i * 43 + 21}" y="108" text-anchor="middle">${parseIso(d.w).getMonth() + 1}/${parseIso(d.w).getDate()}</text>`).join('')}</svg></div>`;
+    <svg class="chart" viewBox="0 0 342 112" role="img" aria-label="Volume for each of the last 8 weeks">${data.map((d, i) => `<rect x="${i * 43 + 4}" y="${92 - d.vol / hi * 86}" width="34" height="${d.vol / hi * 86 + 1}" rx="3" fill="var(--${i === 7 ? 'accent' : 'steel-deep'})"/><text x="${i * 43 + 21}" y="108" text-anchor="middle">${parseIso(d.w).getMonth() + 1}/${parseIso(d.w).getDate()}</text>`).join('')}</svg></div>`;
 }
 
 SCREENS.progress = () => {
@@ -63,7 +63,7 @@ function bodyMetrics(){
   if (weights.length > 1){
     const vals = weights.map(e => +e.weight), lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1;
     const X = i => 36 + i * (298 / (weights.length - 1)), Y = v => 100 - (v - lo) / (hi - lo) * 90;
-    h += `<div class="card"><svg class="chart" viewBox="0 0 342 120" role="img" aria-label="Bodyweight over time">${[lo, hi].map(v => `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`).join('')}<polyline fill="none" stroke="var(--blue)" stroke-width="3" points="${vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/><text x="36" y="117">${day(weights[0].date, { month:'short', day:'numeric' })}</text><text x="338" y="117" text-anchor="end">${day(weights[weights.length - 1].date, { month:'short', day:'numeric' })}</text></svg></div>`;
+    h += `<div class="card"><svg class="chart" viewBox="0 0 342 120" role="img" aria-label="Bodyweight over time">${[lo, hi].map(v => `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`).join('')}<polyline fill="none" stroke="var(--accent)" stroke-width="3" points="${vals.map((v, i) => `${X(i)},${Y(v)}`).join(' ')}"/><text x="36" y="117">${day(weights[0].date, { month:'short', day:'numeric' })}</text><text x="338" y="117" text-anchor="end">${day(weights[weights.length - 1].date, { month:'short', day:'numeric' })}</text></svg></div>`;
   }
   return h + `<div class="tablewrap"><table><thead><tr><th>Date</th>${cols.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${rows.map(e => `<tr><td><button class="link" data-act="bodyform" data-id="${e.id}">${day(e.date, { month:'short', day:'numeric' })}</button></td>${cols.map(([k]) => `<td class="num">${esc(e[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="mute" style="margin-top:8px">Tap a date to change or delete it.</p>`;
 }

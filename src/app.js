@@ -135,27 +135,37 @@ function render(){
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
   $('#app').classList.toggle('wide', view.name === 'build');
+  document.body.classList.add('signed-in');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
-    + `<nav>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${l}</button>`).join('')}</nav>`;
+    + `<nav aria-label="Main"><div class="brand">${LOGO}<span>Lift log</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   scrollTo(0, y);
 }
 
 /* ---------- sign in ---------- */
-const gateArt = '<div class="plates" aria-hidden="true"><b class="bar"></b><i style="height:46px;background:var(--red)"></i><i style="height:46px;background:var(--blue)"></i><i style="height:38px;background:var(--yellow)"></i><i style="height:30px;background:var(--green)"></i><b class="bar"></b></div>';
+/* The barbell mark is drawn by build.py, so the app and the home screen icon share one shape. */
+const LOGO = '__LOGO__';
+const ICON = {
+  train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',
+  build:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  progress:'<path d="M4 4v16h16"/><path d="M8 15l4-4 3 3 5-6"/>',
+  exercises:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
+  settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; closeSheet(); $('#app').classList.remove('wide');
+  S = KEY = null; closeSheet(); $('#app').classList.remove('wide'); document.body.classList.remove('signed-in');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
-  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
     <form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
     <button class="link" data-act="forgot">Forgot password?</button></div>`;
 }
 /* Using the app on this device only, with no account. */
 function gateLocal(){
-  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>Lift log</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
     <form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
@@ -540,11 +550,11 @@ function chart(points){
   const X = p => 36 + (t1 > t0 ? (p.t - t0) / (t1 - t0) : .5) * 298, Y = v => 118 - (v - lo) / (hi - lo) * 104;   /* spaced by date, so a long gap shows as one */
   return `<svg class="chart" viewBox="0 0 342 140" role="img" aria-label="Estimated one-rep max over time">
     ${[0, .5, 1].map(f => { const v = lo + (hi - lo) * f; return `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`; }).join('')}
-    ${pts.map(p => p.best ? `<circle cx="${X(p)}" cy="${Y(p.best)}" r="3" fill="var(--mute)"/>` : '').join('')}
-    ${pts.length > 1 ? `<polyline fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => `${X(p)},${Y(p.max)}`).join(' ')}"/>` : ''}
-    ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.max)}" r="${pts.length > 1 ? 3.5 : 5}" fill="var(--blue)"/>`).join('')}
+    ${pts.map(p => p.best ? `<circle cx="${X(p)}" cy="${Y(p.best)}" r="3" fill="var(--steel-deep)"/>` : '').join('')}
+    ${pts.length > 1 ? `<polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => `${X(p)},${Y(p.max)}`).join(' ')}"/>` : ''}
+    ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.max)}" r="${pts.length > 1 ? 3.5 : 5}" fill="var(--accent)"/>`).join('')}
     <text x="36" y="136">${dstr(t0)}</text>${t1 > t0 ? `<text x="338" y="136" text-anchor="end">${dstr(t1)}</text>` : ''}</svg>
-    <p class="mute">Line: estimated one-rep max. Grey dots: best set each session.</p>`;
+    <p class="mute">Line: estimated one-rep max. Small dots: best set in each session.</p>`;
 }
 
 function convertUnit(to){
