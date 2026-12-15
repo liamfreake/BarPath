@@ -4,7 +4,7 @@ const ex = { id:'squat', m:{quad:1,glute:.75} };
 let n = 0;
 const sess = (sets, extra) => ({ id:'s'+(++n), start:n, items:[{exId:'squat', sets}], ...extra });
 const s = (w,r,rpe,warm) => ({ w, r, rpe, warm:!!warm, done:true });
-const max = (list, sens='balanced') => c.maxHistory(ex, list, [], sens).max;
+const max = list => c.maxHistory(ex, list, [], 'steady').max;
 
 assert(Math.abs(c.estimate(ex, s(300,1,10)) - 300) < 1e-9);
 const base = sess([s(315,5,8)]);                       // about 388
@@ -12,9 +12,8 @@ const m0 = max([base]);
 assert(Math.abs(m0 - 315/.811) < .01);
 assert.strictEqual(max([base, sess([s(135,5,5,true), s(225,3,null,true)])]), m0, 'warm-ups never lower');
 assert.strictEqual(max([base, sess([s(285,5,8), s(285,5,8)])]), m0, 'one bad day holds');
-assert(max([base, sess([s(285,5,8)]), sess([s(285,5,8)])]) < m0, 'two bad days lower');
-assert.strictEqual(max([base, sess([s(285,5,8)]), sess([s(285,5,8)])], 'steady'), m0);
-assert(max([base, sess([s(285,5,8)])], 'responsive') < m0);
+assert.strictEqual(max([base, sess([s(285,5,8)]), sess([s(285,5,8)])]), m0, 'two bad days still hold');
+assert(max([base, sess([s(285,5,8)]), sess([s(285,5,8)]), sess([s(285,5,8)])]) < m0, 'three bad days in a row lower it');
 assert.strictEqual(max([base, sess([s(285,5,8)],{deload:true}), sess([s(285,5,8)],{deload:true})]), m0);
 assert(max([base, sess([s(330,5,8)])]) > m0, 'raises');
 assert(max([base, sess([s(315,5,5,true)])]) > m0, 'an easy warm-up can raise');

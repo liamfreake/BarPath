@@ -95,9 +95,7 @@ function pctFor(rtf){
 }
 
 const SENS = {
-  steady:     { label:'Steady',     raise:.015, gain:.75, warm:.06,  drop:.05,  need:3 },
-  balanced:   { label:'Balanced',   raise:.005, gain:1,   warm:.04,  drop:.035, need:2 },
-  responsive: { label:'Responsive', raise:0,    gain:1,   warm:.025, drop:.02,  need:1 }
+  steady: { label:'Steady', raise:.015, gain:.75, warm:.06, drop:.05, need:3 }
 };
 
 function loadOf(ex, set){ return (+set.w || 0) + (ex.bw ? (+set.bw || 0) : 0); }
@@ -113,7 +111,7 @@ function estimate(ex, set){
 
 /* Replays every session in order and returns the current max for one exercise. */
 function maxHistory(ex, sessions, manual, sensKey, activeId){
-  const c = SENS[sensKey] || SENS.balanced;
+  const c = SENS.steady;
   const events = [];
   sessions.forEach(s => {
     if (s.type === 'primer') return;

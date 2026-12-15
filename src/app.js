@@ -70,7 +70,7 @@ function flush(){
 /* ---------- state ---------- */
 const seedExercises = () => SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m:{ ...m }, bw:!!bw }));
 function fresh(unit){
-  return { v:2, settings:{ unit, effort:'rpe', sens:'balanced', bodyweight:null, bar: unit === 'kg' ? 20 : 45, lockMin:30, low:10, high:20, lastBackup:null },
+  return { v:2, settings:{ unit, effort:'rpe', bodyweight:null, bar: unit === 'kg' ? 20 : 45, lockMin:30, low:10, high:20, lastBackup:null },
     exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[], body:[] };
 }
 function adopt(state){
@@ -86,7 +86,7 @@ const incOf = ex => +ex.inc || INC[set_().unit][ex.eq] || 5;
 const allSessions = () => S.active ? [...S.sessions, S.active] : S.sessions;
 let cache = new Map();
 function trend(id){
-  if (!cache.has(id)) cache.set(id, maxHistory(exOf(id), allSessions(), S.maxes, set_().sens, S.active && S.active.id));
+  if (!cache.has(id)) cache.set(id, maxHistory(exOf(id), allSessions(), S.maxes, 'steady', S.active && S.active.id));
   return cache.get(id);
 }
 const maxOf = id => trend(id).max;
@@ -494,9 +494,9 @@ Object.assign(SCREENS, {
   },
 
   settings(){
-    const s = set_(), sens = SENS[s.sens];
-    return head('Settings') + `<div class="card"><h3>How quickly your max moves</h3><div class="seg" style="background:var(--field);margin-top:10px">${Object.entries(SENS).map(([k, v]) => `<button data-act="sens" data-k="${k}" aria-pressed="${k === s.sens}">${v.label}</button>`).join('')}</div>
-      <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need === 1 ? 'a session' : sens.need + ' sessions in a row'} with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
+    const s = set_(), sens = SENS.steady;
+    return head('Settings') + `<div class="card"><h3>How your max moves</h3>
+      <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
       <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
       <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label></div>
@@ -585,7 +585,6 @@ const ACT = {
   erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
-  sens(d){ set_().sens = d.k; save(); render(); },
   win(d){ view.win = d.k; render(); },
   muscle(d){ view.open = view.open === d.k ? null : d.k; render(); },
   allhistory(){ view.all = true; render(); },
