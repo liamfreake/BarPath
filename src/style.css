@@ -279,7 +279,7 @@ td.num{font-size:19px}
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
-  nav{top:0;right:auto;width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(env(safe-area-inset-top) + 28px) 0 24px env(safe-area-inset-left);overflow-y:auto}
+  nav{top:0;right:auto;border-right:1px solid rgba(0,0,0,.28);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:4px;padding:calc(env(safe-area-inset-top) + 28px) 0 24px env(safe-area-inset-left);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:12px;padding:0 26px 26px;color:var(--on-rail);font:700 30px/1 var(--num)}
   nav .brand .logo{width:46px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}
   nav button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:14px;min-height:52px;padding:0 26px;border-radius:0;font-size:16px;text-align:left}
