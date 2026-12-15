@@ -134,7 +134,8 @@ function render(){
   const y = scrollY;
   const tabs = [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']];
   const rootName = trail.length ? trail[0].name : view.name;
-  $('#app').classList.toggle('wide', view.name === 'build');
+  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'duo' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
+  ['wide', 'duo', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
   document.body.classList.add('signed-in');
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
     + SCREENS[view.name](view.arg)
@@ -154,7 +155,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; closeSheet(); $('#app').classList.remove('wide'); document.body.classList.remove('signed-in');
+  S = KEY = null; closeSheet(); $('#app').classList.remove('wide', 'duo', 'narrow'); document.body.classList.remove('signed-in');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -380,7 +381,7 @@ const SCREENS = {
     /* Only what is planned for today. */
     const planned = occurrences(mp, now, now).filter(o => !(o.override && o.override.skip) && workoutById(o.entry.workoutId));
     const next = planned.filter(o => !doneSession(mp.id, o.entry.id, o.n)).map(o => ({ p:mp, o }));
-    h += '<h2>Scheduled</h2>';
+    h += '<div class="cols"><div><h2>Scheduled</h2>';
     if (!planned.length) h += '<div class="card"><p class="mute">Nothing is planned for today.</p><button class="btn pri wide" data-act="tab" data-k="build">Plan workouts</button></div>';
     else if (!next.length) h += '<div class="card"><p class="mute">Everything planned for today is done.</p></div>';
     else h += next.map(({ p, o }) => {
@@ -390,7 +391,7 @@ const SCREENS = {
     }).join('');
     h += yourLifts();
     if (!S.active) h += '<button class="btn wide" data-act="startempty">Start empty lift</button>';
-    return h + explore();
+    return h + '</div><div>' + explore() + '</div></div>';
   },
 
   live(){
