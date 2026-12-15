@@ -144,16 +144,21 @@ async function gate(){
   S = KEY = null; closeSheet(); $('#app').classList.remove('wide');
   const blob = await readBlob();
   const lockUser = '<input type="text" name="username" value="lift log" autocomplete="username" hidden>';
-  $('#app').innerHTML = blob ? `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Enter your password to unlock your training data.</p>
+  if (!blob) return gateAccount();
+  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Enter your password to unlock your training data.</p>
     <form id="unlock">${lockUser}<label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
     <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
-    <button class="link" data-act="forgot">Forgot password?</button></div>`
-  : `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Create a password. It encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+    <button class="link" data-act="forgot">Forgot password?</button></div>`;
+}
+/* Using the app on this device only, with no account. */
+function gateLocal(){
+  const lockUser = '<input type="text" name="username" value="lift log" autocomplete="username" hidden>';
+  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Create a password. It encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
     <form id="create">${lockUser}<label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
     <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>
-    <button class="link" data-act="gatesync" style="margin-top:18px">Already set up on another device? Sign in</button>
+    <button class="link" data-act="gatesync" style="margin-top:18px">I have an account. Sign in</button>
     <label class="field" style="margin-top:22px"><span>Or restore a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>`;
 }
 
@@ -693,7 +698,7 @@ const ACT = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled) return;
-  if (!S && !['forgot','close','ok','shade','gatesync','gatenew'].includes(el.dataset.act)) return;
+  if (!S && !['forgot','close','ok','shade','gatesync','gatenew','gatelocal','gatemake'].includes(el.dataset.act)) return;
   const fn = ACT[el.dataset.act];
   if (fn) fn(el.dataset, el, ev);
 });

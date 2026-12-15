@@ -103,24 +103,28 @@ function afterPull(){
 const emailOk = s => /^\S+@\S+\.\S+$/.test(s.trim());
 /* Set up on a device that already has data (Settings). */
 async function syncSetup(mode){
-  const email = $('#se').value.trim(), pass = $('#sp').value, out = $('#serr');
+  const email = $('#se').value.trim(), pass = $('#sp').value, user = ($('#su') ? $('#su').value : '').trim(), out = $('#serr');
+  if (mode === 'signup' && !user) return out.textContent = 'Choose a username.';
   if (!emailOk(email)) return out.textContent = 'Enter your email address.';
   if (pass.length < 8) return out.textContent = 'Use at least 8 characters.';
   if ($('#surl')) { if (!$('#surl').value.trim() || !$('#skey').value.trim()) return out.textContent = 'Paste the project address and public key.'; keepCfg($('#surl').value, $('#skey').value); }
   out.textContent = mode === 'signup' ? 'Creating your account…' : 'Signing in…';
   try {
-    const k = await syncKeys(email, pass), sy = { email:email.toLowerCase(), auth:k.auth, enc:k.enc, rev:null, base:null, at:0 };
+    const k = await syncKeys(email, pass), sy = { email:email.toLowerCase(), username:user, auth:k.auth, enc:k.enc, rev:null, base:null, at:0 };
     if (mode === 'signup'){
-      const d = await sb('/auth/v1/signup', { method:'POST', body:{ email:sy.email, password:sy.auth } });
+      const d = await sb('/auth/v1/signup', { method:'POST', body:{ email:sy.email, password:sy.auth, data:{ username:user } } });
       if (!d || !d.access_token) return out.textContent = 'Check your email and confirm your address, then come back and choose Sign in.';
       takeTokens(sy, d);
     } else await syncLogin(sy);
+    if (!sy.username) sy.username = await syncUsername(sy);
+    if (sy.username) S.settings.username = sy.username;
     S.sync = sy; save(); closeSheet(); render();
     await syncNow();
   } catch (e) {
     out.textContent = e.status === 400 || e.status === 401 ? 'That email and password did not work.' : /already|registered/i.test(e.message) ? 'That email already has an account. Choose Sign in.' : 'Could not reach the server. Check the address and your connection.';
   }
 }
+const syncUsername = async sy => { try { const u = await sb('/auth/v1/user', { token:sy.token }); return (u.user_metadata && u.user_metadata.username) || ''; } catch (e) { return ''; } };
 /* Sign in on a new device: fetch the data and make it this device's log, locked by the same password. */
 async function syncJoin(){
   const email = $('#se').value.trim(), pass = $('#sp').value, out = $('#err');
@@ -136,7 +140,7 @@ async function syncJoin(){
     if (!remote) return out.textContent = 'This account has no data yet. Set up sync on your other device first, then sign in here.';
     const state = await unsealSync(remote.blob, sy.enc);
     SALT = crypto.getRandomValues(new Uint8Array(16)); ITER = 600000; KEY = await derive(pass, SALT, ITER);
-    adopt(state); S.sync = { ...sy, rev:remote.rev, at:Date.now(), base:syncBase(S) };
+    adopt(state); S.sync = { ...sy, username:(state.settings && state.settings.username) || (sy.token ? await syncUsername(sy) : ''), rev:remote.rev, at:Date.now(), base:syncBase(S) };
     await flush();
     try { navigator.storage && navigator.storage.persist(); } catch (e) {}
     tab('train');
@@ -145,23 +149,58 @@ async function syncJoin(){
   }
 }
 const syncFields = () => syncReady() ? '' : `<label class="field"><span>Project address</span><input id="surl" inputmode="url" autocapitalize="off" placeholder="https://xxxx.supabase.co"></label><label class="field"><span>Public key</span><input id="skey" autocapitalize="off" placeholder="the anon public key"></label>`;
+/* Making an account from the first screen: the account, this device's lock, and the first copy of the data. */
+async function syncCreate(){
+  const email = $('#ae').value.trim(), user = $('#au').value.trim(), a = $('#ap').value, out = $('#err');
+  if (!emailOk(email)) return out.textContent = 'Enter your email address.';
+  if (!user) return out.textContent = 'Choose a username.';
+  if (a.length < 8) return out.textContent = 'Use at least 8 characters.';
+  if (a !== $('#ap2').value) return out.textContent = 'The two passwords do not match.';
+  if (!window.crypto || !crypto.subtle) return out.textContent = 'Open the app over https so it can encrypt your data.';
+  out.textContent = 'Creating your account…';
+  try {
+    const k = await syncKeys(email, a), sy = { email:email.toLowerCase(), username:user, auth:k.auth, enc:k.enc, rev:null, base:null, at:0 };
+    const d = await sb('/auth/v1/signup', { method:'POST', body:{ email:sy.email, password:sy.auth, data:{ username:user } } });
+    if (!d || !d.access_token) return out.textContent = 'Check your email and confirm your address, then come back and sign in.';
+    takeTokens(sy, d);
+    SALT = crypto.getRandomValues(new Uint8Array(16)); ITER = 600000; KEY = await derive(a, SALT, ITER);
+    adopt(fresh($('#unit').value)); S.settings.username = user; S.sync = sy; S.modified = Date.now();
+    await flush();
+    try { navigator.storage && navigator.storage.persist(); } catch (e) {}
+    tab('train'); syncNow(true);
+  } catch (e) {
+    out.textContent = /already|registered/i.test(e.message) ? 'That email already has an account. Sign in instead.' : e.status ? 'Could not create the account: ' + e.message : 'Could not reach the server. Check your connection.';
+  }
+}
+function gateAccount(){
+  $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Create your account. One login works on your phone and laptop, and your data is kept in your account, locked with your password so nobody else can read it.</p>
+    <form id="acctform"><label class="field"><span>Email</span><input id="ae" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Username</span><input id="au" autocomplete="nickname" autocapitalize="off" required></label>
+    <label class="field"><span>Password, at least 8 characters</span><input id="ap" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="field"><span>Type it again</span><input id="ap2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
+    <button class="btn pri wide">Create account</button><div class="err" id="err" role="alert"></div></form>
+    <button class="link" data-act="gatesync" style="margin-top:18px">I already have an account. Sign in</button>
+    <button class="link" data-act="gatelocal">Use on this device only, with no account</button></div>`;
+}
 /* The sign-in page for a device with nothing on it yet. */
 function gateJoin(){
   $('#app').innerHTML = `<div class="gate">${gateArt}<h1>Lift log</h1><p class="mute">Sign in with the email and password you set up sync with. Your data comes down to this device and is locked with the same password.</p>
     <form id="joinform"><input type="text" name="username" hidden autocomplete="username">${syncFields()}<label class="field"><span>Email</span><input id="se" type="email" autocomplete="username" required></label>
     <label class="field"><span>Password</span><input id="sp" type="password" autocomplete="current-password" required></label>
-    <button class="btn pri wide">Sign in</button><div class="err" id="err" role="alert"></div></form><button class="link" data-act="gatenew">Start fresh on this device instead</button></div>`;
+    <button class="btn pri wide">Sign in</button><div class="err" id="err" role="alert"></div></form><button class="link" data-act="gatenew">Create a new account instead</button></div>`;
 }
 function syncCard(){
   const sy = S.sync;
   if (!sy) return `<div class="card"><h3>Sign in on every device</h3><p class="mute">Use the same email and password on your phone and laptop and they share one log. Your data is locked with your password before it leaves the device, so the server only holds scrambled text.</p><button class="btn wide" data-act="syncsetup">Set up sync</button></div>`;
-  return `<div class="card"><h3>Sync</h3><p class="mute">Signed in as ${esc(sy.email)}. Changes on one device show up on the others within a few seconds of opening the app.</p><p id="syncmsg" class="mute">${esc(syncMsg || (sy.at ? 'Last synced ' + new Date(sy.at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : 'Not synced yet'))}</p>
+  return `<div class="card"><h3>Sync</h3><p class="mute">Signed in as ${esc(sy.username || sy.email)}${sy.username ? ' (' + esc(sy.email) + ')' : ''}. Changes on one device show up on the others within a few seconds of opening the app.</p><p id="syncmsg" class="mute">${esc(syncMsg || (sy.at ? 'Last synced ' + new Date(sy.at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : 'Not synced yet'))}</p>
     <button class="btn pri wide" data-act="syncnow">Sync now</button><button class="btn wide" data-act="syncout">Sign out of sync</button></div>`;
 }
 Object.assign(ACT, {
   syncsetup(){
     sheet(`<h2>Set up sync</h2><p class="mute">Choose a password you will remember: it locks your data, and nobody can reset it for you. Use the same one on every device.</p>
       <form id="syncform">${syncFields()}<label class="field"><span>Email</span><input id="se" type="email" autocomplete="username" required></label>
+      <label class="field"><span>Username, for a new account</span><input id="su" autocomplete="nickname" autocapitalize="off"></label>
       <label class="field"><span>Password, at least 8 characters</span><input id="sp" type="password" autocomplete="new-password" minlength="8" required></label>
       <button class="btn pri wide" data-act="syncmake" type="button">Create account</button><button class="btn wide" data-act="syncin" type="button">I already have an account, sign in</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`);
   },
@@ -170,8 +209,10 @@ Object.assign(ACT, {
   syncnow(){ syncNow(false); },
   syncout(){ ask('Sign out of sync?', 'This device keeps its data but stops sharing it. Your other devices and the account are not affected.', 'Sign out', () => { delete S.sync; syncMsg = ''; save(); render(); }); },
   gatesync(){ gateJoin(); },
-  gatenew(){ gate(); }
+  gatenew(){ gate(); },
+  gatelocal(){ gateLocal(); }
 });
 FORMS.joinform = syncJoin;
+FORMS.acctform = syncCreate;
 FORMS.syncform = () => syncSetup('login');
 addEventListener('online', () => syncNow(true));
