@@ -551,8 +551,8 @@ function chart(points){
   return `<svg class="chart" viewBox="0 0 342 140" role="img" aria-label="Estimated one-rep max over time">
     ${[0, .5, 1].map(f => { const v = lo + (hi - lo) * f; return `<line x1="34" x2="338" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="0" y="${Y(v) + 4}">${whole(v)}</text>`; }).join('')}
     ${pts.map(p => p.best ? `<circle cx="${X(p)}" cy="${Y(p.best)}" r="3" fill="var(--steel-deep)"/>` : '').join('')}
-    ${pts.length > 1 ? `<polyline fill="none" stroke="var(--accent-ink)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => `${X(p)},${Y(p.max)}`).join(' ')}"/>` : ''}
-    ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.max)}" r="${pts.length > 1 ? 3.5 : 5}" fill="var(--accent-ink)"/>`).join('')}
+    ${pts.length > 1 ? `<polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map(p => `${X(p)},${Y(p.max)}`).join(' ')}"/>` : ''}
+    ${pts.map(p => `<circle cx="${X(p)}" cy="${Y(p.max)}" r="${pts.length > 1 ? 3.5 : 5}" fill="var(--accent)"/>`).join('')}
     <text x="36" y="136">${dstr(t0)}</text>${t1 > t0 ? `<text x="338" y="136" text-anchor="end">${dstr(t1)}</text>` : ''}</svg>
     <p class="mute">Line: estimated one-rep max. Small dots: best set in each session.</p>`;
 }
