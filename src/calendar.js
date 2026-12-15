@@ -75,6 +75,35 @@ function progSection(p, b){
       ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
   }).join('');
 }
+/* The same weeks, as fields in the exercise card of a block's workout. The block's own steps are the starting values; a change is saved at once. */
+function progWeeks(b, exId){
+  const field = (w, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input data-pw="${k}" data-wk="${w}" data-ex="${esc(exId)}" inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
+  return Array.from({ length:b.weeks }, (_, w) => {
+    const r = weekRow(S, b, exId, w); if (!r) return '';
+    const at = `data-wk="${w}" data-ex="${esc(exId)}"`;
+    return `<div class="pweek"><b>Week ${w + 1}</b>
+      <div class="wkgrid">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'Reps up to', r.repsHi)}<label class="field wide2"><span>Weight by</span><select data-pw="mode" ${at}>${options(SET_BY(), r.mode)}</select></label>
+      ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-pw="val" ${at}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}
+      ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select data-pw="valHi" ${at}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
+      ${r.mode === 'speed' ? field(w, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}</div></div>`;
+  }).join('');
+}
+function weekEdit(el, committed){
+  const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), b = e && p.blocks.find(x => x.id === e.blockId);
+  if (!b) return;
+  const exId = el.dataset.ex, k = el.dataset.pw, cur = (b.prog && b.prog[exId]) || {};
+  const rows = Array.from({ length:b.weeks }, (_, i) => ({ ...((cur.weeks && cur.weeks[i]) || weekRow(S, b, exId, i)) }));
+  const r = rows[+el.dataset.wk];
+  if (k === 'mode'){
+    if (!committed || r.mode === el.value) return;
+    r.mode = el.value; r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; delete r.valHi;
+    if (r.mode === 'speed') r.speed = .75;
+  } else r[k] = el.value === '' ? '' : toNum(el.value);
+  freezeBlock(p, b);
+  b.prog = { ...b.prog, [exId]:{ ...cur, cat:catIn(S, b, exId), weeks:rows } };
+  save();
+  if (committed && (k === 'mode')) render();
+}
 /* Each week of one lift. Changes are held in the pop-up until saved. */
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;

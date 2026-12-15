@@ -19,7 +19,27 @@ function aim(x, y){
 function stopReorder(){
   if (!reorder) return;
   cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.card.classList.remove('dragging'); markDrop(null);
+  document.body.classList.remove('reordering');
   reorder = null;
+}
+function beginReorder(card, kind, x, y, id, capture){
+  stopReorder();
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
+  document.body.appendChild(ghost); card.classList.add('dragging'); document.body.classList.add('reordering');
+  reorder = { g:capture, card, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
+  if (capture && typeof id === 'number'){ try { capture.setPointerCapture(id); } catch (e) {} }
+  ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
+  reorder.frame = requestAnimationFrame(scrollWhileHeld);
+}
+function moveReorder(x, y){
+  reorder.x = x; reorder.y = y;
+  reorder.ghost.style.left = x + 'px'; reorder.ghost.style.top = y + 'px';
+  aim(x, y);
+}
+function endReorder(){
+  const { kind, from, to } = reorder, list = listFor(kind);
+  stopReorder();
+  if (list && to != null){ dropItem(list, from, to); save(); render(); }
 }
 function scrollWhileHeld(){
   if (!reorder) return;
@@ -31,29 +51,70 @@ document.addEventListener('pointerdown', ev => {
   const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
   if (!g || !S || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const card = g.closest('[data-ritem]'); if (!card) return;
-  ev.preventDefault(); stopReorder();
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
-  document.body.appendChild(ghost); card.classList.add('dragging');
-  reorder = { g, card, ghost, kind:g.dataset.grip, from:+card.dataset.ritem, to:null, id:ev.pointerId, x:ev.clientX, y:ev.clientY };
-  try { g.setPointerCapture(ev.pointerId); } catch (e) {}
-  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
-  reorder.frame = requestAnimationFrame(scrollWhileHeld);
+  ev.preventDefault();
+  beginReorder(card, g.dataset.grip, ev.clientX, ev.clientY, ev.pointerId, g);
 });
 document.addEventListener('pointermove', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
   ev.preventDefault();
-  reorder.x = ev.clientX; reorder.y = ev.clientY;
-  reorder.ghost.style.left = ev.clientX + 'px'; reorder.ghost.style.top = ev.clientY + 'px';
-  aim(ev.clientX, ev.clientY);
+  moveReorder(ev.clientX, ev.clientY);
 });
 document.addEventListener('pointerup', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
-  const { kind, from, to } = reorder, list = listFor(kind);
-  stopReorder();
-  if (list && to != null){ dropItem(list, from, to); save(); render(); }
+  endReorder();
 });
 document.addEventListener('pointercancel', stopReorder);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.grip')) ev.preventDefault(); });
+
+/* In the planner a card can be taken by any part that is not a control. A mouse drags after a few pixels of movement; a finger has to hold
+   for a moment first, so that swiping still scrolls the page. */
+const grabbable = ev => {
+  const t = ev.target;
+  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]')) return null;
+  const card = t.closest('[data-ritem].dragany');
+  return card && card.querySelector('.grip[data-grip="edit"]') ? card : null;
+};
+let cpress = null, tpress = null;
+document.addEventListener('pointerdown', ev => {
+  cpress = null;
+  if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
+  const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
+});
+document.addEventListener('pointermove', ev => {
+  if (!cpress || ev.pointerId !== cpress.id) return;
+  if (ev.buttons === 0){ cpress = null; return; }
+  if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
+  const card = cpress.card; cpress = null;
+  const sel = getSelection(); if (sel) sel.removeAllRanges();
+  beginReorder(card, 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
+});
+document.addEventListener('pointerup', () => { cpress = null; });
+document.addEventListener('touchstart', ev => {
+  if (tpress){ clearTimeout(tpress.timer); tpress = null; }
+  if (!S || reorder || ev.touches.length !== 1) return;
+  const card = grabbable(ev); if (!card) return;
+  const t = ev.touches[0], press = { card, x:t.clientX, y:t.clientY, held:false };
+  press.timer = setTimeout(() => {
+    if (tpress !== press) return;
+    press.held = true; beginReorder(card, 'edit', press.x, press.y, 'touch', null);
+    if (navigator.vibrate) navigator.vibrate(10);
+  }, 300);
+  tpress = press;
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  if (!tpress) return;
+  const t = ev.touches[0];
+  if (!tpress.held){ if (Math.hypot(t.clientX - tpress.x, t.clientY - tpress.y) > 8){ clearTimeout(tpress.timer); tpress = null; } return; }
+  if (reorder && reorder.id === 'touch'){ ev.preventDefault(); moveReorder(t.clientX, t.clientY); }
+}, { passive:false });
+const touchDone = drop => () => {
+  if (!tpress) return;
+  const held = tpress.held; clearTimeout(tpress.timer); tpress = null;
+  if (held && reorder && reorder.id === 'touch') drop ? endReorder() : stopReorder();
+};
+document.addEventListener('touchend', touchDone(true));
+document.addEventListener('touchcancel', touchDone(false));
+document.addEventListener('contextmenu', ev => { if (tpress) ev.preventDefault(); });
 
 /* The same move from the keyboard: the arrow keys on a focused handle. */
 document.addEventListener('keydown', ev => {

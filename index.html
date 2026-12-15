@@ -234,6 +234,9 @@ td.num{font-size:17px}
 .prog .row{margin-top:10px}
 .prog select{width:auto;max-width:100%}
 .pweek{border-top:1px solid var(--line);padding:8px 0 2px}
+.wkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:4px}
+.wkgrid .wide2{grid-column:span 2}
+@media (min-width:600px){.wkgrid{grid-template-columns:repeat(6,1fr)}.wkgrid .wide2{grid-column:span 2}}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:1px solid var(--accent-ink);border-radius:var(--r3);padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
 .calbar span{flex:1;min-width:140px}
 .calbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
@@ -256,6 +259,13 @@ td.num{font-size:17px}
 .lifts{margin:0 0 10px;padding:0;list-style:none}
 .lifts li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .lifts li span:last-child{color:var(--mute);text-align:right}
+.dragany{cursor:grab}
+.dragany :is(button,label,select){cursor:pointer}
+.dragany input{cursor:text}
+.dragany{-webkit-touch-callout:none}
+.dragany :not(input,textarea){-webkit-user-select:none;user-select:none}
+.dragany input,.dragany textarea{-webkit-user-select:text;user-select:text}
+body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .grip{background:none;border:0;color:var(--mute);font-size:20px;font-weight:700;letter-spacing:-3px;line-height:1;min-width:30px;min-height:var(--ctl);padding:0 6px 0 0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [data-ritem].drop-before{box-shadow:0 -4px 0 var(--accent-ink)}
 [data-ritem].drop-after{box-shadow:0 4px 0 var(--accent-ink)}
@@ -1466,12 +1476,12 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}${esc(secondText(p, b, exId))}` : null;
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression, week by week. Change any week below.${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
-      + editorItems(w.items, planned) + '<button class="btn wide" data-act="additem">Add exercise</button>'
+      + editorItems(w.items, planned, b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null) + '<button class="btn wide" data-act="additem">Add exercise</button>'
       + (w.planOnly ? '<button class="btn wide" data-act="keep">Save to my workouts</button>' : '') + '<button class="btn wide pri" data-act="back">Done</button>';
   },
 
@@ -1536,7 +1546,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 70f401e</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 3b99d67</p>`;
   }
 });
 
@@ -1545,13 +1555,13 @@ function calcText(ex, r){
   const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
-function editorItems(items, planned){
+function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   return items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex);
-    let h = `<div class="card ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
-    if (note) h += `<p class="mute">${note}</p>`;
+    if (note) h += `<p class="mute">${note}</p>${weeksFor ? weeksFor(it.exId) : ''}`;
     it.rows.forEach((r, j) => {
       if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
@@ -1755,6 +1765,8 @@ function onEdit(el, committed){
     save(); if (committed) refresh();
   } else if (d.g){                            /* a block's progression */
     progEdit(el, committed);
+  } else if (d.pw){                           /* one week of it, edited in the workout */
+    weekEdit(el, committed);
   } else if (d.w){                            /* workout editor */
     const w = curWorkout();
     if (d.w === 'name' || d.w === 'type') w[d.w] = el.value;
@@ -2113,6 +2125,35 @@ function progSection(p, b){
       ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
   }).join('');
 }
+/* The same weeks, as fields in the exercise card of a block's workout. The block's own steps are the starting values; a change is saved at once. */
+function progWeeks(b, exId){
+  const field = (w, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input data-pw="${k}" data-wk="${w}" data-ex="${esc(exId)}" inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
+  return Array.from({ length:b.weeks }, (_, w) => {
+    const r = weekRow(S, b, exId, w); if (!r) return '';
+    const at = `data-wk="${w}" data-ex="${esc(exId)}"`;
+    return `<div class="pweek"><b>Week ${w + 1}</b>
+      <div class="wkgrid">${field(w, 'sets', 'Sets', r.sets)}${field(w, 'reps', 'Reps', r.reps)}${field(w, 'repsHi', 'Reps up to', r.repsHi)}<label class="field wide2"><span>Weight by</span><select data-pw="mode" ${at}>${options(SET_BY(), r.mode)}</select></label>
+      ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select data-pw="val" ${at}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(w, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), r.val, 'decimal')}
+      ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select data-pw="valHi" ${at}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
+      ${r.mode === 'speed' ? field(w, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}</div></div>`;
+  }).join('');
+}
+function weekEdit(el, committed){
+  const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid), b = e && p.blocks.find(x => x.id === e.blockId);
+  if (!b) return;
+  const exId = el.dataset.ex, k = el.dataset.pw, cur = (b.prog && b.prog[exId]) || {};
+  const rows = Array.from({ length:b.weeks }, (_, i) => ({ ...((cur.weeks && cur.weeks[i]) || weekRow(S, b, exId, i)) }));
+  const r = rows[+el.dataset.wk];
+  if (k === 'mode'){
+    if (!committed || r.mode === el.value) return;
+    r.mode = el.value; r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; delete r.valHi;
+    if (r.mode === 'speed') r.speed = .75;
+  } else r[k] = el.value === '' ? '' : toNum(el.value);
+  freezeBlock(p, b);
+  b.prog = { ...b.prog, [exId]:{ ...cur, cat:catIn(S, b, exId), weeks:rows } };
+  save();
+  if (committed && (k === 'mode')) render();
+}
 /* Each week of one lift. Changes are held in the pop-up until saved. */
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;
@@ -2324,7 +2365,27 @@ function aim(x, y){
 function stopReorder(){
   if (!reorder) return;
   cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.card.classList.remove('dragging'); markDrop(null);
+  document.body.classList.remove('reordering');
   reorder = null;
+}
+function beginReorder(card, kind, x, y, id, capture){
+  stopReorder();
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
+  document.body.appendChild(ghost); card.classList.add('dragging'); document.body.classList.add('reordering');
+  reorder = { g:capture, card, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
+  if (capture && typeof id === 'number'){ try { capture.setPointerCapture(id); } catch (e) {} }
+  ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
+  reorder.frame = requestAnimationFrame(scrollWhileHeld);
+}
+function moveReorder(x, y){
+  reorder.x = x; reorder.y = y;
+  reorder.ghost.style.left = x + 'px'; reorder.ghost.style.top = y + 'px';
+  aim(x, y);
+}
+function endReorder(){
+  const { kind, from, to } = reorder, list = listFor(kind);
+  stopReorder();
+  if (list && to != null){ dropItem(list, from, to); save(); render(); }
 }
 function scrollWhileHeld(){
   if (!reorder) return;
@@ -2336,29 +2397,70 @@ document.addEventListener('pointerdown', ev => {
   const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
   if (!g || !S || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const card = g.closest('[data-ritem]'); if (!card) return;
-  ev.preventDefault(); stopReorder();
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
-  document.body.appendChild(ghost); card.classList.add('dragging');
-  reorder = { g, card, ghost, kind:g.dataset.grip, from:+card.dataset.ritem, to:null, id:ev.pointerId, x:ev.clientX, y:ev.clientY };
-  try { g.setPointerCapture(ev.pointerId); } catch (e) {}
-  ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px';
-  reorder.frame = requestAnimationFrame(scrollWhileHeld);
+  ev.preventDefault();
+  beginReorder(card, g.dataset.grip, ev.clientX, ev.clientY, ev.pointerId, g);
 });
 document.addEventListener('pointermove', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
   ev.preventDefault();
-  reorder.x = ev.clientX; reorder.y = ev.clientY;
-  reorder.ghost.style.left = ev.clientX + 'px'; reorder.ghost.style.top = ev.clientY + 'px';
-  aim(ev.clientX, ev.clientY);
+  moveReorder(ev.clientX, ev.clientY);
 });
 document.addEventListener('pointerup', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
-  const { kind, from, to } = reorder, list = listFor(kind);
-  stopReorder();
-  if (list && to != null){ dropItem(list, from, to); save(); render(); }
+  endReorder();
 });
 document.addEventListener('pointercancel', stopReorder);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.grip')) ev.preventDefault(); });
+
+/* In the planner a card can be taken by any part that is not a control. A mouse drags after a few pixels of movement; a finger has to hold
+   for a moment first, so that swiping still scrolls the page. */
+const grabbable = ev => {
+  const t = ev.target;
+  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]')) return null;
+  const card = t.closest('[data-ritem].dragany');
+  return card && card.querySelector('.grip[data-grip="edit"]') ? card : null;
+};
+let cpress = null, tpress = null;
+document.addEventListener('pointerdown', ev => {
+  cpress = null;
+  if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
+  const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
+});
+document.addEventListener('pointermove', ev => {
+  if (!cpress || ev.pointerId !== cpress.id) return;
+  if (ev.buttons === 0){ cpress = null; return; }
+  if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
+  const card = cpress.card; cpress = null;
+  const sel = getSelection(); if (sel) sel.removeAllRanges();
+  beginReorder(card, 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
+});
+document.addEventListener('pointerup', () => { cpress = null; });
+document.addEventListener('touchstart', ev => {
+  if (tpress){ clearTimeout(tpress.timer); tpress = null; }
+  if (!S || reorder || ev.touches.length !== 1) return;
+  const card = grabbable(ev); if (!card) return;
+  const t = ev.touches[0], press = { card, x:t.clientX, y:t.clientY, held:false };
+  press.timer = setTimeout(() => {
+    if (tpress !== press) return;
+    press.held = true; beginReorder(card, 'edit', press.x, press.y, 'touch', null);
+    if (navigator.vibrate) navigator.vibrate(10);
+  }, 300);
+  tpress = press;
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  if (!tpress) return;
+  const t = ev.touches[0];
+  if (!tpress.held){ if (Math.hypot(t.clientX - tpress.x, t.clientY - tpress.y) > 8){ clearTimeout(tpress.timer); tpress = null; } return; }
+  if (reorder && reorder.id === 'touch'){ ev.preventDefault(); moveReorder(t.clientX, t.clientY); }
+}, { passive:false });
+const touchDone = drop => () => {
+  if (!tpress) return;
+  const held = tpress.held; clearTimeout(tpress.timer); tpress = null;
+  if (held && reorder && reorder.id === 'touch') drop ? endReorder() : stopReorder();
+};
+document.addEventListener('touchend', touchDone(true));
+document.addEventListener('touchcancel', touchDone(false));
+document.addEventListener('contextmenu', ev => { if (tpress) ev.preventDefault(); });
 
 /* The same move from the keyboard: the arrow keys on a focused handle. */
 document.addEventListener('keydown', ev => {

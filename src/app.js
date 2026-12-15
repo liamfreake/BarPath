@@ -464,12 +464,12 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. ${esc(progText(b, exId))}${esc(secondText(p, b, exId))}` : null;
+    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression, week by week. Change any week below.${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
-      + editorItems(w.items, planned) + '<button class="btn wide" data-act="additem">Add exercise</button>'
+      + editorItems(w.items, planned, b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null) + '<button class="btn wide" data-act="additem">Add exercise</button>'
       + (w.planOnly ? '<button class="btn wide" data-act="keep">Save to my workouts</button>' : '') + '<button class="btn wide pri" data-act="back">Done</button>';
   },
 
@@ -543,13 +543,13 @@ function calcText(ex, r){
   const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
-function editorItems(items, planned){
+function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   return items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex);
-    let h = `<div class="card ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('edit', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}"><h3>${esc(ex.name)}</h3></button></div>${cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
-    if (note) h += `<p class="mute">${note}</p>`;
+    if (note) h += `<p class="mute">${note}</p>${weeksFor ? weeksFor(it.exId) : ''}`;
     it.rows.forEach((r, j) => {
       if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
@@ -753,6 +753,8 @@ function onEdit(el, committed){
     save(); if (committed) refresh();
   } else if (d.g){                            /* a block's progression */
     progEdit(el, committed);
+  } else if (d.pw){                           /* one week of it, edited in the workout */
+    weekEdit(el, committed);
   } else if (d.w){                            /* workout editor */
     const w = curWorkout();
     if (d.w === 'name' || d.w === 'type') w[d.w] = el.value;
