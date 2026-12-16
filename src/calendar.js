@@ -93,14 +93,15 @@ function progSection(p, b){
 function weekBox(w, rows, exId, at, tight, many, uni){
   const ex = exId ? `data-ex="${esc(exId)}"` : '';
   const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
-  const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  const body = rows.map((r, s) => `<div class="swrow" data-wk="${w}" data-s="${s}" ${ex}><div class="swbg" aria-hidden="true">${trash}</div><div class="wkgrid swfront ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
     ${field(s, 'reps', 'Reps', r.reps)}
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
-    <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
+  </div></div>`).join('');
   const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
-  const plus = `<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}${plus}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}</div>`;
+  const plus = `<div class="addrow"><button class="btn sm addset" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>${w === 0 && rows.length ? '<p class="mute swhint">Swipe a set left to remove it.</p>' : ''}`;
+  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}${plus}</div>`;
 }
 /* When a lift does the same every week, weeks 2 onwards fold away and week 1 is every week. */
 const setsHtml = (w, rows, exId, at, tight, many, uni) => `<div class="wcol ${uni && w > 0 ? 'off' : ''}" data-w="${w}"><div class="wbody">${weekBox(w, rows, exId, at, tight, many, uni)}</div></div>`;
@@ -370,3 +371,49 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
   const m = document.querySelector('.editmenu.open');
   if (m && !m.contains(ev.target)){ m.classList.remove('open'); const b = m.querySelector('.dd'); if (b) b.setAttribute('aria-expanded', 'false'); }
 });
+
+/* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
+   the line takes the set out with the row closing up; short of the line it springs back. */
+let rowSwipe = null, noClickUntil = 0;
+document.addEventListener('pointerdown', ev => {
+  if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
+  if (ev.pointerType === 'mouse' && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
+  rowSwipe = { row, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
+});
+document.addEventListener('pointermove', ev => {
+  const s = rowSwipe; if (!s || ev.pointerId !== s.id) return;
+  const dx = ev.clientX - s.x, dy = ev.clientY - s.y;
+  if (!s.on){
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)){ rowSwipe = null; return; }       /* scrolling */
+    if (dx > 8 && dx > Math.abs(dy)){ rowSwipe = null; return; }
+    if (dx > -10 || -dx < Math.abs(dy) * 1.5) return;
+    s.on = true; s.row.classList.add('swiping'); s.front.style.transition = s.bg.style.transition = 'none';
+    try { s.front.setPointerCapture(s.id); } catch (e) {}
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  ev.preventDefault();
+  s.off = Math.max(-s.row.offsetWidth, Math.min(0, dx + 10));
+  s.front.style.transform = `translateX(${s.off}px)`; s.bg.style.width = -s.off + 'px';
+  s.bg.style.setProperty('--p', Math.min(1, -s.off / s.th)); s.bg.classList.toggle('armed', -s.off >= s.th);
+});
+const endRowSwipe = ev => {
+  const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
+  if (!s.on) return;
+  noClickUntil = Date.now() + 60;
+  const { row, front, bg } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  front.style.transition = bg.style.transition = T;
+  if (ev.type === 'pointerup' && -s.off >= s.th){
+    front.style.transform = 'translateX(-105%)'; bg.style.width = '100%';
+    const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
+    row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
+    row.style.height = '0'; row.style.paddingTop = row.style.marginTop = '0'; row.style.opacity = '0';
+    setTimeout(() => ACT.pwrm({ ...row.dataset }), 360);
+  } else {
+    front.style.transform = ''; bg.style.width = '0';
+    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
+  }
+};
+document.addEventListener('pointerup', endRowSwipe);
+document.addEventListener('pointercancel', endRowSwipe);
+document.addEventListener('click', ev => { if (Date.now() < noClickUntil){ ev.stopPropagation(); ev.preventDefault(); } }, true);

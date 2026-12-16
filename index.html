@@ -319,12 +319,21 @@ td.num{font-size:17px}
 .whead{display:flex;align-items:center;gap:8px}
 .whead b{font-size:19px;color:var(--steel-deep)}
 .whead .grow{flex:1}
-.wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin-top:6px}
-.wkgrid+.wkgrid{border-top:1px dashed var(--line);padding-top:6px}
+.wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px}
+.swrow{position:relative;margin-top:6px}
+.swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
+.swrow.swiping{overflow:hidden}
+.swfront{touch-action:pan-y;will-change:transform}
+.swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
+.swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
+.swbg.armed svg{transform:scale(1.25)}
+.addrow{margin-top:8px}
+.addset{width:100%;display:flex;align-items:center;justify-content:center}
+.addset svg{width:20px;height:20px;display:block}
+.swhint{font-size:12px;margin:6px 0 0}
 .wkgrid .field{flex:0 1 96px;min-width:80px;margin-bottom:0}
 .wkgrid .field>span{white-space:nowrap}
 .wkgrid .setno{flex:0 0 40px;margin:0 0 12px;font-size:13px}
-.wkgrid .rmset{margin-left:auto;margin-bottom:2px}
 .iconbtn{width:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .iconbtn svg{width:20px;height:20px;display:block}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:1px solid var(--accent-ink);border-radius:var(--r3);padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
@@ -1330,13 +1339,13 @@ function closeSheet(animate = true){
 let swipe = null;
 document.addEventListener('touchstart', ev => {
   const sh = ev.target.closest && ev.target.closest('.sheet, .mpanel');
-  swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
+  swipe = sh && ev.touches.length === 1 ? { sh, x:ev.touches[0].clientX, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
   if (!swipe) return;
   const dy = ev.touches[0].clientY - swipe.y;
   if (!swipe.on){
-    if (dy < -6 || swipe.sh.scrollTop > 0){ swipe = null; return; }     /* scrolling the content, not closing */
+    if (dy < -6 || swipe.sh.scrollTop > 0 || Math.abs(ev.touches[0].clientX - swipe.x) > Math.abs(dy)){ swipe = null; return; }     /* scrolling or swiping sideways, not closing */
     if (dy < 8) return;
     swipe.on = true; swipe.sh.style.transition = 'none';
   }
@@ -1832,7 +1841,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 1e263b6</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 6511410</p>`;
   }
 });
 
@@ -1868,7 +1877,7 @@ function editorItems(items, planned, weeksFor){
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
-    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
+    return h + `<div class="row" style="margin-top:12px">${note ? '' : `<button class="btn sm" data-act="addrow" data-i="${i}">Add set group</button>`}${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
   }).join('');
 }
 const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];
@@ -2455,14 +2464,15 @@ function progSection(p, b){
 function weekBox(w, rows, exId, at, tight, many, uni){
   const ex = exId ? `data-ex="${esc(exId)}"` : '';
   const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
-  const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
+  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  const body = rows.map((r, s) => `<div class="swrow" data-wk="${w}" data-s="${s}" ${ex}><div class="swbg" aria-hidden="true">${trash}</div><div class="wkgrid swfront ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
     ${field(s, 'reps', 'Reps', r.reps)}
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
-    <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
+  </div></div>`).join('');
   const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
-  const plus = `<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}${plus}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}</div>`;
+  const plus = `<div class="addrow"><button class="btn sm addset" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>${w === 0 && rows.length ? '<p class="mute swhint">Swipe a set left to remove it.</p>' : ''}`;
+  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}${plus}</div>`;
 }
 /* When a lift does the same every week, weeks 2 onwards fold away and week 1 is every week. */
 const setsHtml = (w, rows, exId, at, tight, many, uni) => `<div class="wcol ${uni && w > 0 ? 'off' : ''}" data-w="${w}"><div class="wbody">${weekBox(w, rows, exId, at, tight, many, uni)}</div></div>`;
@@ -2732,6 +2742,52 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
   const m = document.querySelector('.editmenu.open');
   if (m && !m.contains(ev.target)){ m.classList.remove('open'); const b = m.querySelector('.dd'); if (b) b.setAttribute('aria-expanded', 'false'); }
 });
+
+/* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
+   the line takes the set out with the row closing up; short of the line it springs back. */
+let rowSwipe = null, noClickUntil = 0;
+document.addEventListener('pointerdown', ev => {
+  if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
+  if (ev.pointerType === 'mouse' && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
+  rowSwipe = { row, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
+});
+document.addEventListener('pointermove', ev => {
+  const s = rowSwipe; if (!s || ev.pointerId !== s.id) return;
+  const dx = ev.clientX - s.x, dy = ev.clientY - s.y;
+  if (!s.on){
+    if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)){ rowSwipe = null; return; }       /* scrolling */
+    if (dx > 8 && dx > Math.abs(dy)){ rowSwipe = null; return; }
+    if (dx > -10 || -dx < Math.abs(dy) * 1.5) return;
+    s.on = true; s.row.classList.add('swiping'); s.front.style.transition = s.bg.style.transition = 'none';
+    try { s.front.setPointerCapture(s.id); } catch (e) {}
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  }
+  ev.preventDefault();
+  s.off = Math.max(-s.row.offsetWidth, Math.min(0, dx + 10));
+  s.front.style.transform = `translateX(${s.off}px)`; s.bg.style.width = -s.off + 'px';
+  s.bg.style.setProperty('--p', Math.min(1, -s.off / s.th)); s.bg.classList.toggle('armed', -s.off >= s.th);
+});
+const endRowSwipe = ev => {
+  const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
+  if (!s.on) return;
+  noClickUntil = Date.now() + 60;
+  const { row, front, bg } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  front.style.transition = bg.style.transition = T;
+  if (ev.type === 'pointerup' && -s.off >= s.th){
+    front.style.transform = 'translateX(-105%)'; bg.style.width = '100%';
+    const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
+    row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
+    row.style.height = '0'; row.style.paddingTop = row.style.marginTop = '0'; row.style.opacity = '0';
+    setTimeout(() => ACT.pwrm({ ...row.dataset }), 360);
+  } else {
+    front.style.transform = ''; bg.style.width = '0';
+    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
+  }
+};
+document.addEventListener('pointerup', endRowSwipe);
+document.addEventListener('pointercancel', endRowSwipe);
+document.addEventListener('click', ev => { if (Date.now() < noClickUntil){ ev.stopPropagation(); ev.preventDefault(); } }, true);
 /* Dragging exercises into a new order, in a workout in progress and in the workout builder.
    Grab the handle on a card and drop it above or below another one. The handle ignores scrolling (touch-action:none),
    so a finger can drag it straight away; the rest of the card still scrolls as usual.
@@ -2813,6 +2869,7 @@ let cpress = null, tpress = null;
 document.addEventListener('pointerdown', ev => {
   cpress = null;
   if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
+  if (ev.target.closest && ev.target.closest('.swrow')) return;       /* a mouse drag along a set swipes it away instead */
   const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
 });
 document.addEventListener('pointermove', ev => {

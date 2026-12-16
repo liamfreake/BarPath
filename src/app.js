@@ -123,13 +123,13 @@ function closeSheet(animate = true){
 let swipe = null;
 document.addEventListener('touchstart', ev => {
   const sh = ev.target.closest && ev.target.closest('.sheet, .mpanel');
-  swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
+  swipe = sh && ev.touches.length === 1 ? { sh, x:ev.touches[0].clientX, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
   if (!swipe) return;
   const dy = ev.touches[0].clientY - swipe.y;
   if (!swipe.on){
-    if (dy < -6 || swipe.sh.scrollTop > 0){ swipe = null; return; }     /* scrolling the content, not closing */
+    if (dy < -6 || swipe.sh.scrollTop > 0 || Math.abs(ev.touches[0].clientX - swipe.x) > Math.abs(dy)){ swipe = null; return; }     /* scrolling or swiping sideways, not closing */
     if (dy < 8) return;
     swipe.on = true; swipe.sh.style.transition = 'none';
   }
@@ -661,7 +661,7 @@ function editorItems(items, planned, weeksFor){
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
-    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
+    return h + `<div class="row" style="margin-top:12px">${note ? '' : `<button class="btn sm" data-act="addrow" data-i="${i}">Add set group</button>`}${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
   }).join('');
 }
 const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];

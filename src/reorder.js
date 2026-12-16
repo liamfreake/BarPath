@@ -79,6 +79,7 @@ let cpress = null, tpress = null;
 document.addEventListener('pointerdown', ev => {
   cpress = null;
   if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
+  if (ev.target.closest && ev.target.closest('.swrow')) return;       /* a mouse drag along a set swipes it away instead */
   const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
 });
 document.addEventListener('pointermove', ev => {

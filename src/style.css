@@ -297,12 +297,21 @@ td.num{font-size:17px}
 .whead{display:flex;align-items:center;gap:8px}
 .whead b{font-size:19px;color:var(--steel-deep)}
 .whead .grow{flex:1}
-.wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin-top:6px}
-.wkgrid+.wkgrid{border-top:1px dashed var(--line);padding-top:6px}
+.wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px}
+.swrow{position:relative;margin-top:6px}
+.swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
+.swrow.swiping{overflow:hidden}
+.swfront{touch-action:pan-y;will-change:transform}
+.swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
+.swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
+.swbg.armed svg{transform:scale(1.25)}
+.addrow{margin-top:8px}
+.addset{width:100%;display:flex;align-items:center;justify-content:center}
+.addset svg{width:20px;height:20px;display:block}
+.swhint{font-size:12px;margin:6px 0 0}
 .wkgrid .field{flex:0 1 96px;min-width:80px;margin-bottom:0}
 .wkgrid .field>span{white-space:nowrap}
 .wkgrid .setno{flex:0 0 40px;margin:0 0 12px;font-size:13px}
-.wkgrid .rmset{margin-left:auto;margin-bottom:2px}
 .iconbtn{width:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .iconbtn svg{width:20px;height:20px;display:block}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:1px solid var(--accent-ink);border-radius:var(--r3);padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
