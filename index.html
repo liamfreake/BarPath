@@ -1767,13 +1767,13 @@ Object.assign(SCREENS, {
     return head('Settings') + `<button class="btn wide gap-below" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
-      <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
+      <label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
       <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label></div>
       <label class="field"><span>Lock after the app is in the background for</span><select data-s="lockMin">${options([[1,'1 minute'],[5,'5 minutes'],[30,'30 minutes'],[180,'3 hours']], s.lockMin)}</select></label></div>
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 4d0ca2b</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 9486d02</p>`;
   }
 });
 
@@ -1921,7 +1921,7 @@ const ACT = {
       }
       if (x.w === '' || !(+x.r >= 1)) return toast('Enter weight and reps first.');
       if (ex.bw && set_().bodyweight) x.bw = set_().bodyweight;
-      if (ex.bw && !set_().bodyweight) toast('Add your bodyweight in Settings for a better max.');
+      if (ex.bw && !set_().bodyweight) toast('Add your weight under Progress, Measurements for a better max.');
     }
     x.done = !x.done; save(); render();
   },

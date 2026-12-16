@@ -617,7 +617,7 @@ Object.assign(SCREENS, {
     return head('Settings') + `<button class="btn wide gap-below" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
-      <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
+      <label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
       <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label></div>
       <label class="field"><span>Lock after the app is in the background for</span><select data-s="lockMin">${options([[1,'1 minute'],[5,'5 minutes'],[30,'30 minutes'],[180,'3 hours']], s.lockMin)}</select></label></div>
       ${syncCard()}
@@ -771,7 +771,7 @@ const ACT = {
       }
       if (x.w === '' || !(+x.r >= 1)) return toast('Enter weight and reps first.');
       if (ex.bw && set_().bodyweight) x.bw = set_().bodyweight;
-      if (ex.bw && !set_().bodyweight) toast('Add your bodyweight in Settings for a better max.');
+      if (ex.bw && !set_().bodyweight) toast('Add your weight under Progress, Measurements for a better max.');
     }
     x.done = !x.done; save(); render();
   },
