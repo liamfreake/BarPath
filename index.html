@@ -544,7 +544,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 /* Exercise cards in the planner: a clear box, a large name and a line under it. */
 .card.dragany{border:2px solid var(--edge);margin-bottom:18px;padding-top:14px}
-.card.dragany .exhead{padding-bottom:10px;border-bottom:2px solid var(--edge)}
+.card.dragany .exhead{padding-bottom:0}
+.exrule{border-top:2px solid var(--edge);margin-top:10px}   /* the line under the name belongs to the body, so it folds away with it */
 .card.dragany .exhead h3{font-size:26px;line-height:1.1;color:var(--ink)}
 .card.dragany .exhead .link:has(h3){color:var(--ink)}
 .pweeks>.wcol:first-child .pweek{border-top:0;margin-top:0;padding-top:8px}
@@ -554,10 +555,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .exbody.grow{display:grid;animation:unfold .38s cubic-bezier(.4,0,.2,1)}
 .exbody.grow>.exin{min-height:0;overflow:hidden}
 
-.card.shut .exhead{padding-bottom:0;border-bottom:0}
 .exbody.shrink{display:grid;animation:foldup .3s cubic-bezier(.4,0,.2,1) forwards}
 .exbody.shrink>.exin{min-height:0;overflow:hidden}
-.card.closing .exhead{padding-bottom:0;border-bottom-width:0;transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),border-bottom-width .3s cubic-bezier(.4,0,.2,1)}
 .card.closing .exhead .fold{opacity:0;transition:opacity .15s}
 .card.dragany .exhead{min-height:34px;align-items:center}
 @keyframes foldup{from{grid-template-rows:1fr;opacity:1}to{grid-template-rows:0fr;opacity:0}}
@@ -1870,7 +1869,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 245be80</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 7686bf4</p>`;
   }
 });
 
@@ -1888,7 +1887,7 @@ function editorItems(items, planned, weeksFor){
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = !opened.has(it), grow = growing.delete(it);
-    let h = `<div class="card dragany ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button>`}</div>${shut ? '</div>' : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin">${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
+    let h = `<div class="card dragany ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button>`}</div>${shut ? '</div>' : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin"><div class="exrule"></div>${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     if (!cardio && byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
