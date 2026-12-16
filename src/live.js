@@ -225,7 +225,7 @@ function liveScreen(){
   }).join('') : '<span class="lvseg"><span class="trk"></span></span>';
   barWas = next;
   const top = `<header class="lvhead">
-    <div class="lvtop">${trail.length ? `<button class="lvicon" data-act="back" aria-label="Minimise. The workout keeps running" title="Minimise">${lvIcon('down')}</button>` : ''}<h1>${esc(a.name)}</h1><span class="lvtime" id="livetime" role="timer" aria-label="Time so far">${clock(Date.now() - a.start)}</span><button class="lvicon" data-act="livemenu" aria-label="Workout options" title="Options">${lvIcon('more')}</button></div>
+    <div class="lvtop"><button class="lvicon" data-act="back" aria-label="Minimise. The workout keeps running" title="Minimise">${lvIcon('down')}</button><h1>${esc(a.name)}</h1><span class="lvtime" id="livetime" role="timer" aria-label="Time so far">${clock(Date.now() - a.start)}</span><button class="lvicon" data-act="livemenu" aria-label="Workout options" title="Options">${lvIcon('more')}</button></div>
     <div class="lvbar ${cheer ? 'cheer' : ''}" role="group" aria-label="Exercises. ${done} of ${total} sets done">${segs}</div></header>`;
 
   /* the exercise on screen */
@@ -253,6 +253,8 @@ function liveScreen(){
 /* Runs after each redraw: fills the bar from where it was, and plays the slide between exercises. */
 function liveAfter(){
   const lv = $('#app .lv');
+  /* The bottom tab bar slides away while lifting and back when leaving. The bar was just redrawn, so settle it where it was first. */
+  if (!!lv !== document.body.classList.contains('on-live')){ const nav = $('nav'); if (nav) nav.getBoundingClientRect(); }
   document.body.classList.toggle('on-live', !!lv);
   liveFlash = [];
   if (!lv){ liveShown = null; liveMove = null; liveWasAll = false; return; }
@@ -424,3 +426,57 @@ Object.assign(ACT, {
     it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_();
   }
 });
+
+/* ---------- the banner on every other screen while a lift is running ----------
+   The lift's name, what is up now ("Back squat · set 2 of 3"), the running time, and the same progress bar as the lift itself,
+   in cream on green. It slides down when you leave the lift (the page moves down with it, and the bar fills up from empty),
+   slides back up when you return, and between screens it is updated in place so the fills glide instead of being redrawn. */
+let bandWas = new Map(), bandOut = 0;
+function bandLine(a){
+  const items = a.items, i = liveCur();
+  if (i < 0) return 'No exercises yet';
+  if (items.every(itemOver)) return items.some(it => it.sets.some(x => x.done)) ? 'All done, ready to finish' : 'Everything skipped';
+  const it = items[i], ex = exOf(it.exId), work = it.sets.filter(x => !x.warm), j = it.sets.findIndex(x => !x.done);
+  if (it.skip) return `${ex.name} · skipped`;
+  if (j < 0) return `${ex.name} · done`;
+  const x = it.sets[j];
+  return `${ex.name} · ${x.warm ? 'warm-up' : `set ${work.indexOf(x) + 1} of ${work.length}`}`;
+}
+function liveBand(){
+  const el = $('#livebar'), a = S && S.active, on = !!(a && !$('#app .lv'));
+  const had = document.body.classList.contains('has-live');
+  document.body.classList.toggle('has-live', on);
+  if (!on){
+    clearTimeout(bandOut);
+    if (el.firstChild && a && !lvReduced.matches){
+      el.classList.remove('in'); el.classList.add('out');
+      bandOut = setTimeout(() => { el.classList.remove('out'); if (!document.body.classList.contains('has-live')){ el.innerHTML = ''; el.dataset.sig = ''; } fitNav(); }, 320);
+    } else { el.classList.remove('in', 'out'); el.innerHTML = ''; el.dataset.sig = ''; }
+    if (!a) bandWas = new Map();
+    return;
+  }
+  clearTimeout(bandOut); el.classList.remove('out');
+  const items = a.items, groups = liveGroups(items), i = liveCur(), gi = i < 0 ? -1 : groupAt(groups, i);
+  const segs = groups.map((g, k) => {
+    const sets = g.reduce((n, m) => n + items[m].sets.length, 0), dn = g.reduce((n, m) => n + items[m].sets.filter(x => x.done).length, 0);
+    return { key:liveKey(items[g[0]]), grow:Math.max(1, sets), f:sets ? dn / sets : 0, cur:k === gi, skip:g.every(m => itemOver(items[m])) && g.some(m => items[m].skip) };
+  });
+  const total = items.reduce((n, it) => n + it.sets.length, 0), done = items.reduce((n, it) => n + it.sets.filter(x => x.done).length, 0);
+  const line = bandLine(a), sig = a.id + '|' + segs.map(s => s.key + ':' + s.grow).join('|');
+  const label = `Workout in progress: ${a.name}. ${line}. ${done} of ${total} sets done. Return to it`;
+  const pct = f => (f * 100).toFixed(2) + '%';
+  let btn = el.querySelector('button');
+  if (!btn || el.dataset.sig !== sig){
+    el.dataset.sig = sig;
+    el.innerHTML = `<button data-act="golive"><span class="dot" aria-hidden="true"></span><span class="lbtxt"><b></b><small></small></span><span class="time" id="bandtime">${clock(Date.now() - a.start)}</span><svg class="go" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg><span class="lbbar" aria-hidden="true">${segs.length ? segs.map(s => `<span class="lbseg" style="flex-grow:${s.grow}"><i style="width:${pct(had && bandWas.has(s.key) ? bandWas.get(s.key) : 0)}"></i></span>`).join('') : '<span class="lbseg"><i></i></span>'}</span></button>`;
+    btn = el.querySelector('button');
+    if (!had){ el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+  }
+  btn.setAttribute('aria-label', label);
+  btn.querySelector('b').textContent = a.name;
+  const sm = btn.querySelector('small');
+  if (sm.textContent !== line){ if (sm.textContent) { sm.classList.remove('swap'); void sm.offsetWidth; sm.classList.add('swap'); } sm.textContent = line; }
+  const segEls = btn.querySelectorAll('.lbseg');
+  void btn.offsetWidth;                               /* so the fills glide from where they were */
+  segs.forEach((s, k) => { const e = segEls[k]; if (!e) return; e.classList.toggle('cur', s.cur); e.classList.toggle('skip', s.skip); e.firstChild.style.width = pct(s.f); bandWas.set(s.key, s.f); });
+}

@@ -461,11 +461,7 @@ function refresh(){
 }
 /* A workout in progress shows a banner at the top of every other screen: its name and running time. Tapping it returns to the lift. */
 const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; };
-function liveBar(){
-  const on = !!(S && S.active && view.name !== 'live'), el = $('#livebar');
-  document.body.classList.toggle('has-live', on);
-  el.innerHTML = on ? `<button data-act="golive" aria-label="Workout in progress: ${esc(S.active.name)}. Return to it"><span class="dot" aria-hidden="true"></span><b>${esc(S.active.name)}</b><span class="time" id="bandtime">${clock(Date.now() - S.active.start)}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button>` : '';
-}
+function liveBar(){ liveBand(); }          /* drawn in live.js */
 const elapsed = () => { const m = Math.floor((Date.now() - S.active.start) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
 function finish(){

@@ -63,9 +63,26 @@ nav:empty{display:none}
 /* ---------- workout in progress: a banner at the top of every other screen ---------- */
 #livebar{position:fixed;top:0;left:0;right:0;z-index:25}
 #livebar:empty{display:none}
-#livebar button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:19px;text-align:left}
-#livebar button:active{background:var(--rail-press);transform:none}
-#livebar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#livebar button{display:flex;flex-wrap:wrap;align-items:center;gap:9px 12px;width:100%;min-height:64px;padding:calc(env(safe-area-inset-top) + 10px) max(16px,env(safe-area-inset-right)) 11px max(16px,env(safe-area-inset-left));box-shadow:0 2px 10px rgba(0,0,0,.16);transition:box-shadow .2s;border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:19px;text-align:left}
+#livebar button:active{box-shadow:inset 0 0 0 100vmax rgba(0,0,0,.16);transform:none}
+#livebar .lbtxt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
+#livebar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#livebar small{font-size:13.5px;font-weight:500;opacity:.8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:1px}
+#livebar small.swap{animation:bandtext .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes bandtext{from{opacity:0;transform:translateY(5px)}}
+#livebar .time{font-size:21px}
+#livebar .lbbar{flex:1 0 100%;display:flex;gap:3px;height:6px}
+#livebar .lbseg{position:relative;flex:1 1 0;min-width:6px;border-radius:3px;background:rgba(255,253,243,.2);overflow:hidden;transition:background-color .3s,box-shadow .3s}
+#livebar .lbseg i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--on-rail);transition:width .75s .12s cubic-bezier(.4,0,.2,1)}
+#livebar .lbseg.cur{background:rgba(255,253,243,.38);box-shadow:0 0 0 1px rgba(255,253,243,.6)}
+#livebar .lbseg.skip{background:repeating-linear-gradient(-45deg,rgba(255,253,243,.32) 0 3px,transparent 3px 6px)}
+#livebar.in button{animation:bandin .42s cubic-bezier(.2,.8,.2,1)}
+#livebar.out button{animation:bandout .3s cubic-bezier(.4,0,1,1) forwards}
+@keyframes bandin{from{transform:translateY(-100%)}}
+@keyframes bandout{to{transform:translateY(-100%)}}
+#livebar svg.go{transition:transform .2s}
+@media (hover:hover){#livebar button:hover{box-shadow:inset 0 0 0 100vmax rgba(255,255,255,.05),0 2px 10px rgba(0,0,0,.16)}#livebar button:hover svg.go{transform:translateX(3px)}}
+body{transition:padding-top .4s cubic-bezier(.2,.8,.2,1)}
 #livebar .time{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
 #livebar svg{flex:none;width:20px;height:20px;opacity:.8}
 #livebar .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--rail-steel);box-shadow:0 0 0 0 rgba(184,197,208,.6);animation:livepulse 2s ease-out infinite}
@@ -467,6 +484,7 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
   #scroll{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior-y:contain;outline:0}
   body.signed-in #scroll{bottom:var(--navh,0px)}
   body.has-live #scroll{top:var(--bandh,0px)}
+  #scroll{transition:top .4s cubic-bezier(.2,.8,.2,1)}
   body.has-live{padding-top:0}
   #app{padding-bottom:24px}
 }
@@ -541,8 +559,11 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 /* ---------- workout in progress: one exercise at a time ---------- */
 #app.live{padding-top:0;padding-bottom:0}
-body.on-live #toast{bottom:calc(var(--navh,0px) + 96px)}
-.lv{display:flex;flex-direction:column;min-height:calc(100dvh - var(--navh,0px))}
+/* while lifting, the bottom tab bar slides away (the sidebar on a laptop stays) */
+nav{transition:transform .34s cubic-bezier(.4,0,.2,1)}
+body.on-live nav{transform:translateY(calc(100% + 16px));pointer-events:none}
+body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
+.lv{display:flex;flex-direction:column;min-height:100dvh}
 .lvhead{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 0 2px}
 .lvtop{display:flex;align-items:center;gap:6px;min-height:44px}
 .lvtop h1{flex:1;min-width:0;font-size:32px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
@@ -648,7 +669,7 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 .lvfirst svg{width:20px;height:20px}
 
 /* Skip, Replace, Complete all sets */
-.lvacts{position:sticky;bottom:var(--navh,0px);z-index:6;display:flex;gap:8px;padding:10px 0 20px;background:var(--bg)}
+.lvacts{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);background:var(--bg)}
 .lvacts::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(to top,var(--bg),rgba(255,253,243,0));pointer-events:none}
 .lvbtn{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 6px;border:1px solid var(--edge);border-radius:var(--r3);background:var(--paper);color:var(--ink);font-size:13.5px;font-weight:600;transition:transform .15s,background-color .2s,opacity .2s}
 .lvbtn svg{width:22px;height:22px}
@@ -690,9 +711,10 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
   .lset input,.lset select,.lset .n,.lset .ok{min-height:46px}
   .lvbtn{min-height:52px}
 }
-@media (hover:hover) and (pointer:fine){.lvacts{bottom:0}}
+@media (hover:hover) and (pointer:fine){body.on-live.signed-in #scroll{bottom:0}}
 @media (min-width:900px) and (min-height:501px){
   #app.live{--padx:32px}
+  body.on-live nav{transform:none;pointer-events:auto}
   body.on-live #toast{bottom:96px}
   .lv{min-height:100dvh}
   .lvacts{bottom:0}
