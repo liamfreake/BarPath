@@ -148,8 +148,8 @@ const swipeEnd = ev => {
 document.addEventListener('touchend', swipeEnd);
 document.addEventListener('touchcancel', swipeEnd);
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; if ($('#sheet .sheet')) closeSheet(); else if ($('#modal .mpanel')) ACT.back(); });
-function ask(title, body, okLabel, fn, danger = true){
-  sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">Cancel</button>`, { ok:fn });
+function ask(title, body, okLabel, fn, danger = true, noLabel = 'Cancel'){
+  sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">${esc(noLabel)}</button>`, { ok:fn });
 }
 /* headCtx is set while a screen is drawn under or inside a pop-up, so each shows the right button. */
 let headCtx = null;
@@ -454,7 +454,7 @@ function finish(){
   const a = S.active;
   let done = 0, open = 0;
   a.items.forEach(it => it.sets.forEach(x => x.done ? done++ : open++));
-  if (!done) return ask('Nothing logged yet', 'No set is marked done, so there is nothing to save.', 'Discard workout', () => { S.active = null; save(); tab('train'); });
+  if (!done) return ask('Nothing logged yet', 'No set is marked done, so there is nothing to save.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going');
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
     a.items.forEach(it => it.sets = it.sets.filter(x => x.done));
     a.items = a.items.filter(it => it.sets.length);
@@ -522,7 +522,7 @@ const SCREENS = {
         <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button><button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
     });
     if (!a.items.length) h += '<p class="mute">Add your first exercise to start logging.</p>';
-    return h + '<button class="btn wide" data-act="addex">Add exercise</button><button class="btn wide bad" data-act="discard">Discard workout</button><button class="btn wide pri" data-act="finish">Finish workout</button>';
+    return h + '<button class="btn wide" data-act="addex">Add exercise</button><button class="btn wide bad" data-act="discard">Cancel workout</button><button class="btn wide pri" data-act="finish">Finish workout</button>';
   },
 
   workout(id){
@@ -796,7 +796,7 @@ const ACT = {
     });
   },
   rmex(d){ const it = S.active.items[d.i], go_ = () => { S.active.items.splice(d.i, 1); fixBands(S.active.items); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
-  discard(){ ask('Discard workout?', 'Nothing from this workout is saved.', 'Discard workout', () => { S.active = null; save(); tab('train'); }); },
+  discard(){ ask('Cancel workout?', 'Nothing from this workout is saved.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going'); },
   finish,
   pick(d){ const f = sheetCtx.fn; closeSheet(); f(d.id); },
   newlift(d){

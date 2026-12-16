@@ -27,6 +27,7 @@
 /* ---------- base ---------- */
 *{box-sizing:border-box;margin:0;padding:0;scrollbar-width:thin;scrollbar-color:var(--steel-deep) transparent}
 html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media not ((hover:hover) and (pointer:fine)){html{scrollbar-gutter:stable}}
 body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.45 var(--body);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:var(--num);font-weight:700;line-height:1.1;text-wrap:balance}
 h1{font-size:46px;letter-spacing:.3px;color:var(--accent-ink)}
