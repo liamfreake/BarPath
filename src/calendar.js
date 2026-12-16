@@ -227,16 +227,16 @@ Object.assign(ACT, {
     sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
       <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
       ${repeats && !done && !skipped
-        ? `<div class="editmenu"><button class="btn pri wide dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
-          <div class="ddwrap"><div class="ddlist"><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div></div>`
+        ? `<div class="editmenu"><button class="btn pri dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
+          <button class="btn pri opt" data-act="sessedit">Whole block</button><button class="btn pri opt" data-act="editocc" ${at}>This date only</button></div>`
         : `<button class="btn pri wide" data-act="sessedit">Edit</button>`}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
       ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
-  editmenu(d, el){
-    const wrap = el.nextElementSibling, open = !wrap.classList.contains('open');
-    wrap.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
+  editmenu(d, el){                                    /* Edit splits sideways into its two choices */
+    const menu = el.closest('.editmenu'), open = !menu.classList.contains('open');
+    menu.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;
@@ -338,3 +338,9 @@ document.addEventListener('touchend', ev => {
 }, { passive:false });
 document.addEventListener('touchcancel', endDrag);
 document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.week')) ev.preventDefault(); });
+
+/* A tap anywhere else in the pop-up folds the two choices back into Edit. */
+if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+  const m = document.querySelector('.editmenu.open');
+  if (m && !m.contains(ev.target)){ m.classList.remove('open'); const b = m.querySelector('.dd'); if (b) b.setAttribute('aria-expanded', 'false'); }
+});
