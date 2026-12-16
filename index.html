@@ -286,6 +286,7 @@ td.num{font-size:17px}
 .blockopen.fold{grid-template-rows:1fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .25s}
 .blockopen.fold.go{grid-template-rows:0fr;opacity:0}
 .blockbody h3{margin:14px 0 6px}
+.blockbody h2{margin-top:26px}
 .blockacts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .prog{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;margin-bottom:8px}
 .prog header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1744,7 +1745,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version d388014</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 3441657</p>`;
   }
 });
 
@@ -2343,7 +2344,7 @@ function liftsIn(p, b){
   return [...new Set(ids)].filter(id => !isCardio(exOf(id))).sort((x, y) => exOf(x).name.localeCompare(exOf(y).name, undefined, { sensitivity:'base' }));
 }
 function progSection(p, b){
-  let h = '<h3>Progressive overload</h3>';
+  let h = '<h2>Progressive overload</h2>';
   if (!b.progress) return h + `<p class="mute">Off for this block, so every week uses the sets saved in each workout.</p><button class="btn wide" data-act="progon">Turn it on</button>`;
   const lifts = liftsIn(p, b);
   if (!lifts.length) return h + '<p class="mute">Add a lift to the calendar and each exercise in it gets its own week-by-week plan here.</p>';

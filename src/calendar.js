@@ -77,7 +77,7 @@ function liftsIn(p, b){
   return [...new Set(ids)].filter(id => !isCardio(exOf(id))).sort((x, y) => exOf(x).name.localeCompare(exOf(y).name, undefined, { sensitivity:'base' }));
 }
 function progSection(p, b){
-  let h = '<h3>Progressive overload</h3>';
+  let h = '<h2>Progressive overload</h2>';
   if (!b.progress) return h + `<p class="mute">Off for this block, so every week uses the sets saved in each workout.</p><button class="btn wide" data-act="progon">Turn it on</button>`;
   const lifts = liftsIn(p, b);
   if (!lifts.length) return h + '<p class="mute">Add a lift to the calendar and each exercise in it gets its own week-by-week plan here.</p>';

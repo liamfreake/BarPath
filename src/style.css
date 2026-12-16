@@ -264,6 +264,7 @@ td.num{font-size:17px}
 .blockopen.fold{grid-template-rows:1fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .25s}
 .blockopen.fold.go{grid-template-rows:0fr;opacity:0}
 .blockbody h3{margin:14px 0 6px}
+.blockbody h2{margin-top:26px}
 .blockacts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .prog{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;margin-bottom:8px}
 .prog header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
