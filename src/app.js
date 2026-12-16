@@ -593,10 +593,10 @@ function editorItems(items, planned, weeksFor){
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
-    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `<p class="maxline">${m ? `Est. max <b>${whole(m)}</b> ${u()}` : 'No max yet, so weights show once you have logged this lift or set a max.'}</p>`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
-    if (note) h += `<p class="mute">${note}</p>${weeksFor ? weeksFor(it.exId) : ''}`;
+    if (note && weeksFor) h += weeksFor(it.exId);
     it.rows.forEach((r, j) => {
       if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
