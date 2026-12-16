@@ -209,8 +209,7 @@ function render(){
   cache = new Map();
   if (!S) return;
   const y = getY();
-  const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['analyze','Analyze'],['settings','Settings']]
-    : [['build','Plan'],['progress','Progress'],['train','Train'],['analyze','Analyze'],['settings','Settings']];   /* Train in the middle of the tab bar */
+  const tabs = [['analyze','Analyze'],['build','Plan'],['train','Train'],['progress','Progress'],['settings','Settings']];   /* Train in the middle */
   const rootName = trail.length ? trail[0].name : view.name;
   /* A pop-up screen draws the screen under it (the nearest one in the trail that is not a pop-up) and itself on top. */
   let under = -1;
