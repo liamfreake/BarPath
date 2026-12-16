@@ -303,6 +303,10 @@ td.num{font-size:17px}
 .prog p.mute{line-height:1.45;margin-bottom:6px}
 .prog .row{margin-top:10px}
 .prog select{width:auto;max-width:100%}
+.rx{display:grid;grid-template-columns:96px 96px minmax(0,1fr);gap:8px 10px;align-items:end}
+.rx .field{margin-bottom:0}
+.rx .by{grid-column:1/3}
+@media (min-width:600px){.rx{grid-template-columns:96px 96px minmax(0,220px) minmax(0,150px)}.rx .by{grid-column:auto}}
 .pweek{border-top:1px solid var(--line);padding:8px 0 2px}
 .wkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:4px;align-items:end}
 .wkgrid .field{margin-bottom:4px}
@@ -1779,7 +1783,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 5d04c15</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 537118f</p>`;
   }
 });
 
@@ -1807,9 +1811,8 @@ function editorItems(items, planned, weeksFor){
       h += '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">';
       if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-      else h += `<div class="four">${num('sets', 'Sets')}${num('setsHi', 'up to', 'numeric', '-')}${num('reps', 'Reps')}${num('repsHi', 'up to', 'numeric', '-')}</div>
-        <div class="two"><label class="field"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
-        ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), 'decimal')}</div>
+      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}<label class="field by"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
+        ${r.mode === 'none' ? '' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), 'decimal')}</div>
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });

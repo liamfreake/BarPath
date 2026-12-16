@@ -650,9 +650,8 @@ function editorItems(items, planned, weeksFor){
       h += '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">';
       if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-      else h += `<div class="four">${num('sets', 'Sets')}${num('setsHi', 'up to', 'numeric', '-')}${num('reps', 'Reps')}${num('repsHi', 'up to', 'numeric', '-')}</div>
-        <div class="two"><label class="field"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
-        ${r.mode === 'none' ? '<span></span>' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at % of max' : 'Weight, ' + u(), 'decimal')}</div>
+      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}<label class="field by"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
+        ${r.mode === 'none' ? '' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), 'decimal')}</div>
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
