@@ -285,8 +285,8 @@ td.num{font-size:17px}
 .calbar span{flex:1;min-width:140px}
 .calbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.dow{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
-.wk{grid-column:1/-1;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.dow{text-align:center;font-size:12px;font-weight:600;color:var(--steel-deep)}
+.wk{grid-column:1/-1;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--steel-deep)}
 .day{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:3px;min-width:0;min-height:62px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
 .day.today{background:var(--paper);border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep)}
 .day.over-drop{border-color:var(--steel-deep);background:var(--steel-soft)}
@@ -369,12 +369,33 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .set{grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) 24px 38px;gap:3px}
 }
 
+/* ---------- screens that open as a pop-up over the page: the page stays, blurred, behind ---------- */
+#modal:empty{display:none}
+.mshade{position:fixed;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--ink) 28%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overscroll-behavior:contain;animation:mshade-in .3s ease}
+.mpanel{background:var(--bg);width:100%;max-width:720px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);box-shadow:var(--lift);animation:mpanel-in .4s cubic-bezier(.2,.9,.3,1.08)}
+.mpanel .top{margin-bottom:10px}
+.mpanel h1{font-size:34px}
+.mpanel h2{color:var(--accent-ink)}
+.mpanel p.mute+.field,.mpanel p.mute+label.field{margin-top:12px}
+.mshade.still,.mshade.still .mpanel{animation:none}
+.mshade.leaving{animation:mshade-out .2s ease forwards}
+.mshade.leaving .mpanel{animation:mpanel-out .2s ease-in forwards}
+@keyframes mshade-in{from{opacity:0}to{opacity:1}}
+@keyframes mshade-out{from{opacity:1}to{opacity:0}}
+@keyframes mpanel-in{from{opacity:0;transform:translateY(56px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(40px) scale(.97)}}
+body.modal-open,body.modal-open #scroll{overflow:hidden}
+
 /* ---------- tablets and wider: the pop-up floats with space all round ---------- */
 @media (min-width:600px){
   .shade{align-items:center;padding:24px}
   .m{grid-template-columns:minmax(76px,128px) minmax(0,1fr) 38px;column-gap:12px}
   .sheet{border-radius:14px;max-height:calc(100% - 8px);padding:18px 20px 20px}
   .sheet::before{display:none}
+  .mshade{align-items:center;padding:24px}
+  .mpanel{border-radius:18px;max-height:calc(100% - 8px);padding:22px 28px 28px}
+  @keyframes mpanel-in{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.96)}}
 }
 
 /* ---------- very narrow phones: keep all five tab labels on one line ---------- */

@@ -108,7 +108,7 @@ function closeSheet(){ sheetCtx = null; $('#sheet').innerHTML = ''; }
 /* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
 let swipe = null;
 document.addEventListener('touchstart', ev => {
-  const sh = ev.target.closest && ev.target.closest('.sheet');
+  const sh = ev.target.closest && ev.target.closest('.sheet, .mpanel');
   swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
@@ -128,16 +128,21 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(closeSheet, 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : closeSheet, 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
 document.addEventListener('touchcancel', swipeEnd);
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#sheet .sheet')) closeSheet(); });
+document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; if ($('#sheet .sheet')) closeSheet(); else if ($('#modal .mpanel')) ACT.back(); });
 function ask(title, body, okLabel, fn, danger = true){
   sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">Cancel</button>`, { ok:fn });
 }
-const head = (title, right = '') => `<div class="top">${trail.length ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
+/* headCtx is set while a screen is drawn under or inside a pop-up, so each shows the right button. */
+let headCtx = null;
+const head = (title, right = '') => {
+  const c = headCtx || { back:trail.length > 0 };
+  return `<div class="top">${c.modal ? '<button class="btn sm" data-act="back" aria-label="Close">Close</button>' : c.back ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
+};
 const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join('');
 
 /* An edit that changed nothing is not kept. */
@@ -158,13 +163,22 @@ function tidy(){
 const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
 const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
 const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
-const nudgeY = d => setY(getY() + d);
+const nudgeY = d => { const m = $('#modal .mpanel'); if (m) m.scrollTop += d; else setY(getY() + d); };
 const fitNav = () => { const n = $('nav'), b = $('#livebar'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); document.documentElement.style.setProperty('--bandh', (b ? b.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
-function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
+/* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
+const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary']);
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
+/* Closing a pop-up fades it out first, then goes back. */
+function closeModal(next){
+  const m = $('#modal .mshade');
+  if (!m || !POP.has(view.name)) return next();
+  if (m.classList.contains('leaving')) return;
+  m.classList.add('leaving'); setTimeout(next, 200);
+}
 function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
 /* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
 function dropDraft(){ if (draft && ![view, ...trail].some(v => v.name === 'workout' && v.arg === draft.id)) draft = null; }
@@ -176,6 +190,7 @@ function leaving(next, fromAnywhere){
   next();
 }
 
+let modalKey = '';
 function render(){
   cache = new Map();
   if (!S) return;
@@ -183,12 +198,29 @@ function render(){
   const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['analyze','Analyze'],['settings','Settings']]
     : [['build','Plan'],['progress','Progress'],['train','Train'],['analyze','Analyze'],['settings','Settings']];   /* Train in the middle of the tab bar */
   const rootName = trail.length ? trail[0].name : view.name;
-  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
+  /* A pop-up screen draws the screen under it (the nearest one in the trail that is not a pop-up) and itself on top. */
+  let under = -1;
+  if (POP.has(view.name)) for (let i = trail.length - 1; i >= 0; i--) if (!POP.has(trail[i].name)){ under = i; break; }
+  const baseName = under >= 0 ? trail[under].name : view.name;
+  const shape = baseName === 'build' ? 'wide' : baseName === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(baseName) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
   document.body.classList.add('signed-in');
+  let page, popup = '';
+  if (under >= 0){
+    const real = view; view = trail[under]; headCtx = { back:under > 0 };
+    try { page = SCREENS[view.name](view.arg); } finally { view = real; }
+    headCtx = { modal:true };
+    try { popup = SCREENS[view.name](view.arg); } finally { headCtx = null; }
+  } else page = SCREENS[view.name](view.arg);
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
-    + SCREENS[view.name](view.arg)
+    + page
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
+  /* The pop-up keeps its scroll position and does not play its opening motion again when it is only redrawn. */
+  const old = $('#modal .mpanel'), top = old ? old.scrollTop : 0, key = popup ? view.name + JSON.stringify(view.arg || '') : '', same = !!old && key === modalKey;
+  modalKey = key;
+  $('#modal').innerHTML = popup ? `<div class="mshade${same ? ' still' : ''}" data-act="mshade"><div class="mpanel" role="dialog" aria-modal="true">${popup}</div></div>` : '';
+  if (popup && same) $('#modal .mpanel').scrollTop = top;
+  document.body.classList.toggle('modal-open', !!popup);
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
   liveBar();
   fitNav();
@@ -659,7 +691,8 @@ const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
   ok(){ const f = sheetCtx.ok; closeSheet(); f(); },
-  back: () => leaving(back), tab: d => leaving(() => tab(d.k), true),
+  back: () => leaving(() => closeModal(back)),
+  mshade(d, el, ev){ if (ev.target === el) ACT.back(); }, tab: d => leaving(() => tab(d.k), true),
   forgot(){ ask('Erase and start over?', 'The password cannot be recovered. This deletes the data on this device. If you have a backup whose password you remember, you can restore it afterwards.', 'Erase everything', async () => { await wipeBlob(); gate(); }); },
   lock: async () => { await flush(); gate(); },
   erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },

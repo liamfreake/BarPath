@@ -307,8 +307,8 @@ td.num{font-size:17px}
 .calbar span{flex:1;min-width:140px}
 .calbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.dow{text-align:center;font-size:12px;font-weight:600;color:var(--mute)}
-.wk{grid-column:1/-1;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.dow{text-align:center;font-size:12px;font-weight:600;color:var(--steel-deep)}
+.wk{grid-column:1/-1;margin-top:8px;font-size:12.5px;font-weight:600;color:var(--steel-deep)}
 .day{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:3px;min-width:0;min-height:62px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
 .day.today{background:var(--paper);border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep)}
 .day.over-drop{border-color:var(--steel-deep);background:var(--steel-soft)}
@@ -391,12 +391,33 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .set{grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) 24px 38px;gap:3px}
 }
 
+/* ---------- screens that open as a pop-up over the page: the page stays, blurred, behind ---------- */
+#modal:empty{display:none}
+.mshade{position:fixed;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--ink) 28%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overscroll-behavior:contain;animation:mshade-in .3s ease}
+.mpanel{background:var(--bg);width:100%;max-width:720px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);box-shadow:var(--lift);animation:mpanel-in .4s cubic-bezier(.2,.9,.3,1.08)}
+.mpanel .top{margin-bottom:10px}
+.mpanel h1{font-size:34px}
+.mpanel h2{color:var(--accent-ink)}
+.mpanel p.mute+.field,.mpanel p.mute+label.field{margin-top:12px}
+.mshade.still,.mshade.still .mpanel{animation:none}
+.mshade.leaving{animation:mshade-out .2s ease forwards}
+.mshade.leaving .mpanel{animation:mpanel-out .2s ease-in forwards}
+@keyframes mshade-in{from{opacity:0}to{opacity:1}}
+@keyframes mshade-out{from{opacity:1}to{opacity:0}}
+@keyframes mpanel-in{from{opacity:0;transform:translateY(56px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(40px) scale(.97)}}
+body.modal-open,body.modal-open #scroll{overflow:hidden}
+
 /* ---------- tablets and wider: the pop-up floats with space all round ---------- */
 @media (min-width:600px){
   .shade{align-items:center;padding:24px}
   .m{grid-template-columns:minmax(76px,128px) minmax(0,1fr) 38px;column-gap:12px}
   .sheet{border-radius:14px;max-height:calc(100% - 8px);padding:18px 20px 20px}
   .sheet::before{display:none}
+  .mshade{align-items:center;padding:24px}
+  .mpanel{border-radius:18px;max-height:calc(100% - 8px);padding:22px 28px 28px}
+  @keyframes mpanel-in{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.96)}}
 }
 
 /* ---------- very narrow phones: keep all five tab labels on one line ---------- */
@@ -479,6 +500,7 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 <body>
 <div id="livebar"></div>
 <div id="scroll"><main id="app"></main></div>
+<div id="modal"></div>
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
 <div id="update" role="status"></div>
@@ -1221,7 +1243,7 @@ function closeSheet(){ sheetCtx = null; $('#sheet').innerHTML = ''; }
 /* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
 let swipe = null;
 document.addEventListener('touchstart', ev => {
-  const sh = ev.target.closest && ev.target.closest('.sheet');
+  const sh = ev.target.closest && ev.target.closest('.sheet, .mpanel');
   swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
@@ -1241,16 +1263,21 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(closeSheet, 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : closeSheet, 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
 document.addEventListener('touchcancel', swipeEnd);
-document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#sheet .sheet')) closeSheet(); });
+document.addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; if ($('#sheet .sheet')) closeSheet(); else if ($('#modal .mpanel')) ACT.back(); });
 function ask(title, body, okLabel, fn, danger = true){
   sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">Cancel</button>`, { ok:fn });
 }
-const head = (title, right = '') => `<div class="top">${trail.length ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
+/* headCtx is set while a screen is drawn under or inside a pop-up, so each shows the right button. */
+let headCtx = null;
+const head = (title, right = '') => {
+  const c = headCtx || { back:trail.length > 0 };
+  return `<div class="top">${c.modal ? '<button class="btn sm" data-act="back" aria-label="Close">Close</button>' : c.back ? '<button class="btn sm" data-act="back" aria-label="Back">‹ Back</button>' : ''}<h1>${esc(title)}</h1>${right}</div>`;
+};
 const options = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? 'selected' : ''}>${esc(l)}</option>`).join('');
 
 /* An edit that changed nothing is not kept. */
@@ -1271,13 +1298,22 @@ function tidy(){
 const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
 const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
 const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
-const nudgeY = d => setY(getY() + d);
+const nudgeY = d => { const m = $('#modal .mpanel'); if (m) m.scrollTop += d; else setY(getY() + d); };
 const fitNav = () => { const n = $('nav'), b = $('#livebar'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); document.documentElement.style.setProperty('--bandh', (b ? b.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
-function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); setY(0); }
+/* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
+const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary']);
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
+/* Closing a pop-up fades it out first, then goes back. */
+function closeModal(next){
+  const m = $('#modal .mshade');
+  if (!m || !POP.has(view.name)) return next();
+  if (m.classList.contains('leaving')) return;
+  m.classList.add('leaving'); setTimeout(next, 200);
+}
 function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
 /* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
 function dropDraft(){ if (draft && ![view, ...trail].some(v => v.name === 'workout' && v.arg === draft.id)) draft = null; }
@@ -1289,6 +1325,7 @@ function leaving(next, fromAnywhere){
   next();
 }
 
+let modalKey = '';
 function render(){
   cache = new Map();
   if (!S) return;
@@ -1296,12 +1333,29 @@ function render(){
   const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['analyze','Analyze'],['settings','Settings']]
     : [['build','Plan'],['progress','Progress'],['train','Train'],['analyze','Analyze'],['settings','Settings']];   /* Train in the middle of the tab bar */
   const rootName = trail.length ? trail[0].name : view.name;
-  const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
+  /* A pop-up screen draws the screen under it (the nearest one in the trail that is not a pop-up) and itself on top. */
+  let under = -1;
+  if (POP.has(view.name)) for (let i = trail.length - 1; i >= 0; i--) if (!POP.has(trail[i].name)){ under = i; break; }
+  const baseName = under >= 0 ? trail[under].name : view.name;
+  const shape = baseName === 'build' ? 'wide' : baseName === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(baseName) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
   document.body.classList.add('signed-in');
+  let page, popup = '';
+  if (under >= 0){
+    const real = view; view = trail[under]; headCtx = { back:under > 0 };
+    try { page = SCREENS[view.name](view.arg); } finally { view = real; }
+    headCtx = { modal:true };
+    try { popup = SCREENS[view.name](view.arg); } finally { headCtx = null; }
+  } else page = SCREENS[view.name](view.arg);
   $('#app').innerHTML = (inArtifact ? '<div class="note">Preview. What you enter stays in this browser and will not carry over to the installed app unless you back it up and restore it.</div>' : '')
-    + SCREENS[view.name](view.arg)
+    + page
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
+  /* The pop-up keeps its scroll position and does not play its opening motion again when it is only redrawn. */
+  const old = $('#modal .mpanel'), top = old ? old.scrollTop : 0, key = popup ? view.name + JSON.stringify(view.arg || '') : '', same = !!old && key === modalKey;
+  modalKey = key;
+  $('#modal').innerHTML = popup ? `<div class="mshade${same ? ' still' : ''}" data-act="mshade"><div class="mpanel" role="dialog" aria-modal="true">${popup}</div></div>` : '';
+  if (popup && same) $('#modal .mpanel').scrollTop = top;
+  document.body.classList.toggle('modal-open', !!popup);
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
   liveBar();
   fitNav();
@@ -1690,7 +1744,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version be707d3</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version d388014</p>`;
   }
 });
 
@@ -1772,7 +1826,8 @@ const ACT = {
   shade(d, el, ev){ if (ev.target === el) closeSheet(); },
   close: closeSheet,
   ok(){ const f = sheetCtx.ok; closeSheet(); f(); },
-  back: () => leaving(back), tab: d => leaving(() => tab(d.k), true),
+  back: () => leaving(() => closeModal(back)),
+  mshade(d, el, ev){ if (ev.target === el) ACT.back(); }, tab: d => leaving(() => tab(d.k), true),
   forgot(){ ask('Erase and start over?', 'The password cannot be recovered. This deletes the data on this device. If you have a backup whose password you remember, you can restore it afterwards.', 'Erase everything', async () => { await wipeBlob(); gate(); }); },
   lock: async () => { await flush(); gate(); },
   erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },
