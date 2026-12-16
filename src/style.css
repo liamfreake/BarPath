@@ -516,3 +516,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .card.dragany .exhead{padding-bottom:10px;border-bottom:2px solid var(--edge)}
 .card.dragany .exhead h3{font-size:26px;line-height:1.1}
 .pweeks>.wcol:first-child .pweek{border-top:0;margin-top:0;padding-top:8px}
+
+.card.shut{cursor:pointer}
+.card.shut .mute{margin-bottom:0}
+.exbody.grow{display:grid;animation:unfold .38s cubic-bezier(.4,0,.2,1)}
+.exbody.grow>.exin{min-height:0;overflow:hidden}

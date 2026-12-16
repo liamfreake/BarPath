@@ -184,7 +184,7 @@ const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
 /* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
 const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary', 'exercises', 'exercise', 'liftinfo']);
-function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; if (name === 'blockedit' || name === 'occedit') view.snap = JSON.stringify([S.workouts, S.plans]); render(); if (!POP.has(name)) setY(0); }
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; if (name === 'workout' || name === 'blockedit' || name === 'occedit') opened = new WeakSet(); if (name === 'blockedit' || name === 'occedit') view.snap = JSON.stringify([S.workouts, S.plans]); render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 /* Closing a pop-up fades it out first, then goes back. */
 function closeModal(next){
@@ -634,14 +634,16 @@ function calcText(ex, r){
   const w = prescribe(ex, aimed(ex.id, r), maxOf(ex.id), set_().bodyweight, incOf(ex));
   return w == null ? '' : `${ex.bw ? '+' : ''}${fmt(w)} ${u()}`;
 }
-/* Exercise cards in the planner can be folded to a name and a line of sets. Kept here, not in the saved data. */
-const folded = new WeakSet();
+/* Exercise cards in the planner start folded to a name and a line of sets; tapping one opens it. Kept here, not in the saved data.
+   `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
+let opened = new WeakSet();
+const growing = new WeakSet();
 function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
-    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
-    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
+    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = !opened.has(it), grow = growing.delete(it);
+    let h = `<div class="card dragany ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button>`}</div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin">${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     if (!cardio && ex.by) it.rows = it.rows.map(r => retarget(r, ex.by));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
@@ -659,7 +661,7 @@ function editorItems(items, planned, weeksFor){
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
     });
-    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div>`;
+    return h + `<div class="row" style="margin-top:12px"><button class="btn sm" data-act="addrow" data-i="${i}" ${note ? 'data-warm="1"' : ''}>${note ? 'Add warm-up' : 'Add set group'}</button>${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
   }).join('');
 }
 const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];
@@ -743,9 +745,9 @@ const ACT = {
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
-  fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (folded.has(it)) folded.delete(it); else folded.add(it); render(); },
-  foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') folded.add(it); else folded.delete(it); }); render(); },
-  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
+  fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (opened.has(it)) opened.delete(it); else { opened.add(it); growing.add(it); } render(); },
+  foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') opened.delete(it); else if (!opened.has(it)){ opened.add(it); growing.add(it); } }); render(); },
+  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { const it = { exId:id, ss:false, rows:[newRow(exOf(id), type)] }; w.items.push(it); opened.add(it); save(); render(); }, type === 'cardio'); },
   addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },

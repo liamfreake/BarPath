@@ -20,7 +20,7 @@ function stopReorder(){
   if (!reorder) return;
   cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.card.classList.remove('dragging'); markDrop(null);
   document.body.classList.remove('reordering');
-  reorder = null;
+  reorder = null; lastReorder = Date.now();
 }
 function beginReorder(card, kind, x, y, id, capture){
   stopReorder();
@@ -36,6 +36,7 @@ function moveReorder(x, y){
   reorder.ghost.style.left = x + 'px'; reorder.ghost.style.top = y + 'px';
   aim(x, y);
 }
+let lastReorder = 0;
 function endReorder(){
   const { kind, from, to } = reorder, list = listFor(kind);
   stopReorder();
@@ -70,7 +71,7 @@ document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.tar
    for a moment first, so that swiping still scrolls the page. */
 const grabbable = ev => {
   const t = ev.target;
-  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]')) return null;
+  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]:not(.mshade)')) return null;     /* the pop-up's own backdrop is not a control */
   const card = t.closest('[data-ritem].dragany');
   return card || null;
 };
@@ -247,4 +248,11 @@ document.addEventListener('keydown', ev => {
   if (!moveBlockTo(i, earlier ? i - 1 : i + 2)) return;
   const again = document.querySelector(`.blocks > .blk[data-bi="${earlier ? i - 1 : i + 1}"] button`);
   if (again) again.focus();
+});
+
+/* A folded exercise card opens when it is tapped anywhere. A drag that ends on it does not count. */
+document.addEventListener('click', ev => {
+  const c = ev.target.closest && ev.target.closest('.card.shut[data-ritem]');
+  if (!c || reorder || Date.now() - lastReorder < 300) return;
+  ACT.fold({ i:c.dataset.ritem });
 });
