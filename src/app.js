@@ -183,7 +183,7 @@ addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
 /* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
-const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary', 'exercises', 'exercise']);
+const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary', 'exercises', 'exercise', 'liftinfo']);
 function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 /* Closing a pop-up fades it out first, then goes back. */
@@ -733,7 +733,7 @@ const ACT = {
   golive(){ closeSheet(); tab('train'); go('live'); },
   swapstart(){ const f = sheetCtx && sheetCtx.retry; closeSheet(); if (f){ S.active = null; save(); f(); } },
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
-  startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
+  startw(d){ closeSheet(); const w = workoutById(d.id), go_ = () => startSession({ workout:w }); if (POP.has(view.name)) closeModal(go_); else go_(); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },

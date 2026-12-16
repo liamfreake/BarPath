@@ -119,7 +119,7 @@ function liftMinutes(w){
   return Math.max(5, Math.round(m / 5) * 5);
 }
 const liftTime = w => { const m = liftMinutes(w); return '~' + (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'); };
-const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span><span class="mute tag">${liftTime(w)}</span></button>`;
+const liftItem = w => `<button class="item lift" data-act="liftinfo" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span><span class="mute tag">${liftTime(w)}</span></button>`;
 function liftList(q){
   const t = String(q || '').trim().toLowerCase();
   const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
@@ -129,7 +129,7 @@ function yourLifts(){
   const all = orderedLifts(), top = all.slice(0, 3);
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${liftTime(w)}</span></button>`).join('')}</div>`;
+  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="liftinfo" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${liftTime(w)}</span></button>`).join('')}</div>`;
   if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
   return h;
 }
@@ -200,7 +200,17 @@ function liftFromSession(s, name){
   return { id:uid(), name, type:s.type || 'workout', created:Date.now(), items };
 }
 
+/* Tapping a lift shows what is in it, with a Start button, in a pop-up over the Train screen. */
+if (typeof SCREENS !== 'undefined') SCREENS.liftinfo = id => {
+  const w = workoutById(id);
+  if (!w) return head('Lift') + '<p class="mute">That lift no longer exists.</p>';
+  const n = w.items.length;
+  return head(w.name || 'Untitled lift') + `<p class="mute">${esc(typeName(w.type))}, ${n} ${n === 1 ? 'exercise' : 'exercises'}, about ${liftTime(w).slice(1)}</p>
+    <ul class="lifts">${w.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
+    <button class="btn pri wide" data-act="startw" data-id="${esc(w.id)}">Start</button>`;
+};
 Object.assign(ACT, {
+  liftinfo(d){ closeSheet(); go('liftinfo', d.id); },
   seeall(){
     sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div>`);
   },
