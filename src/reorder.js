@@ -40,7 +40,7 @@ let lastReorder = 0;
 function endReorder(){
   const { kind, from, to } = reorder, list = listFor(kind);
   stopReorder();
-  if (list && to != null){ dropItem(list, from, to); save(); render(); }
+  if (list && to != null){ dropItem(list, from, to); save(); render(); if (kind === 'live' && sheetCtx && sheetCtx.redraw) sheetCtx.redraw(); }
 }
 function scrollWhileHeld(){
   if (!reorder) return;
@@ -135,7 +135,7 @@ document.addEventListener('keydown', ev => {
   ev.preventDefault();
   const list = listFor(g.dataset.grip), i = +g.dataset.ri, up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  dropItem(list, i, up ? i - 1 : i + 2); save(); render();
+  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (g.dataset.grip === 'live' && sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
   const again = document.querySelector(`.grip[data-grip="${g.dataset.grip}"][data-ri="${up ? i - 1 : i + 1}"]`);
   if (again) again.focus();
 });

@@ -538,3 +538,168 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .card.closing .exhead .fold{opacity:0;transition:opacity .15s}
 .card.dragany .exhead{min-height:34px;align-items:center}
 @keyframes foldup{from{grid-template-rows:1fr;opacity:1}to{grid-template-rows:0fr;opacity:0}}
+
+/* ---------- workout in progress: one exercise at a time ---------- */
+#app.live{padding-top:0;padding-bottom:0}
+body.on-live #toast{bottom:calc(var(--navh,0px) + 96px)}
+.lv{display:flex;flex-direction:column;min-height:calc(100dvh - var(--navh,0px))}
+.lvhead{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 0 2px}
+.lvtop{display:flex;align-items:center;gap:6px;min-height:44px}
+.lvtop h1{flex:1;min-width:0;font-size:32px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+.lvtime{flex:none;font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--accent-ink);letter-spacing:.4px;padding:0 2px 0 6px}
+.lvicon{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);transition:background-color .15s,transform .15s}
+.lvicon:active{background:var(--paper);transform:scale(.92)}
+.lvicon svg{width:24px;height:24px}
+.lvtop .lvicon:first-child{margin-left:-8px}
+.lvtop .lvicon:last-child{margin-right:-8px}
+@media (hover:hover){.lvicon:hover{background:var(--paper)}}
+
+/* the progress bar: a slit where each group starts */
+.lvbar{display:flex;align-items:center;gap:4px;margin:2px 0 0;border-radius:6px}
+.lvseg{flex:1 1 0;min-width:12px;border:0;background:none;padding:10px 0;display:flex;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lvseg .trk{position:relative;display:block;width:100%;height:8px;border-radius:4px;background:var(--steel-soft);overflow:hidden;transition:height .3s cubic-bezier(.4,0,.2,1),background-color .3s}
+.lvseg .trk i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:inherit;background:var(--accent);transition:width .65s cubic-bezier(.4,0,.2,1)}
+.lvseg.cur .trk{height:14px;border-radius:5px;background:var(--steel);box-shadow:inset 0 0 0 1.5px var(--steel-deep)}
+.lvseg.cur .trk i{border-radius:4px 0 0 4px}
+.lvseg.cur.full .trk i{border-radius:4px}
+.lvseg.arrive .trk{animation:segin .4s cubic-bezier(.3,1.4,.5,1)}
+@keyframes segin{from{height:8px}}
+.lvseg.skip .trk{background:repeating-linear-gradient(-45deg,var(--steel-soft) 0 4px,transparent 4px 8px)}
+.lvseg:active .trk{filter:brightness(.92)}
+@media (hover:hover){.lvseg:hover .trk{filter:brightness(.95)}}
+.lvbar.cheer .lvseg .trk i{animation:cheer .9s ease-out .5s}
+@keyframes cheer{0%{filter:none}35%{filter:brightness(1.45) saturate(1.2)}100%{filter:none}}
+
+/* the exercise on screen */
+#app.live{--padx:max(14px,env(safe-area-inset-left))}
+.lvstage{flex:1;display:flex;flex-direction:column;position:relative;overflow-x:clip;touch-action:pan-y;margin:0 calc(-1 * var(--padx))}
+.lvslide{flex:1;display:flex;flex-direction:column;padding:10px var(--padx) 14px;background:var(--bg);position:relative;z-index:1}
+.lvghost,.lvpeek{z-index:0}
+body.lvswiping .lvslide{will-change:transform}
+body.lvswiping{-webkit-user-select:none;user-select:none}
+.lvkick{display:flex;align-items:center;gap:6px;min-height:34px;font-size:12.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--hint)}
+.lvkick span{flex:1;min-width:0}
+.lvnav{flex:none;width:38px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);color:var(--ink);transition:transform .15s,opacity .2s}
+.lvnav svg{width:18px;height:18px}
+.lvnav:active{transform:scale(.92)}
+.lvnav:disabled{opacity:.35;cursor:default;transform:none}
+.lvtitle{display:block;width:100%;background:none;border:0;padding:2px 0 0;text-align:left;font:700 40px/1.04 var(--num);color:var(--ink);letter-spacing:.2px;text-wrap:balance}
+.lvtitle .chev{color:var(--hint);font-weight:600;margin-left:6px;display:inline-block;transition:transform .2s}
+@media (hover:hover){.lvtitle:hover .chev{transform:translateX(3px)}}
+.lvmates{margin:10px 0 2px}
+.lvmates button{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lvmates b{font-family:var(--num);font-size:16px;margin-right:2px}
+.lvrx{margin-top:6px;font-weight:600;color:var(--mute);font-size:14.5px}
+.lvlast{margin-top:2px;font-size:13px;color:var(--hint)}
+
+/* the set to do now, large */
+.lvnow{margin-top:20px}
+.lvnow .k{display:block;font-size:12.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink)}
+.lvnow b{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 2px;font:700 64px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--ink);margin-top:2px}
+.lvnow b small{font-size:24px;color:var(--mute);margin:0 6px 0 4px;letter-spacing:.3px}
+.lvnow b small.plus{color:var(--accent-ink)}
+.lvnow b i{font-style:normal;font-size:40px;color:var(--hint);margin:0 8px 0 0}
+.lvnow .how{display:block;margin-top:4px;font-size:15px;font-weight:600;color:var(--mute)}
+.lvnow.fin .k{color:var(--accent-ink)}
+.lvnow.fin b{color:var(--accent-ink);align-items:center;gap:10px}
+.lvnow.fin b svg{width:50px;height:50px}
+.lvnow.skip .k{color:var(--hint)}
+.lvnow.skip b{color:var(--hint)}
+.lvnow.bump{animation:nowin .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes nowin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.lvnow.fin.bump svg .tk{stroke-dasharray:24;animation:draw .45s .1s cubic-bezier(.4,0,.2,1) both}
+@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+
+/* its sets, near the bottom of the screen */
+.lvsets{margin-top:auto;padding-top:22px}
+.lsets{display:grid;gap:4px}
+.lset{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr) 54px;gap:6px;align-items:center;padding:5px;border-radius:var(--r3);transition:background-color .3s,box-shadow .3s}
+.lset.head{padding:0 5px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--hint);text-align:center}
+.lset input,.lset select{min-height:54px;padding:2px;text-align:center;text-align-last:center;font:700 23px var(--num);font-variant-numeric:tabular-nums;transition:border-color .3s,background-color .3s}
+.lset input::placeholder{font-weight:500;color:var(--hint);opacity:.85}
+.lset select{background-image:none;font-size:21px}
+.lset .n{min-height:54px;border:0;border-radius:var(--r2);background:var(--steel-soft);font:700 20px var(--num);color:var(--ink);transition:transform .15s}
+.lset .n:active{transform:scale(.92)}
+.lset.warm .n{background:none;box-shadow:inset 0 0 0 2px var(--steel-deep)}
+.lset .ok{min-height:54px;display:grid;place-items:center;border:2px solid var(--edge);border-radius:var(--r2);background:var(--field);color:var(--edge);transition:background-color .2s,border-color .2s,color .2s,transform .15s}
+.lset .ok svg{width:26px;height:26px;opacity:.3;transition:opacity .2s}
+.lset .ok:active{transform:scale(.9)}
+.lset.now{background:var(--paper);box-shadow:inset 0 0 0 1.5px var(--line)}
+.lset.now .ok{border-color:var(--accent-ink);color:var(--accent-ink)}
+.lset.now .ok svg{opacity:.75}
+.lset.done .ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.lset.done .ok svg{opacity:1}
+.lset.done input,.lset.done select{border-color:var(--accent-ink);background:var(--steel-soft)}
+.lset .speed{grid-column:2/-1}
+.lset.arrive{animation:rowin .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes rowin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.lset.pop{animation:rowflash .9s ease-out var(--d,0ms) backwards}
+.lset.pop .ok{animation:tickpop .45s cubic-bezier(.3,1.6,.5,1) var(--d,0ms) backwards}
+.lset.pop .ok .tk{stroke-dasharray:24;animation:draw .35s cubic-bezier(.4,0,.2,1) calc(var(--d,0ms) + 60ms) backwards}
+@keyframes tickpop{from{transform:scale(.7);background:var(--field);border-color:var(--edge);color:var(--edge)}60%{transform:scale(1.1)}to{transform:none}}
+@keyframes rowflash{from{background:rgba(25,100,50,.2)}to{background:transparent}}
+.lvadd{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;margin-top:6px;border:1px dashed var(--edge);border-radius:var(--r2);background:none;color:var(--mute);font-weight:600;transition:background-color .15s,transform .15s}
+.lvadd svg{width:18px;height:18px}
+.lvadd:active{transform:scale(.98);background:var(--paper)}
+@media (hover:hover){.lvadd:hover{background:var(--paper);color:var(--ink)}}
+.lvempty{justify-content:center;text-align:left}
+.lvempty h2{margin:6px 0 6px;color:var(--ink)!important}
+.lvfirst{margin-top:18px;min-height:56px;font-size:17px}
+.lvfirst svg{width:20px;height:20px}
+
+/* Skip, Replace, Complete all sets */
+.lvacts{position:sticky;bottom:var(--navh,0px);z-index:6;display:flex;gap:8px;padding:10px 0 20px;background:var(--bg)}
+.lvacts::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(to top,var(--bg),rgba(255,253,243,0));pointer-events:none}
+.lvbtn{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 6px;border:1px solid var(--edge);border-radius:var(--r3);background:var(--paper);color:var(--ink);font-size:13.5px;font-weight:600;transition:transform .15s,background-color .2s,opacity .2s}
+.lvbtn svg{width:22px;height:22px}
+.lvbtn:active{transform:scale(.95)}
+.lvbtn:disabled{opacity:.4;cursor:default;transform:none}
+.lvbtn.pri{flex:2 1 0;flex-direction:row;gap:7px;background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent);font-size:15.5px;white-space:nowrap}
+.lvbtn.pri svg{width:20px;height:20px;flex:none}
+.lvbtn.pri:active{background:var(--accent-hi)}
+.lvbtn.fin{font-size:18px}
+.lvbtn.swap{animation:btnin .4s cubic-bezier(.3,1.4,.5,1)}
+@keyframes btnin{from{opacity:.2;transform:scale(.94)}to{opacity:1;transform:none}}
+@media (hover:hover){.lvbtn:not(:disabled):not(.pri):hover{background:var(--steel-soft)}}
+
+/* opening the screen */
+.lv.enter .lvhead{animation:lvdown .45s cubic-bezier(.2,.8,.2,1) backwards}
+.lv.enter .lvslide{animation:lvup .5s .05s cubic-bezier(.2,.8,.2,1) backwards}
+.lv.enter .lvacts{animation:lvup .5s .12s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes lvdown{from{opacity:0;transform:translateY(-10px)}}
+@keyframes lvup{from{opacity:0;transform:translateY(16px)}}
+
+/* the options sheet: every exercise, in order */
+.lvmeta{margin:-4px 0 10px}
+.ovlist{display:grid;gap:6px;margin-bottom:12px}
+.ovrow{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);padding-left:4px;transition:opacity .2s}
+.ovrow.ss{border-left:3px solid var(--steel-deep)}
+.ovrow.cur{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
+.ovrow.over:not(.cur){opacity:.7}
+.ovgo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 4px;border:0;background:none;text-align:left;color:var(--ink)}
+.ovgo h3{flex:1;min-width:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovgo .tag{font-size:14px;color:var(--steel-deep);margin-right:6px}
+.ovgo .mute{flex:none;font-size:13px}
+.ovrow.drop-before{box-shadow:0 -3px 0 var(--accent-ink)}
+.ovrow.drop-after{box-shadow:0 3px 0 var(--accent-ink)}
+.lvend{margin-top:6px}
+.lvend .btn{width:100%}
+.sheet .btn.wide svg{width:18px;height:18px}
+
+@media (pointer:fine){
+  .lset input,.lset select,.lset .n,.lset .ok{min-height:46px}
+  .lvbtn{min-height:52px}
+}
+@media (hover:hover) and (pointer:fine){.lvacts{bottom:0}}
+@media (min-width:900px) and (min-height:501px){
+  #app.live{--padx:32px}
+  body.on-live #toast{bottom:96px}
+  .lv{min-height:100dvh}
+  .lvacts{bottom:0}
+  .lvhead{padding-top:22px}
+  .lvtop h1{font-size:38px}
+  .lvtime{font-size:34px}
+  .lvtitle{font-size:46px}
+  .lvacts{padding-bottom:22px}
+}
+@media (prefers-color-scheme:dark){.lvacts::before{background:linear-gradient(to top,var(--bg),rgba(20,28,35,0))}@keyframes rowflash{from{background:rgba(92,185,126,.22)}to{background:transparent}}}

@@ -220,6 +220,7 @@ function render(){
   const baseName = under >= 0 ? trail[under].name : view.name;
   const shape = baseName === 'build' ? 'wide' : baseName === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(baseName) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
+  $('#app').classList.toggle('live', baseName === 'live');
   document.body.classList.add('signed-in');
   let page, popup = '';
   if (under >= 0){
@@ -241,6 +242,7 @@ function render(){
   liveBar();
   fitNav();
   setY(y);
+  liveAfter();
 }
 
 /* ---------- sign in ---------- */
@@ -472,7 +474,7 @@ function finish(){
   a.items.forEach(it => it.sets.forEach(x => x.done ? done++ : open++));
   if (!done) return ask('Nothing logged yet', 'No set is marked done, so there is nothing to save.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going');
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
-    a.items.forEach(it => it.sets = it.sets.filter(x => x.done));
+    a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
     a.end = Date.now(); S.sessions.push(a); S.active = null;
     save(); trail = []; view = { name:'train' }; go('summary', a.id);
@@ -528,20 +530,7 @@ const SCREENS = {
     return h + explore();
   },
 
-  live(){
-    const a = S.active;
-    if (!a) return head('No workout in progress');
-    let h = head(a.name) + `<p class="mute" style="margin:-10px 0 12px"><span id="elapsed">${elapsed()}</span>${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>`;
-    const tags = supersetLabels(a.items);
-    a.items.forEach((item, i) => {
-      const ex = exOf(item.exId);
-      h += `<div class="card ${tags[i] ? 'ss' : ''} ${item.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row">${grip('live', i, ex.name)}<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-label="${esc(ex.name)}, view details"><h3>${esc(ex.name)} <span class="chev" aria-hidden="true">›</span></h3></button></div>
-        ${setRows(item, i, 'active')}
-        <div class="row"><button class="btn sm" data-act="addset" data-i="${i}">Add set</button><button class="btn sm" data-act="sub" data-i="${i}">Substitute</button><button class="btn sm bad" data-act="rmex" data-i="${i}">Remove</button>${i ? `<button class="btn sm" data-act="liveband" data-i="${i}">${item.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}</div></div>`;
-    });
-    if (!a.items.length) h += '<p class="mute">Add your first exercise to start logging.</p>';
-    return h + '<button class="btn wide" data-act="addex">Add exercise</button><button class="btn wide bad" data-act="discard">Cancel workout</button><button class="btn wide pri" data-act="finish">Finish workout</button>';
-  },
+  live(){ return liveScreen(); },
 
   workout(id){
     const w = workoutById(id);
@@ -783,39 +772,25 @@ const ACT = {
     S.plans.forEach(p => { p.entries.filter(e => e.workoutId === id).forEach(e => Object.keys(p.overrides).forEach(k => { if (k.startsWith(e.id + '|')) delete p.overrides[k]; })); p.entries = p.entries.filter(e => e.workoutId !== id); });
     save(); back(); }); },
 
-  addset(d){ const it = S.active.items[d.i], s = it.sets, p = s[s.length - 1]; s.push(blank(exOf(it.exId), { t: p && !p.warm && p.t ? { ...p.t } : undefined })); save(); render(); },
+  addset(d){ const it = S.active.items[d.i], s = it.sets, p = s[s.length - 1]; s.push(blank(exOf(it.exId), { t: p && !p.warm && p.t ? { ...p.t } : undefined })); liveFlash = [{ k:liveKey(it), j:s.length - 1, cls:'arrive' }]; save(); render(); },
   done(d){
     const item = sessionOf(d.sid).items[d.i], x = item.sets[d.j], ex = exOf(item.exId);
-    if (!x.done && isCardio(ex)){
-      if (x.min === '' && x.t) x.min = x.t.min ?? '';
-      if (!(+x.min > 0)) return toast('Enter the minutes first.');
-      if (d.sid === 'active' && x.t){
-        if (x.dist === '' && x.t.dist !== '' && x.t.dist != null) x.dist = +x.t.dist;
-        if (x.rpe == null && x.t.val !== '' && x.t.val != null && isFinite(+x.t.val)) x.rpe = +x.t.val;
-      }
-    } else if (!x.done){
-      if (d.sid === 'active'){
-        /* Anything left empty counts as the prescribed value. */
-        const g = suggest(item, +d.j), a = assumedFill(aimed(ex.id, x.t || {}), x.warm);
-        if (x.w === '') x.w = g.w === '' ? (isTimed(ex) ? 0 : '') : +g.w;
-        if (x.r === '') x.r = g.r !== '' ? +g.r : a.r ?? '';
-        if (x.rpe == null && a.rpe != null) x.rpe = a.rpe;
-        if ((x.v === '' || x.v == null) && a.v != null) x.v = a.v;
-      }
-      if (isTimed(ex) && x.w === '') x.w = 0;                      /* a hold with no weight added */
-      if (x.w === '' || !(+x.r >= 1)) return toast(isTimed(ex) ? 'Enter the seconds first.' : 'Enter weight and reps first.');
-      if (ex.bw && set_().bodyweight) x.bw = set_().bodyweight;
-      if (ex.bw && !set_().bodyweight) toast('Add your weight under Progress, Measurements for a better max.');
+    if (!x.done){
+      const err = fillSet(item, +d.j, d.sid === 'active');      /* anything left empty counts as the prescribed value */
+      if (err) return toast(err);
+      if (!isCardio(ex) && ex.bw && !set_().bodyweight) toast('Add your weight under Progress, Measurements for a better max.');
     }
-    x.done = !x.done; save(); render();
+    x.done = !x.done; save();
+    if (d.sid === 'active' && view.name === 'live') return liveTicked(+d.i, +d.j, x.done);
+    render();
   },
   setmenu(d){
     const x = sessionOf(d.sid).items[d.i].sets[d.j];
-    sheet(`<h2>Set options</h2><button class="btn wide" data-act="togglewarm" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">${x.warm ? 'Make it a working set' : 'Mark as warm-up'}</button><button class="btn wide bad" data-act="rmset" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">Delete set</button><button class="btn wide" data-act="close">Cancel</button>`);
+    sheet(`<h2>Set options</h2><button class="btn wide" data-act="togglewarm" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">${x.warm ? 'Make it a working set' : 'Mark as warm-up'}</button>${d.sid === 'active' ? '<button class="btn wide" data-act="attach">Form and bar speed analysis</button>' : ''}<button class="btn wide bad" data-act="rmset" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">Delete set</button><button class="btn wide" data-act="close">Cancel</button>`);
   },
   togglewarm(d){ const x = sessionOf(d.sid).items[d.i].sets[d.j]; x.warm = !x.warm; save(); closeSheet(); render(); },
   rmset(d){ sessionOf(d.sid).items[d.i].sets.splice(d.j, 1); save(); closeSheet(); render(); },
-  addex(){ picker('Add exercise', null, id => { const ex = exOf(id), sets = Array.from({ length:isCardio(ex) ? 1 : 3 }, () => blank(ex)); S.active.items.push({ exId:id, ss:false, sets }); save(); render(); }, S.active.type === 'cardio'); },
+  addex(){ picker('Add exercise', null, id => { const ex = exOf(id), sets = Array.from({ length:isCardio(ex) ? 1 : 3 }, () => blank(ex)); const it = { exId:id, ss:false, sets }; livePrep(1, false); S.active.items.push(it); S.active.at = liveKey(it); save(); render(); }, S.active.type === 'cardio'); },
   sub(d){
     const i = +d.i, old = S.active.items[i];
     picker(`Swap ${exOf(old.exId).name}`, old.exId, id => {
@@ -825,8 +800,9 @@ const ACT = {
       let rest = old.sets.filter(x => !x.done).map(x => !sameKind ? blank(ex) : isCardio(ex) ? { ...x } : { ...x, w:'', t: x.t && x.t.mode === 'wt' ? { reps:x.t.reps, repsHi:x.t.repsHi, mode:'none', val:'' } : x.t });
       if (!rest.length) rest = [blank(ex)];
       const next = { exId:id, ss:done.length ? false : old.ss, sets:rest };
+      livePrep(1, true);
       if (done.length){ old.sets = done; S.active.items.splice(i + 1, 0, next); } else S.active.items[i] = next;
-      save(); render();
+      S.active.at = liveKey(next); save(); render();
     });
   },
   rmex(d){ const it = S.active.items[d.i], go_ = () => { S.active.items.splice(d.i, 1); fixBands(S.active.items); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
@@ -885,6 +861,7 @@ function onEdit(el, committed){
     x[d.f] = d.f === 'rpe' ? (el.value === '' ? null : +el.value) : toNum(el.value);
     if (x.done && (x.min !== undefined ? x.min === '' : (x.w === '' && !isTimed(exOf(sessionOf(d.sid).items[d.i].exId))) || x.r === '')) { if (committed){ x.done = false; save(); render(); } return; }
     save(); if (committed) refresh();
+    if (d.sid === 'active') liveTyped();
   } else if (d.g){                            /* a block's progression */
     progEdit(el, committed);
   } else if (d.pw){                           /* one week of it, edited in the workout */

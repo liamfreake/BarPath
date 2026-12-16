@@ -22,7 +22,7 @@ logo = '<svg class="logo" viewBox="0 0 96 56" aria-hidden="true" focusable="fals
     f'<rect class="{c}" x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/>' for x, y, w, h, r, c in SHAPES) + "</svg>"
 
 core = strip("core.js") + strip("schedule.js").replace("if (typeof require !== 'undefined' && typeof estimate === 'undefined') Object.assign(globalThis, require('./core.js'));", "")
-app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "reorder.js", "presets.js", "progress.js", "sync.js")) + "\ngate();\n"
+app = "".join((src / f).read_text() for f in ("app.js", "plans.js", "calendar.js", "reorder.js", "presets.js", "live.js", "progress.js", "sync.js")) + "\ngate();\n"
 app = app.replace("__LOGO__", logo)
 app = app.replace("__BUILD__", hashlib.sha256(app.encode()).hexdigest()[:7])   # shown in Settings so you can tell which version is running
 html = f"""<!DOCTYPE html>
