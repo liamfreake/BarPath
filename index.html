@@ -279,6 +279,12 @@ td.num{font-size:17px}
 .blk.drop-ax{box-shadow:5px 0 0 var(--accent-ink)}
 .blockopen{margin-top:4px}
 .blockbody{padding:8px 0 4px}
+.blockopen.unfold,.blockopen.fold{display:grid}
+.blockopen.unfold>.blockbody,.blockopen.fold>.blockbody{min-height:0;overflow:hidden}
+.blockopen.unfold{animation:unfold .42s cubic-bezier(.4,0,.2,1)}
+@keyframes unfold{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
+.blockopen.fold{grid-template-rows:1fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .25s}
+.blockopen.fold.go{grid-template-rows:0fr;opacity:0}
 .blockbody h3{margin:14px 0 6px}
 .blockacts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .prog{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;margin-bottom:8px}
@@ -1684,7 +1690,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 9d67806</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version be707d3</p>`;
   }
 });
 
@@ -2025,7 +2031,8 @@ SCREENS.build = () => {
   }
   /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
   const oi = p.blocks.findIndex(b => b.id === view.open);
-  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
+  const unfold = view.unfold; view.unfold = false;     /* set by tapping a tile: the calendar and buttons grow open */
+  if (oi >= 0) h += `<div class="blockopen ${unfold ? 'unfold' : ''}" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -2116,7 +2123,14 @@ Object.assign(ACT, {
     save(); closeSheet();
     if (old) render(); else openBlock(b.id);
   },
-  block(d){ if (view.open === d.bid){ view.open = view.place = view.moved = null; render(); } else openBlock(d.bid); },
+  block(d){
+    if (view.open !== d.bid){ view.unfold = true; return openBlock(d.bid); }
+    const box = document.querySelector('.blockopen'), shut = () => { view.open = view.place = view.moved = null; render(); };
+    if (!box) return shut();
+    if (box.classList.contains('fold')) return;
+    box.classList.add('fold'); box.getBoundingClientRect(); box.classList.add('go');     /* folds shut, then the screen is redrawn */
+    setTimeout(shut, 300);
+  },
   copyblock(d){
     const p = curPlan(), b = copyBlock(S, p, d.bid, uid);
     save(); openBlock(b.id);

@@ -52,7 +52,8 @@ SCREENS.build = () => {
   }
   /* The open block's calendar sits under the whole list, so every block stays in view at the top. */
   const oi = p.blocks.findIndex(b => b.id === view.open);
-  if (oi >= 0) h += `<div class="blockopen" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
+  const unfold = view.unfold; view.unfold = false;     /* set by tapping a tile: the calendar and buttons grow open */
+  if (oi >= 0) h += `<div class="blockopen ${unfold ? 'unfold' : ''}" id="blk-${p.blocks[oi].id}">${blockBody(p, p.blocks[oi])}</div>`;
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
@@ -143,7 +144,14 @@ Object.assign(ACT, {
     save(); closeSheet();
     if (old) render(); else openBlock(b.id);
   },
-  block(d){ if (view.open === d.bid){ view.open = view.place = view.moved = null; render(); } else openBlock(d.bid); },
+  block(d){
+    if (view.open !== d.bid){ view.unfold = true; return openBlock(d.bid); }
+    const box = document.querySelector('.blockopen'), shut = () => { view.open = view.place = view.moved = null; render(); };
+    if (!box) return shut();
+    if (box.classList.contains('fold')) return;
+    box.classList.add('fold'); box.getBoundingClientRect(); box.classList.add('go');     /* folds shut, then the screen is redrawn */
+    setTimeout(shut, 300);
+  },
   copyblock(d){
     const p = curPlan(), b = copyBlock(S, p, d.bid, uid);
     save(); openBlock(b.id);
