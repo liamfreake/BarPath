@@ -207,7 +207,7 @@ Object.assign(ACT, {
     const p = planById(d.pid), o = occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n), w = workoutById(o.entry.workoutId) || {};
     const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, ov = o.override, done = doneSession(p.id, d.e, +d.n);
     sheet(`<h2>${esc(w.name || 'Workout')}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}</p>
-      ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">See what you did</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
+      ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">History</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
       <button class="btn wide" data-act="editocc" ${at}>Change sets, reps or weight for this date</button>
       <button class="btn wide" data-act="skipocc" ${at}>${ov && ov.skip ? 'Put it back' : 'Skip this date'}</button>
       ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}`);

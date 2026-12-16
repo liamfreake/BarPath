@@ -258,7 +258,7 @@ Object.assign(ACT, {
           <button class="btn opt" data-act="sessedit">Whole block</button><button class="btn opt" data-act="editocc" ${at}>This date only</button></div>`
         : `<button class="btn wide" data-act="sessedit">Edit</button>`}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
-      ${done ? `<button class="btn wide" data-act="occ" ${at}>See what you did</button>` : skipped ? `<button class="btn wide" data-act="skipocc" ${at}>Put it back</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start</button>`}
+      ${done ? `<button class="btn wide" data-act="summary" data-id="${done.id}">History</button>` : skipped ? `<button class="btn wide" data-act="skipocc" ${at}>Put it back</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start</button>`}
       ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
   editmenu(d, el){                                    /* Edit splits sideways into its two choices */
