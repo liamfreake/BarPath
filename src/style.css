@@ -61,12 +61,12 @@ nav:empty{display:none}
 /* ---------- workout in progress: a banner at the top of every other screen ---------- */
 #livebar{position:fixed;top:0;left:0;right:0;z-index:25}
 #livebar:empty{display:none}
-#livebar button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:calc(env(safe-area-inset-top) + 6px) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:15px;text-align:left}
+#livebar button{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:calc(env(safe-area-inset-top) + 12px) max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:19px;text-align:left}
 #livebar button:active{background:var(--rail-press);transform:none}
 #livebar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 #livebar .time{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
-#livebar svg{flex:none;width:16px;height:16px;opacity:.8}
-#livebar .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rail-steel);box-shadow:0 0 0 0 rgba(184,197,208,.6);animation:livepulse 2s ease-out infinite}
+#livebar svg{flex:none;width:20px;height:20px;opacity:.8}
+#livebar .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--rail-steel);box-shadow:0 0 0 0 rgba(184,197,208,.6);animation:livepulse 2s ease-out infinite}
 @keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(184,197,208,.55)}70%,100%{box-shadow:0 0 0 7px rgba(184,197,208,0)}}
 @media (prefers-reduced-motion:reduce){#livebar .dot{animation:none}}
 body.has-live{padding-top:var(--bandh,0px)}
