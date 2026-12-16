@@ -347,6 +347,16 @@ async function exportBackup(){
 
 /* ---------- sessions ---------- */
 const isCardio = ex => ex.eq === 'cardio';
+/* Folding a card closes it smoothly (the way opening grows it) before the screen is redrawn with it folded. */
+let shrinking = false;
+function shrinkCards(idx, done){
+  const bodies = idx.map(i => document.querySelector(`.card[data-ritem="${i}"] .exbody`)).filter(Boolean);
+  if (shrinking) return;
+  if (!bodies.length) return done();
+  shrinking = true;
+  bodies.forEach(b => { b.classList.remove('grow'); b.classList.add('shrink'); b.closest('.card').classList.add('closing'); });
+  setTimeout(() => { shrinking = false; done(); }, 300);
+}
 const capFirst = s => s.charAt(0).toUpperCase() + s.slice(1);          /* names you type start with a capital */
 const isTimed = ex => ex.eq === 'timed';          /* held for time, with weight added: planks and the like */
 const byOf = ex => isTimed(ex) ? 'wt' : ex.by;
@@ -752,8 +762,16 @@ const ACT = {
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
-  fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (opened.has(it)) opened.delete(it); else { opened.add(it); growing.add(it); } render(); },
-  foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') opened.delete(it); else if (!opened.has(it)){ opened.add(it); growing.add(it); } }); render(); },
+  fold(d){
+    const it = curWorkout().items[+d.i]; if (!it) return;
+    if (!opened.has(it)){ opened.add(it); growing.add(it); return render(); }
+    shrinkCards([+d.i], () => { opened.delete(it); render(); });
+  },
+  foldall(d){
+    const items = curWorkout().items;
+    if (d.v !== '1'){ items.forEach(it => { if (!opened.has(it)){ opened.add(it); growing.add(it); } }); return render(); }
+    shrinkCards(items.map((it, i) => opened.has(it) ? i : -1).filter(i => i >= 0), () => { items.forEach(it => opened.delete(it)); render(); });
+  },
   additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { const it = { exId:id, ss:false, rows:[newRow(exOf(id), type)] }; w.items.push(it); opened.add(it); save(); render(); }, type === 'cardio'); },
   addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
