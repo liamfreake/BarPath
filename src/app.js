@@ -183,7 +183,7 @@ addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
 /* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
-const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary']);
+const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary', 'exercises', 'exercise']);
 function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 /* Closing a pop-up fades it out first, then goes back. */
