@@ -219,8 +219,8 @@ td.num{font-size:17px}
 /* ---------- pop-ups and messages ---------- */
 .shade{position:fixed;inset:0;z-index:40;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain;animation:mshade-in .25s ease}
 .shade.still,.shade.still .sheet{animation:none}
-.shade.leaving{animation:mshade-out .2s ease forwards;pointer-events:none}
-.shade.leaving .sheet{animation:mpanel-out .2s ease-in forwards}
+.shade.leaving{animation:mshade-out .3s ease forwards;pointer-events:none}
+.shade.leaving .sheet{animation:mpanel-out .3s cubic-bezier(.4,0,1,1) forwards}
 .sheet{background:var(--bg);width:100%;max-width:600px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px 14px 0 0;padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);box-shadow:var(--lift);animation:mpanel-in .36s cubic-bezier(.2,.9,.3,1.08)}
 .sheet::before{content:"";display:block;width:36px;height:4px;margin:0 auto 10px;border-radius:2px;background:var(--steel-deep);opacity:.5}
 .sheet h2{margin-top:0}
@@ -397,12 +397,12 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .mpanel h2{color:var(--accent-ink)}
 .mpanel p.mute+.field,.mpanel p.mute+label.field{margin-top:12px}
 .mshade.still,.mshade.still .mpanel{animation:none}
-.mshade.leaving{animation:mshade-out .2s ease forwards}
-.mshade.leaving .mpanel{animation:mpanel-out .2s ease-in forwards}
+.mshade.leaving{animation:mshade-out .3s ease forwards}
+.mshade.leaving .mpanel{animation:mpanel-out .3s cubic-bezier(.4,0,1,1) forwards}
 @keyframes mshade-in{from{opacity:0}to{opacity:1}}
 @keyframes mshade-out{from{opacity:1}to{opacity:0}}
 @keyframes mpanel-in{from{opacity:0;transform:translateY(56px) scale(.97)}to{opacity:1;transform:none}}
-@keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(40px) scale(.97)}}
+@keyframes mpanel-out{from{transform:var(--from,none)}to{transform:translateY(100vh)}}
 body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 /* ---------- tablets and wider: the pop-up floats with space all round ---------- */
@@ -414,7 +414,6 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
   .mshade{align-items:center;padding:24px}
   .mpanel{border-radius:18px;max-height:calc(100% - 8px);padding:22px 28px 28px}
   @keyframes mpanel-in{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:none}}
-  @keyframes mpanel-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(14px) scale(.96)}}
 }
 
 /* ---------- very narrow phones: keep all five tab labels on one line ---------- */

@@ -117,7 +117,7 @@ function closeSheet(animate = true){
   if (!sh || !animate) return $('#sheet').innerHTML = '';
   if (sh.classList.contains('leaving')) return;
   sh.classList.add('leaving');
-  sheetTimer = setTimeout(() => { $('#sheet').innerHTML = ''; }, 200);
+  sheetTimer = setTimeout(() => { $('#sheet').innerHTML = ''; }, 300);
 }
 /* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
 let swipe = null;
@@ -142,7 +142,7 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => closeSheet(false), 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; sh.style.setProperty('--from', 'translateY(100%)'); setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => closeSheet(false), 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
@@ -191,7 +191,7 @@ function closeModal(next){
   const m = $('#modal .mshade');
   if (!m || !POP.has(view.name)) return next();
   if (m.classList.contains('leaving')) return;
-  m.classList.add('leaving'); setTimeout(next, 200);
+  m.classList.add('leaving'); setTimeout(next, 300);
 }
 function tab(name){ tidy(); trail = []; view = { name }; dropDraft(); render(); setY(0); }
 /* A new workout is thrown away as soon as its screen is left. Only Save keeps it. */
