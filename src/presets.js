@@ -177,11 +177,11 @@ if (typeof document !== 'undefined'){
 
 /* ---- explore: ready-made sessions in a row you scroll sideways ---- */
 function explore(){
-  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => {
+  return '<h2>Explore</h2><div class="xbox">' + PRESET_CATS.map(([cat, title]) => {
     const items = PRESETS.filter(p => p.cat === cat), pages = Math.ceil(items.length / 3);
     return `<h3 class="rowhead">${title}</h3><div class="pager"><div class="hscroll">${items.map((p, i) =>
       `<button class="pcard${i % 3 ? '' : ' first'}" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>${pages > 1 ? `<div class="dots" aria-hidden="true">${Array.from({ length:pages }, (_, i) => `<span${i ? '' : ' class="on"'}></span>`).join('')}</div>` : ''}</div>`;
-  }).join('');
+  }).join('') + '</div>';
 }
 
 /* ---- a finished lift, kept as a preset ---- */
