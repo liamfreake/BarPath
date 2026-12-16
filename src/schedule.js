@@ -202,7 +202,7 @@ function weekEntryRaw(state, block, exId, week, later){
     if (own) return own;
     if (SECOND[cat]) return SECOND[cat][step];
   }
-  return (mine && mine.weeks && mine.weeks[week]) || PROG[cat][step];
+  return (mine && mine.weeks && (mine.uniform ? mine.weeks[0] : mine.weeks[week])) || PROG[cat][step];     /* `uniform`: every week is week 1 */
 }
 /* A week as a list of single sets, for editing: a row of 3 sets becomes 3 rows. An empty list means the lift is left out. */
 const asRows = e => e == null ? null : Array.isArray(e) ? e : (+e.sets > 0 ? Array.from({ length:Math.round(+e.sets) }, () => ({ ...e, sets:1 })) : []);

@@ -90,7 +90,7 @@ function progSection(p, b){
 /* Each week of a lift is a list of sets. Every set has its own reps and way of setting the weight; Add set copies the one before it.
    `at(k, w, s)` gives the attributes that tie a box to the week and set it belongs to, so the card in a workout (saved as you type)
    and the pop-up (saved on Save) share one layout. */
-function setsHtml(w, rows, exId, at, tight, many){
+function weekBox(w, rows, exId, at, tight, many, uni){
   const ex = exId ? `data-ex="${esc(exId)}"` : '';
   const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
   const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
@@ -99,23 +99,37 @@ function setsHtml(w, rows, exId, at, tight, many){
     ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select ${at('valHi', w, s)}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
     <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
-  const same = w === 0 && many ? `<button class="btn sm" data-act="pwuniform" ${ex} title="Copy week 1 to every week">Same every week</button>` : '';
+  const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
   const plus = `<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>`;
-  return `<div class="pweek"><div class="whead"><b>Week ${w + 1}</b><span class="grow"></span>${same}${plus}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}</div>`;
+  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}${plus}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}</div>`;
 }
+/* When a lift does the same every week, weeks 2 onwards fold away and week 1 is every week. */
+const setsHtml = (w, rows, exId, at, tight, many, uni) => `<div class="wcol ${uni && w > 0 ? 'off' : ''}" data-w="${w}"><div class="wbody">${weekBox(w, rows, exId, at, tight, many, uni)}</div></div>`;
+function foldWeeks(root, on, gen){
+  root.querySelectorAll('.wcol').forEach(c => {
+    const w = +c.dataset.w;
+    if (w === 0){ const t = c.querySelector('.tgl'); if (t) t.setAttribute('aria-checked', String(on)); const h = c.querySelector('.whead b'); if (h) h.textContent = on ? 'Every week' : 'Week 1'; return; }
+    if (!on){ c.querySelector('.wbody').innerHTML = gen(w); c.getBoundingClientRect(); }
+    c.classList.toggle('off', on);
+  });
+}
+const copyWeeks = weeks => weeks.map((_, w) => w ? JSON.parse(JSON.stringify(weeks[0])) : weeks[0]);
+const blockAt = exId => (k, w, s) => `data-pw="${k}" data-wk="${w}" data-s="${s}" data-ex="${esc(exId)}"`;
+const sheetAt = (k, w, s) => `data-g="${k}" data-k="${w}" data-s="${s}"`;
 function progWeeks(b, exId){
-  const at = (k, w, s) => `data-pw="${k}" data-wk="${w}" data-s="${s}" data-ex="${esc(exId)}"`;
-  return Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false, b.weeks > 1) : ''; }).join('');
+  const uni = !!(b.prog && b.prog[exId] && b.prog[exId].uniform), at = blockAt(exId);
+  return `<div class="pweeks">${Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false, b.weeks > 1, uni) : ''; }).join('')}</div>`;
 }
 const weeksOf = (b, exId) => Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, exId, w));
 function blockOfEdit(){
-  const a = view.arg, p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid);
+  const a = view.arg; if (!a || !a.pid) return { p:null, b:null };
+  const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid);
   return { p, b:e && p.blocks.find(x => x.id === e.blockId) };
 }
-function storeWeeks(p, b, exId, weeks){
-  const cur = (b.prog && b.prog[exId]) || {};
+function storeWeeks(p, b, exId, weeks, uniform){
+  const cur = (b.prog && b.prog[exId]) || {}, on = uniform === undefined ? !!cur.uniform : uniform;
   freezeBlock(p, b);                                  /* sessions already trained keep what they had */
-  b.prog = { ...b.prog, [exId]:{ ...cur, cat:catIn(S, b, exId), weeks } };
+  b.prog = { ...b.prog, [exId]:{ ...cur, cat:catIn(S, b, exId), weeks:on ? copyWeeks(weeks) : weeks, uniform:on } };
   save();
 }
 /* A new set starts as a copy of the one before it, else the last set of an earlier week, else the block's own step. */
@@ -146,8 +160,7 @@ function weekEdit(el, committed){
 /* Each week of one lift. Changes are held in the pop-up until saved. */
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;
-  const at = (k, w, s) => `data-g="${k}" data-k="${w}" data-s="${s}"`;
-  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. Remove every set to leave it out that week.</p>' : ''}${ctx.rows.map((rows, w) => setsHtml(w, rows, '', at, true, ctx.rows.length > 1)).join('')}
+  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. Remove every set to leave it out that week.</p>' : ''}<div class="pweeks">${ctx.rows.map((rows, w) => setsHtml(w, rows, '', sheetAt, true, !ctx.later && ctx.rows.length > 1, ctx.uniform)).join('')}</div>
     <button class="btn pri wide" data-act="progsave">Save</button><button class="btn wide" data-act="progreset">Use the default</button><button class="btn wide" data-act="close">Cancel</button>`, ctx);
   $('.sheet').scrollTop = top;
 }
@@ -193,13 +206,13 @@ Object.assign(ACT, {
   progedit(d){
     const b = curBlock();
     const later = !!d.later;
-    progSheet({ exId:d.ex, bid:b.id, later, rows:Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, d.ex, w, later)) });
+    progSheet({ exId:d.ex, bid:b.id, later, uniform:!later && !!(b.prog && b.prog[d.ex] && b.prog[d.ex].uniform), rows:Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, d.ex, w, later)) });
   },
   progsave(){
-    const p = curBlockPlan(), b = curBlock(), { exId, rows, later } = sheetCtx;
+    const p = curBlockPlan(), b = curBlock(), { exId, later } = sheetCtx, rows = sheetCtx.uniform ? copyWeeks(sheetCtx.rows) : sheetCtx.rows;
     if (rows.some(w => (!later && !w.length) || w.some(r => !(+r.reps >= 1)))) return toast(later ? 'Every set needs reps.' : 'Every week needs at least one set, and every set needs reps.');
     freezeBlock(p, b);
-    b.prog = { ...b.prog, [exId]:{ ...(b.prog || {})[exId], cat:catIn(S, b, exId), [later ? 'second' : 'weeks']:rows } };
+    b.prog = { ...b.prog, [exId]:{ ...(b.prog || {})[exId], cat:catIn(S, b, exId), [later ? 'second' : 'weeks']:rows, ...(later ? {} : { uniform:!!sheetCtx.uniform }) } };
     save(); closeSheet(); render();
   },
   pwadd(d){
@@ -208,11 +221,17 @@ Object.assign(ACT, {
     const weeks = weeksOf(b, d.ex), w = +d.wk;
     weeks[w].push(newSet(weeks, w, b, d.ex)); storeWeeks(p, b, d.ex, weeks); render();
   },
-  pwuniform(d){                                         /* week 1 becomes every week */
-    const copy = weeks => weeks.map((_, w) => w ? JSON.parse(JSON.stringify(weeks[0])) : weeks[0]);
-    if (sheetCtx && sheetCtx.rows){ sheetCtx.rows = copy(sheetCtx.rows); return progSheet(sheetCtx); }
+  pwuniform(d, el){                                     /* the toggle: week 1 becomes every week, or the weeks are set free again */
+    const root = el.closest('.pweeks'), on = el.getAttribute('aria-checked') !== 'true';
+    if (sheetCtx && sheetCtx.rows){
+      if (on) sheetCtx.rows = copyWeeks(sheetCtx.rows);
+      sheetCtx.uniform = on;
+      return foldWeeks(root, on, w => weekBox(w, sheetCtx.rows[w], '', sheetAt, true, false, false));
+    }
     const { p, b } = blockOfEdit(); if (!b) return;
-    storeWeeks(p, b, d.ex, copy(weeksOf(b, d.ex))); render();
+    storeWeeks(p, b, d.ex, weeksOf(b, d.ex), on);
+    const nb = blockOfEdit().b;
+    foldWeeks(root, on, w => weekBox(w, weekRows(S, nb, d.ex, w), d.ex, blockAt(d.ex), false, false, false));
   },
   pwrm(d){
     if (sheetCtx && sheetCtx.rows){ sheetCtx.rows[+d.wk].splice(+d.s, 1); return progSheet(sheetCtx); }
@@ -222,7 +241,7 @@ Object.assign(ACT, {
   progreset(){
     const p = curBlockPlan(), b = curBlock(), { exId, later } = sheetCtx, keep = { ...(b.prog || {})[exId], cat:catIn(S, b, exId) };
     freezeBlock(p, b);
-    delete keep[later ? 'second' : 'weeks'];
+    delete keep[later ? 'second' : 'weeks']; if (!later) delete keep.uniform;
     b.prog = { ...b.prog, [exId]:keep };
     save(); closeSheet(); render();
   },

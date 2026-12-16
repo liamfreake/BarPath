@@ -184,4 +184,10 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   assert.strictEqual(st3.plans[0].overrides.k.items[0].rows[0].mode, 'rpe', 'a changed date follows too');
   assert.ok(st3.plans[0].blocks[0].prog.e1.weeks.flat().every(r => r.mode === 'rpe'), 'stored progression weeks follow too');
 }
+{
+  const stU = { exercises:[], workouts:[], plans:[] }, blkU = { id:'b', weeks:4, prog:{ squat:{ cat:'main', uniform:true, weeks:[[{ sets:1, reps:5, mode:'pct', val:72 }, { sets:1, reps:5, mode:'pct', val:72 }]] } } };
+  assert.deepStrictEqual([0, 1, 3].map(w => s.weekRows(stU, blkU, 'squat', w).length), [2, 2, 2], 'a uniform lift does week 1 every week');
+  blkU.prog.squat.uniform = false; blkU.prog.squat.weeks = [blkU.prog.squat.weeks[0], [{ sets:1, reps:3, mode:'pct', val:85 }]];
+  assert.strictEqual(s.weekRows(stU, blkU, 'squat', 1)[0].reps, 3, 'without uniform each week is its own');
+}
 console.log('schedule ok');
