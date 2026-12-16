@@ -94,13 +94,13 @@ function setsHtml(w, rows, exId, at, tight){
   const ex = exId ? `data-ex="${esc(exId)}"` : '';
   const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
   const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
-    ${field(s, 'reps', 'Reps', r.reps)}${field(s, 'repsHi', 'Reps up to', r.repsHi)}
+    ${field(s, 'reps', 'Reps', r.reps)}
     <label class="field wide2"><span>Weight by</span><select ${at('mode', w, s)}>${options(SET_BY(), r.mode)}</select></label>
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
     ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select ${at('valHi', w, s)}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
-    <button class="btn sm bad rmset" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex}>Remove</button></div>`).join('');
-  return `<div class="pweek"><b>Week ${w + 1}</b>${rows.length ? body : '<p class="mute">Off this week.</p>'}<button class="btn sm" data-act="pwadd" data-wk="${w}" ${ex}>Add set</button></div>`;
+    <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
+  return `<div class="pweek"><b>Week ${w + 1}</b>${rows.length ? body : '<p class="mute">Off this week.</p>'}<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
 }
 function progWeeks(b, exId){
   const at = (k, w, s) => `data-pw="${k}" data-wk="${w}" data-s="${s}" data-ex="${esc(exId)}"`;
