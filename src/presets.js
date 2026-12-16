@@ -107,7 +107,19 @@ function orderedLifts(){
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
   return [...next, ...used, ...rest];
 }
-const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span></button>`;
+/* Rough length of a saved lift: about 2.5 minutes for each working set (the rest is in that), 1 for a warm-up set, 1 for each set of a
+   primer or mobility lift, and for cardio the minutes of each interval with as long a rest between. To the nearest 5 minutes. */
+function liftMinutes(w){
+  const light = w.type === 'primer' || w.type === 'mobility';
+  let m = 0;
+  w.items.forEach(it => { const ex = exOf(it.exId); (it.rows || []).forEach(r => {
+    const n = Math.max(1, +r.sets || 1);
+    m += isCardio(ex) ? Math.max(0, +r.min || 0) * (2 * n - 1) : n * (light || r.warm ? 1 : 2.5);
+  }); });
+  return Math.max(5, Math.round(m / 5) * 5);
+}
+const liftTime = w => { const m = liftMinutes(w); return '~' + (m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + m % 60 + ' min' : '') : m + ' min'); };
+const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span><span class="mute tag">${liftTime(w)}</span></button>`;
 function liftList(q){
   const t = String(q || '').trim().toLowerCase();
   const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
@@ -117,7 +129,7 @@ function yourLifts(){
   const all = orderedLifts(), top = all.slice(0, 3);
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${liftTime(w)}</span></button>`).join('')}</div>`;
   if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
   return h;
 }

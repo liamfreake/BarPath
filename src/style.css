@@ -308,8 +308,9 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 /* ---------- explore: rows of ready-made lifts that scroll sideways ---------- */
 .rowhead{margin:16px 0 8px;font-size:22px;color:var(--steel-deep)}
 .lifts-col{display:grid;gap:8px}
-.lcard{flex:none;width:100%;min-height:64px;justify-content:center}
-.lcard b{font-size:21px}
+.lifts-col .lcard{flex:none;width:100%;min-height:64px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px 10px 20px}
+.lifts-col .lcard .mute{flex:none;font-size:15px;white-space:nowrap}
+.lifts-col .lcard b{font-size:21px}
 .hscroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .hscroll::-webkit-scrollbar{display:none}
 .pager{background:var(--field);border:1px solid var(--line);border-radius:var(--r3);padding:10px;margin-bottom:12px}

@@ -12,7 +12,7 @@ ctx.mainPlan = () => ctx.S.plans && ctx.S.plans[0];
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('src/schedule.js', 'utf8').split('if (typeof module')[0], ctx);
 vm.runInContext(`currentBlock = p => { const now = today(), r = blockRanges(p); return p.blocks.find(b => r[b.id].start <= now && now <= r[b.id].end) || p.blocks.find(b => r[b.id].start > now) || null; };`, ctx);
-vm.runInContext(fs.readFileSync('src/presets.js', 'utf8') + '\nthis.api = { PRESETS, PRESET_EX, PRESET_CATS, presetLift, orderedLifts, liftFromSession, yourLifts };', ctx);
+vm.runInContext(fs.readFileSync('src/presets.js', 'utf8') + '\nthis.api = { liftMinutes, PRESETS, PRESET_EX, PRESET_CATS, presetLift, orderedLifts, liftFromSession, yourLifts };', ctx);
 const api = ctx.api, loc = x => JSON.parse(JSON.stringify(x));   /* values from the sandbox, as plain objects here */
 const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m, bw:!!bw })), workouts:[], sessions:[] });
 
@@ -66,4 +66,14 @@ const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id,
   ctx.NOW = '2026-12-15';
   assert.deepStrictEqual(loc(api.orderedLifts().map(w => w.id)), ['a','e','d','c','b'], 'a skipped day is not counted');
 }
+
+{ /* the estimated time on a lift card */
+  ctx.S = fresh();
+  const w = { type:'workout', items:[{ exId:'squat', rows:[{ sets:3, reps:5 }, { sets:2, reps:5, warm:true }] }] };
+  assert.strictEqual(api.liftMinutes(w), 10, '3 working sets (7.5) and 2 warm-ups (2), nearest 5');
+  assert.strictEqual(api.liftMinutes({ type:'primer', items:[{ exId:'squat', rows:[{ sets:3 }] }] }), 5, 'a primer counts 1 minute a set, never under 5');
+  ctx.S.exercises.push({ id:'run1', name:'Run', eq:'cardio', m:{} });
+  assert.strictEqual(api.liftMinutes({ type:'cardio', items:[{ exId:'run1', rows:[{ sets:4, min:4 }] }] }), 30, '4 x 4 min with rests: 28 to 30');
+}
+
 console.log('presets ok');
