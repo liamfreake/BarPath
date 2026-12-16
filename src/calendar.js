@@ -226,11 +226,17 @@ Object.assign(ACT, {
     const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, repeats = o.entry.repeat !== 'none', skipped = ov && ov.skip;
     sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
       <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
-      <button class="btn pri wide" data-act="sessedit">${repeats ? 'Edit for the whole block' : 'Edit'}</button>
-      ${repeats && !done && !skipped ? `<button class="btn wide" data-act="editocc" ${at}>Edit this date only</button>` : ''}
+      ${repeats && !done && !skipped
+        ? `<div class="editmenu"><button class="btn pri wide dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
+          <div class="ddlist" hidden><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div>`
+        : `<button class="btn pri wide" data-act="sessedit">Edit</button>`}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
       ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
+  },
+  editmenu(d, el){
+    const list = el.nextElementSibling, open = list.hidden;
+    list.hidden = !open; el.setAttribute('aria-expanded', String(open));
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;

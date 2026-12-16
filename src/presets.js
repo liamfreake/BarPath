@@ -114,13 +114,19 @@ function liftList(q){
   return list.length ? list.map(liftItem).join('') : '<p class="mute">No lifts match.</p>';
 }
 function yourLifts(){
-  const all = orderedLifts(), top = all.slice(0, 3);
+  const all = orderedLifts();
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  h += `<div class="list">${top.map(liftItem).join('')}</div>`;
-  if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
-  return h;
+  return h + `<div class="hscroll lifts-row">${all.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
 }
+/* A mouse wheel over a row of cards scrolls the row sideways, until it reaches an end; then the page scrolls again. */
+if (typeof document !== 'undefined') document.addEventListener('wheel', ev => {
+  const row = ev.target.closest && ev.target.closest('.hscroll');
+  if (!row || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+  const max = row.scrollWidth - row.clientWidth, to = row.scrollLeft + ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
+  if (max <= 0 || (ev.deltaY < 0 && row.scrollLeft <= 0) || (ev.deltaY > 0 && row.scrollLeft >= max - 1)) return;
+  ev.preventDefault(); row.scrollLeft = Math.max(0, Math.min(max, to));
+}, { passive:false });
 
 /* ---- explore: ready-made sessions in a row you scroll sideways ---- */
 function explore(){
