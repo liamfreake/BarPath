@@ -98,6 +98,7 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.pri.full{width:100%;margin:16px 0 6px;min-height:88px;font-size:18px}
 @media (pointer:fine){.btn.pri.full{min-height:72px}}
 .btn.wide.apart{margin-top:24px}
+.btn.wide.spans{width:100%}
 .btn.bad{color:var(--danger);border-color:var(--danger)}
 .btn.sm{min-height:var(--ctl-sm);padding:3px 11px;font-size:13.5px;border-radius:var(--r2)}
 .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
@@ -1572,7 +1573,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version e7306ec</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 5b485ed</p>`;
   }
 });
 
@@ -2777,7 +2778,7 @@ function yourLifts(){
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
   h += `<div class="list">${top.map(liftItem).join('')}</div>`;
-  if (all.length > top.length) h += `<button class="btn wide" data-act="seeall">See all ${all.length}</button>`;
+  if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
   return h;
 }
 

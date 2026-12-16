@@ -76,6 +76,7 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.pri.full{width:100%;margin:16px 0 6px;min-height:88px;font-size:18px}
 @media (pointer:fine){.btn.pri.full{min-height:72px}}
 .btn.wide.apart{margin-top:24px}
+.btn.wide.spans{width:100%}
 .btn.bad{color:var(--danger);border-color:var(--danger)}
 .btn.sm{min-height:var(--ctl-sm);padding:3px 11px;font-size:13.5px;border-radius:var(--r2)}
 .btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
