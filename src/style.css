@@ -354,10 +354,11 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 @media (hover:hover){
   .btn:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
   .btn.pri:hover{background:var(--accent-hi)}
-  .item.blockhead:hover{background:var(--accent-hi)}
   .btn.bad:hover{background:var(--danger);filter:brightness(.92)}
   .link:hover{text-decoration:underline}
   .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
+  .item.blockhead:hover{background:var(--accent)}
+  .blk.open .item.blockhead:hover{background:var(--accent-hi)}
   .pcard:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
   .seg button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
