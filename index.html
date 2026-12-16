@@ -545,7 +545,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 /* Exercise cards in the planner: a clear box, a large name and a line under it. */
 .card.dragany{border:2px solid var(--edge);margin-bottom:18px;padding-top:14px}
 .card.dragany .exhead{padding-bottom:10px;border-bottom:2px solid var(--edge)}
-.card.dragany .exhead h3{font-size:26px;line-height:1.1}
+.card.dragany .exhead h3{font-size:26px;line-height:1.1;color:var(--ink)}
+.card.dragany .exhead .link:has(h3){color:var(--ink)}
 .pweeks>.wcol:first-child .pweek{border-top:0;margin-top:0;padding-top:8px}
 
 .card.shut{cursor:pointer}
