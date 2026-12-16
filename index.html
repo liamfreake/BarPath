@@ -23,7 +23,7 @@
 /* BarPath. A soft cream page, very light steel blue boxes on it, forest green as the secondary colour (buttons, selected states, navigation), and a darker steel blue for thin accent lines and the selected tab.
    Phones: one column, a bottom tab bar, thumb-sized controls. Laptops: a left sidebar and a wider page. */
 :root{
-  --chalk:#DEDED5;--cream:#FFFDF3;--box:#E0E8EC;--forest:#196432;--steel:#CBDAE8;
+  --chalk:#DEDED5;--cream:#FFFDF3;--box:#E2E7EA;--forest:#196432;--steel:#CBDAE8;
   --bg:var(--cream);--paper:var(--box);--field:#F4F7F6;
   --ink:#1E2A34;--mute:#3F4E5B;--hint:#556879;--edge:#556879;--line:#CBDAE8;
   --accent:var(--forest);--accent-hi:#124F26;--accent-ink:var(--forest);--on-accent:#fff;
@@ -97,10 +97,13 @@ body.has-live #update{top:calc(var(--bandh,0px) + 10px)}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:var(--r2);color:var(--on-rail);font-size:11.5px;font-weight:600;line-height:1.1}
 nav button svg{width:23px;height:23px;flex:none}
-nav button[aria-current=page]{flex:1.45;max-width:170px;min-height:60px;margin-top:-8px;background:var(--paper);color:var(--steel-deep);font-size:12.5px;font-weight:800;box-shadow:0 -2px 10px rgba(0,0,0,.28),0 2px 6px rgba(0,0,0,.18)}
+nav{--raise:8px}
+nav .nthumb{position:absolute;left:0;top:0;border-radius:var(--r2) var(--r2) 0 0;background:var(--paper);box-shadow:0 -2px 10px rgba(0,0,0,.28);pointer-events:none}
+nav .nthumb.slide{transition:transform .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1)}
+nav button{position:relative;z-index:1;transition:color .2s}
+nav button[aria-current=page]{color:var(--steel-deep);font-size:12.5px;font-weight:800}
 nav button[aria-current=page] svg{width:27px;height:27px}
 nav button:active{background:var(--rail-press)}
-nav button[aria-current=page]:active{background:var(--paper)}
 nav button:focus-visible{outline-color:var(--on-rail);outline-offset:-3px}
 nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 
@@ -398,7 +401,9 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 @media (max-height:500px){
   nav{padding-top:4px;padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   nav button{min-height:44px;flex-direction:row;gap:8px;font-size:14px}
-  nav button[aria-current=page]{min-height:44px;margin-top:0;font-size:14px;box-shadow:none}
+  nav{--raise:0px}
+  nav .nthumb{box-shadow:none}
+  nav button[aria-current=page]{min-height:44px;font-size:14px}
   nav button[aria-current=page] svg{width:22px;height:22px}
   nav button svg{width:22px;height:22px}
   #app{padding-top:calc(env(safe-area-inset-top) + 12px)}
@@ -425,7 +430,9 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   nav .brand .logo{width:38px;height:auto;--p1:var(--on-rail);--p2:var(--rail-steel);--bar:var(--rail-steel)}
   nav button{flex:none;max-width:none;width:100%;flex-direction:row;justify-content:flex-start;gap:12px;min-height:42px;padding:0 20px;border-radius:0;font-size:14.5px;text-align:left}
   nav button svg{width:20px;height:20px}
-  nav button[aria-current=page]{flex:none;max-width:none;min-height:42px;margin-top:0;font-size:14.5px;font-weight:600;box-shadow:none}
+  nav{--raise:0px}
+  nav .nthumb{border-radius:0;box-shadow:none}
+  nav button[aria-current=page]{flex:none;max-width:none;min-height:42px;font-size:14.5px;font-weight:600}
   nav button[aria-current=page] svg{width:20px;height:20px}
   #app{max-width:880px;padding:26px 32px 48px}
   #app.wide{max-width:1280px}
@@ -1674,7 +1681,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 906236f</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 3fefe93</p>`;
   }
 });
 
@@ -3110,11 +3117,29 @@ function placeThumbs(){
     segPos.set(key, to);
   });
 }
+/* The selected tab of the tab bar (or sidebar) is a block that slides from the old tab to the new one. */
+let navPos = null;
+function placeNavThumb(){
+  const nav = document.querySelector('nav'), on = nav && nav.querySelector('button[aria-current=page]');
+  if (!nav || !on) return;
+  const cs = getComputedStyle(nav), side = cs.flexDirection === 'column', raise = parseFloat(cs.getPropertyValue('--raise')) || 0;
+  const to = side ? { x:0, y:on.offsetTop, w:nav.clientWidth, h:on.offsetHeight, side } : { x:on.offsetLeft, y:-raise, w:on.offsetWidth, h:nav.offsetHeight + raise, side };
+  let th = nav.querySelector(':scope > .nthumb');
+  if (!th){
+    th = document.createElement('span'); th.className = 'nthumb'; th.setAttribute('aria-hidden', 'true'); nav.prepend(th);
+    const from = navPos && navPos.side === side ? navPos : null;
+    thumbAt(th, from || to);
+    if (from && (from.x !== to.x || from.y !== to.y)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
+    else thumbAt(th, to);
+  } else { th.classList.add('slide'); thumbAt(th, to); }
+  navPos = to;
+}
 if (typeof document !== 'undefined'){
-  new MutationObserver(placeThumbs).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
+  new MutationObserver(() => { placeThumbs(); placeNavThumb(); }).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
   window.addEventListener('resize', () => {
     document.querySelectorAll('.seg > .thumb').forEach(th => th.classList.remove('slide'));
-    segPos.clear(); placeThumbs();
+    document.querySelectorAll('nav > .nthumb').forEach(th => th.classList.remove('slide'));
+    segPos.clear(); navPos = null; placeThumbs(); placeNavThumb();
   });
 }
 /* ---------- sign in on every device ----------

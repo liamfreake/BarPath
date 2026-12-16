@@ -111,10 +111,28 @@ function placeThumbs(){
     segPos.set(key, to);
   });
 }
+/* The selected tab of the tab bar (or sidebar) is a block that slides from the old tab to the new one. */
+let navPos = null;
+function placeNavThumb(){
+  const nav = document.querySelector('nav'), on = nav && nav.querySelector('button[aria-current=page]');
+  if (!nav || !on) return;
+  const cs = getComputedStyle(nav), side = cs.flexDirection === 'column', raise = parseFloat(cs.getPropertyValue('--raise')) || 0;
+  const to = side ? { x:0, y:on.offsetTop, w:nav.clientWidth, h:on.offsetHeight, side } : { x:on.offsetLeft, y:-raise, w:on.offsetWidth, h:nav.offsetHeight + raise, side };
+  let th = nav.querySelector(':scope > .nthumb');
+  if (!th){
+    th = document.createElement('span'); th.className = 'nthumb'; th.setAttribute('aria-hidden', 'true'); nav.prepend(th);
+    const from = navPos && navPos.side === side ? navPos : null;
+    thumbAt(th, from || to);
+    if (from && (from.x !== to.x || from.y !== to.y)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
+    else thumbAt(th, to);
+  } else { th.classList.add('slide'); thumbAt(th, to); }
+  navPos = to;
+}
 if (typeof document !== 'undefined'){
-  new MutationObserver(placeThumbs).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
+  new MutationObserver(() => { placeThumbs(); placeNavThumb(); }).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
   window.addEventListener('resize', () => {
     document.querySelectorAll('.seg > .thumb').forEach(th => th.classList.remove('slide'));
-    segPos.clear(); placeThumbs();
+    document.querySelectorAll('nav > .nthumb').forEach(th => th.classList.remove('slide'));
+    segPos.clear(); navPos = null; placeThumbs(); placeNavThumb();
   });
 }
