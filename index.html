@@ -120,7 +120,9 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.dd::after{content:"";margin-left:4px;border:5px solid transparent;border-top-color:currentColor;border-bottom-width:0;transition:transform .12s}
 .btn.dd[aria-expanded=true]::after{transform:rotate(180deg)}
 .ddlist{display:grid;gap:0 8px;grid-template-columns:1fr 1fr;margin-top:0}
-.ddlist[hidden]{display:none}
+.ddwrap{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.4,0,.2,1),visibility 0s .28s}
+.ddwrap.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.4,0,.2,1),visibility 0s}
+.ddwrap>.ddlist{min-height:0;overflow:hidden}
 .btn.sm{min-height:var(--ctl-sm);padding:3px 11px;font-size:13.5px;border-radius:var(--r2)}
 .btn.soft{border-color:var(--line);color:var(--mute);font-weight:500;background:transparent}
 .btn.soft:active{background:var(--steel-soft)}
@@ -208,6 +210,10 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:32px;padding
 .m .lab>span:first-child{grid-column:1;grid-row:1;font-weight:600}
 .m .lab>.num{grid-column:3;grid-row:1;text-align:right;font-size:17px}
 .m>.mute{grid-column:1/-1}
+.m .more{grid-column:1/-1;display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s .3s}
+.m[aria-expanded=true] .more{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s}
+.m .more>span{min-height:0;overflow:hidden;display:block}
+.m .more .mute{display:block;padding-top:6px}
 .m .track{grid-column:2;grid-row:1;position:relative;height:10px;background:var(--track);box-shadow:inset 0 0 0 1px var(--line);border-radius:5px;overflow:hidden}
 .m .fill{position:absolute;inset:0 auto 0 0;border-radius:5px}
 .m .zone{position:absolute;top:0;bottom:0;border-left:2px solid var(--ink);border-right:2px solid var(--ink);opacity:.45}
@@ -1643,7 +1649,7 @@ function muscleBody(){
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;
       return `<button class="m" data-act="muscle" data-k="${k}" aria-expanded="${open}"><span class="lab"><span>${l}</span><span class="num">${v.toFixed(1)}</span></span>
         <span class="track" style="display:block"><span class="fill ${cls}" style="width:${v / scale * 100}%"></span><span class="zone" style="left:${low / scale * 100}%;width:${(high - low) / scale * 100}%"></span></span>
-        ${open ? `<span class="mute" style="display:block;margin-top:6px">${Object.entries(by[k]).sort((a, b) => b[1] - a[1]).map(([id, x]) => `${esc(exOf(id).name)} ${(x / div).toFixed(1)}`).join(', ') || 'Nothing in this period.'}</span>` : ''}</button>`;
+        <span class="more"><span><span class="mute">${Object.entries(by[k]).sort((a, b) => b[1] - a[1]).map(([id, x]) => `${esc(exOf(id).name)} ${(x / div).toFixed(1)}`).join(', ') || 'Nothing in this period.'}</span></span></span></button>`;
     }).join('');
     return h + `</div><h2>How this is counted</h2><p class="mute">Each set you finish scores <b>effort × how hard the movement works that muscle</b>. Effort is 1 at RPE 9 or 10, 0.85 at 8, 0.7 at 7 (or with no rating), 0.5 at 6, 0.3 at 5 and nothing below 4. Warm-ups score nothing. A rating of 1 marks a primary muscle, 0.5 to 0.75 secondary and 0.25 minor. The ${low} to ${high} range is a starting point you can change in Settings.</p>`;
 }
@@ -1667,7 +1673,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version c3a3866</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 693ec30</p>`;
   }
 });
 
@@ -1756,7 +1762,10 @@ const ACT = {
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
   win(d){ view.win = d.k; render(); },
-  muscle(d){ view.open = view.open === d.k ? null : d.k; render(); },
+  muscle(d){   /* changed in place, not redrawn, so the details can grow and shrink */
+    view.open = view.open === d.k ? null : d.k;
+    document.querySelectorAll('.m[data-k]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === view.open)));
+  },
   allhistory(){ view.all = true; render(); },
   resume(){ go('live'); },
   exercise(d){ closeSheet(); go('exercise', d.id); },
@@ -2405,15 +2414,15 @@ Object.assign(ACT, {
       <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
       ${repeats && !done && !skipped
         ? `<div class="editmenu"><button class="btn pri wide dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
-          <div class="ddlist" hidden><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div>`
+          <div class="ddwrap"><div class="ddlist"><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div></div>`
         : `<button class="btn pri wide" data-act="sessedit">Edit</button>`}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
       ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
   editmenu(d, el){
-    const list = el.nextElementSibling, open = list.hidden;
-    list.hidden = !open; el.setAttribute('aria-expanded', String(open));
+    const wrap = el.nextElementSibling, open = !wrap.classList.contains('open');
+    wrap.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;

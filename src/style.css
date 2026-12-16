@@ -98,7 +98,9 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.dd::after{content:"";margin-left:4px;border:5px solid transparent;border-top-color:currentColor;border-bottom-width:0;transition:transform .12s}
 .btn.dd[aria-expanded=true]::after{transform:rotate(180deg)}
 .ddlist{display:grid;gap:0 8px;grid-template-columns:1fr 1fr;margin-top:0}
-.ddlist[hidden]{display:none}
+.ddwrap{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.4,0,.2,1),visibility 0s .28s}
+.ddwrap.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.4,0,.2,1),visibility 0s}
+.ddwrap>.ddlist{min-height:0;overflow:hidden}
 .btn.sm{min-height:var(--ctl-sm);padding:3px 11px;font-size:13.5px;border-radius:var(--r2)}
 .btn.soft{border-color:var(--line);color:var(--mute);font-weight:500;background:transparent}
 .btn.soft:active{background:var(--steel-soft)}
@@ -186,6 +188,10 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:32px;padding
 .m .lab>span:first-child{grid-column:1;grid-row:1;font-weight:600}
 .m .lab>.num{grid-column:3;grid-row:1;text-align:right;font-size:17px}
 .m>.mute{grid-column:1/-1}
+.m .more{grid-column:1/-1;display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s .3s}
+.m[aria-expanded=true] .more{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s}
+.m .more>span{min-height:0;overflow:hidden;display:block}
+.m .more .mute{display:block;padding-top:6px}
 .m .track{grid-column:2;grid-row:1;position:relative;height:10px;background:var(--track);box-shadow:inset 0 0 0 1px var(--line);border-radius:5px;overflow:hidden}
 .m .fill{position:absolute;inset:0 auto 0 0;border-radius:5px}
 .m .zone{position:absolute;top:0;bottom:0;border-left:2px solid var(--ink);border-right:2px solid var(--ink);opacity:.45}

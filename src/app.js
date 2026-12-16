@@ -553,7 +553,7 @@ function muscleBody(){
       const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;
       return `<button class="m" data-act="muscle" data-k="${k}" aria-expanded="${open}"><span class="lab"><span>${l}</span><span class="num">${v.toFixed(1)}</span></span>
         <span class="track" style="display:block"><span class="fill ${cls}" style="width:${v / scale * 100}%"></span><span class="zone" style="left:${low / scale * 100}%;width:${(high - low) / scale * 100}%"></span></span>
-        ${open ? `<span class="mute" style="display:block;margin-top:6px">${Object.entries(by[k]).sort((a, b) => b[1] - a[1]).map(([id, x]) => `${esc(exOf(id).name)} ${(x / div).toFixed(1)}`).join(', ') || 'Nothing in this period.'}</span>` : ''}</button>`;
+        <span class="more"><span><span class="mute">${Object.entries(by[k]).sort((a, b) => b[1] - a[1]).map(([id, x]) => `${esc(exOf(id).name)} ${(x / div).toFixed(1)}`).join(', ') || 'Nothing in this period.'}</span></span></span></button>`;
     }).join('');
     return h + `</div><h2>How this is counted</h2><p class="mute">Each set you finish scores <b>effort × how hard the movement works that muscle</b>. Effort is 1 at RPE 9 or 10, 0.85 at 8, 0.7 at 7 (or with no rating), 0.5 at 6, 0.3 at 5 and nothing below 4. Warm-ups score nothing. A rating of 1 marks a primary muscle, 0.5 to 0.75 secondary and 0.25 minor. The ${low} to ${high} range is a starting point you can change in Settings.</p>`;
 }
@@ -666,7 +666,10 @@ const ACT = {
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
   win(d){ view.win = d.k; render(); },
-  muscle(d){ view.open = view.open === d.k ? null : d.k; render(); },
+  muscle(d){   /* changed in place, not redrawn, so the details can grow and shrink */
+    view.open = view.open === d.k ? null : d.k;
+    document.querySelectorAll('.m[data-k]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === view.open)));
+  },
   allhistory(){ view.all = true; render(); },
   resume(){ go('live'); },
   exercise(d){ closeSheet(); go('exercise', d.id); },

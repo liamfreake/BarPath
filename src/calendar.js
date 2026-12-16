@@ -228,15 +228,15 @@ Object.assign(ACT, {
       <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
       ${repeats && !done && !skipped
         ? `<div class="editmenu"><button class="btn pri wide dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
-          <div class="ddlist" hidden><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div>`
+          <div class="ddwrap"><div class="ddlist"><button class="btn wide" data-act="sessedit">Whole block</button><button class="btn wide" data-act="editocc" ${at}>This date only</button></div></div></div>`
         : `<button class="btn pri wide" data-act="sessedit">Edit</button>`}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
       ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
   editmenu(d, el){
-    const list = el.nextElementSibling, open = list.hidden;
-    list.hidden = !open; el.setAttribute('aria-expanded', String(open));
+    const wrap = el.nextElementSibling, open = !wrap.classList.contains('open');
+    wrap.classList.toggle('open', open); el.setAttribute('aria-expanded', String(open));
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;
