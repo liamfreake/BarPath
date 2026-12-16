@@ -89,3 +89,32 @@ Object.assign(ACT, {
   mode(d){ view.mode = d.k; render(); },
   summary(d){ closeSheet(); go('summary', d.id); }
 });
+
+/* The green selector of a segmented control (Progress tabs, Usage period) slides to the new choice.
+   The screen is redrawn on every tap, so the old position is remembered and the new selector starts from it. */
+const segPos = new Map();
+const thumbAt = (th, p) => { th.style.transform = `translate(${p.x}px, ${p.y}px)`; th.style.width = p.w + 'px'; th.style.height = p.h + 'px'; };
+function placeThumbs(){
+  document.querySelectorAll('.seg').forEach(seg => {
+    const on = seg.querySelector('button[aria-pressed=true]'), first = seg.querySelector('button');
+    if (!on || !first) return;
+    const key = first.dataset.act, to = { x:on.offsetLeft, y:on.offsetTop, w:on.offsetWidth, h:on.offsetHeight };
+    let th = seg.querySelector(':scope > .thumb');
+    if (!th){
+      const from = segPos.get(key);
+      th = document.createElement('span'); th.className = 'thumb'; th.setAttribute('aria-hidden', 'true');
+      seg.prepend(th); seg.classList.add('has-thumb');
+      thumbAt(th, from || to);
+      if (from && (from.x !== to.x || from.w !== to.w)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
+      else thumbAt(th, to);
+    } else { th.classList.add('slide'); thumbAt(th, to); }
+    segPos.set(key, to);
+  });
+}
+if (typeof document !== 'undefined'){
+  new MutationObserver(placeThumbs).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.seg > .thumb').forEach(th => th.classList.remove('slide'));
+    segPos.clear(); placeThumbs();
+  });
+}

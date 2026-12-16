@@ -160,6 +160,12 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:32px;padding
 .seg{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 14px;box-shadow:inset 0 1px 2px rgba(23,32,27,.07)}
 .seg button{flex:1;min-height:50px;padding:0 8px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:16px;font-weight:600;transition:background-color .15s,color .15s,box-shadow .15s}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:0 1px 3px rgba(12,48,24,.4),inset 0 1px 0 rgba(255,255,255,.14)}
+.seg{position:relative}
+.seg button{position:relative;z-index:1}
+.seg>.thumb{position:absolute;left:0;top:0;border-radius:9px;background:var(--accent);box-shadow:0 1px 3px rgba(12,48,24,.4),inset 0 1px 0 rgba(255,255,255,.14);pointer-events:none}
+.seg>.thumb.slide{transition:transform .3s cubic-bezier(.4,0,.2,1),width .3s cubic-bezier(.4,0,.2,1)}
+.seg.sub>.thumb{border-radius:7px}
+.seg.has-thumb button[aria-pressed=true]{background:none;box-shadow:none}
 .seg.sub{border-radius:10px;padding:3px;gap:3px;margin-bottom:10px}
 .seg.sub button{min-height:var(--ctl-sm);font-size:14px;border-radius:7px}
 @media (pointer:fine){.seg button{min-height:46px}}
@@ -1661,7 +1667,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version ce69750</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version c3a3866</p>`;
   }
 });
 
@@ -3060,6 +3066,35 @@ Object.assign(ACT, {
   mode(d){ view.mode = d.k; render(); },
   summary(d){ closeSheet(); go('summary', d.id); }
 });
+
+/* The green selector of a segmented control (Progress tabs, Usage period) slides to the new choice.
+   The screen is redrawn on every tap, so the old position is remembered and the new selector starts from it. */
+const segPos = new Map();
+const thumbAt = (th, p) => { th.style.transform = `translate(${p.x}px, ${p.y}px)`; th.style.width = p.w + 'px'; th.style.height = p.h + 'px'; };
+function placeThumbs(){
+  document.querySelectorAll('.seg').forEach(seg => {
+    const on = seg.querySelector('button[aria-pressed=true]'), first = seg.querySelector('button');
+    if (!on || !first) return;
+    const key = first.dataset.act, to = { x:on.offsetLeft, y:on.offsetTop, w:on.offsetWidth, h:on.offsetHeight };
+    let th = seg.querySelector(':scope > .thumb');
+    if (!th){
+      const from = segPos.get(key);
+      th = document.createElement('span'); th.className = 'thumb'; th.setAttribute('aria-hidden', 'true');
+      seg.prepend(th); seg.classList.add('has-thumb');
+      thumbAt(th, from || to);
+      if (from && (from.x !== to.x || from.w !== to.w)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
+      else thumbAt(th, to);
+    } else { th.classList.add('slide'); thumbAt(th, to); }
+    segPos.set(key, to);
+  });
+}
+if (typeof document !== 'undefined'){
+  new MutationObserver(placeThumbs).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
+  window.addEventListener('resize', () => {
+    document.querySelectorAll('.seg > .thumb').forEach(th => th.classList.remove('slide'));
+    segPos.clear(); placeThumbs();
+  });
+}
 /* ---------- sign in on every device ----------
    Your data is encrypted here, on the device, before it is sent. The server keeps an account and one
    scrambled block of text it cannot read. The password you type is never sent: it is stretched into two
