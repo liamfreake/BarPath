@@ -1631,7 +1631,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version bf7d625</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 9f7e627</p>`;
   }
 });
 
@@ -2140,6 +2140,14 @@ Object.assign(ACT, {
   resetocc(d){ delete planById(d.pid).overrides[occKey(d.e, +d.n)]; save(); closeSheet(); render(); }
 });
 /* ---------- inside one block: every week on a calendar, then how each lift progresses ---------- */
+/* How hard a set is, always written the same way after the sets and reps: "3 × 5 : 80% of 1RM", "2 × 4 : +0.75 m/s", "2 × 8-12 : RPE 8-10", "3 × 5 : 135 lb". */
+function howText(r){
+  if (r.mode === 'speed') return ` : +${+r.speed || .75} m/s`;
+  if (r.val === '' || r.val == null || r.mode === 'none' || !r.mode) return '';
+  if (r.mode === 'rpe') return ` : ${effortName()} ${effortRange(r)}`;
+  if (r.mode === 'pct') return ` : ${r.val}% of 1RM`;
+  return ` : ${r.val} ${u()}`;
+}
 function rxText(it){
   const ex = exOf(it.exId), work = [];
   const same = (x, y) => JSON.stringify({ ...x, sets:0 }) === JSON.stringify({ ...y, sets:0 });
@@ -2150,8 +2158,7 @@ function rxText(it){
   return work.map(r => {
     if (isCardio(ex)) return `${r.sets > 1 ? r.sets + ' × ' : ''}${r.min || '-'} min`;
     const sets = +r.setsHi > +r.sets ? `${r.sets}-${r.setsHi}` : r.sets, reps = +r.repsHi > +r.reps ? `${r.reps}-${r.repsHi}` : r.reps;
-    const how = r.mode === 'speed' ? `, ${+r.speed || .75} m/s or faster` : r.val === '' || r.mode === 'none' ? '' : r.mode === 'rpe' ? ` @${effortRange(r)}` : r.mode === 'pct' ? ` at ${r.val}%` : `, ${r.val} ${u()}`;
-    return `${sets} × ${reps}${how}`;
+    return `${sets} × ${reps}${howText(r)}`;
   }).join('; ');
 }
 
@@ -2801,8 +2808,8 @@ function presetLift(pr){
   return w;
 }
 const rowText = (ex, r) => {
-  if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ', ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
-  return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? ' at ' + effortName() + ' ' + effortRange(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
+  if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ' : ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
+  return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? howText(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
 };
 
 /* ---- your lifts: the next week of your block first, then most recently used, then the newest you have not used ---- */

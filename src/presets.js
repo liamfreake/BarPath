@@ -83,8 +83,8 @@ function presetLift(pr){
   return w;
 }
 const rowText = (ex, r) => {
-  if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ', ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
-  return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? ' at ' + effortName() + ' ' + effortRange(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
+  if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ' : ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
+  return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? howText(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
 };
 
 /* ---- your lifts: the next week of your block first, then most recently used, then the newest you have not used ---- */

@@ -1,4 +1,12 @@
 /* ---------- inside one block: every week on a calendar, then how each lift progresses ---------- */
+/* How hard a set is, always written the same way after the sets and reps: "3 × 5 : 80% of 1RM", "2 × 4 : +0.75 m/s", "2 × 8-12 : RPE 8-10", "3 × 5 : 135 lb". */
+function howText(r){
+  if (r.mode === 'speed') return ` : +${+r.speed || .75} m/s`;
+  if (r.val === '' || r.val == null || r.mode === 'none' || !r.mode) return '';
+  if (r.mode === 'rpe') return ` : ${effortName()} ${effortRange(r)}`;
+  if (r.mode === 'pct') return ` : ${r.val}% of 1RM`;
+  return ` : ${r.val} ${u()}`;
+}
 function rxText(it){
   const ex = exOf(it.exId), work = [];
   const same = (x, y) => JSON.stringify({ ...x, sets:0 }) === JSON.stringify({ ...y, sets:0 });
@@ -9,8 +17,7 @@ function rxText(it){
   return work.map(r => {
     if (isCardio(ex)) return `${r.sets > 1 ? r.sets + ' × ' : ''}${r.min || '-'} min`;
     const sets = +r.setsHi > +r.sets ? `${r.sets}-${r.setsHi}` : r.sets, reps = +r.repsHi > +r.reps ? `${r.reps}-${r.repsHi}` : r.reps;
-    const how = r.mode === 'speed' ? `, ${+r.speed || .75} m/s or faster` : r.val === '' || r.mode === 'none' ? '' : r.mode === 'rpe' ? ` @${effortRange(r)}` : r.mode === 'pct' ? ` at ${r.val}%` : `, ${r.val} ${u()}`;
-    return `${sets} × ${reps}${how}`;
+    return `${sets} × ${reps}${howText(r)}`;
   }).join('; ');
 }
 
