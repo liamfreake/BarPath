@@ -107,26 +107,28 @@ function orderedLifts(){
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
   return [...next, ...used, ...rest];
 }
-const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="mute tag">${typeName(w.type)}</span></button>`;
+const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span></button>`;
 function liftList(q){
   const t = String(q || '').trim().toLowerCase();
   const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
   return list.length ? list.map(liftItem).join('') : '<p class="mute">No lifts match.</p>';
 }
 function yourLifts(){
-  const all = orderedLifts();
+  const all = orderedLifts(), top = all.slice(0, 3);
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  return h + `<div class="lifts-col">${all.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
+  return h;
 }
-/* The lifts list scrolls up and down and fades out at an edge that has more behind it. */
-const fadeEdges = el => {
-  const room = el.scrollHeight - el.clientHeight;
-  el.classList.toggle('fade-t', el.scrollTop > 1); el.classList.toggle('fade-b', room > 1 && el.scrollTop < room - 1);
+/* The block row fades out at an edge that has more blocks behind it. */
+const fadeSides = el => {
+  const room = el.scrollWidth - el.clientWidth;
+  el.classList.toggle('fade-l', el.scrollLeft > 1); el.classList.toggle('fade-r', room > 1 && el.scrollLeft < room - 1);
 };
 if (typeof document !== 'undefined'){
-  const refade = () => document.querySelectorAll('.lifts-col').forEach(fadeEdges);
-  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('lifts-col')) fadeEdges(ev.target); }, true);
+  const refade = () => document.querySelectorAll('.blocks').forEach(fadeSides);
+  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('blocks')) fadeSides(ev.target); }, true);
   window.addEventListener('resize', refade);
   new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }

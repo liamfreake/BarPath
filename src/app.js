@@ -568,7 +568,7 @@ Object.assign(SCREENS, {
 
   settings(){
     const s = set_(), sens = SENS.steady;
-    return head('Settings') + `<button class="btn wide" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
+    return head('Settings') + `<button class="btn wide gap-below" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
       <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>

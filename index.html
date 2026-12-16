@@ -113,6 +113,7 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.pri.full{width:100%;margin:16px 0 6px;min-height:88px;font-size:18px}
 @media (pointer:fine){.btn.pri.full{min-height:72px}}
 .btn.wide.apart{margin-top:24px}
+.btn.wide.gap-below{margin-bottom:16px}
 .btn.wide.spans{width:100%}
 .btn.bad{background:var(--danger);border-color:var(--danger);color:var(--on-danger)}
 .btn.bad:active{background:var(--danger);filter:brightness(.88)}
@@ -130,9 +131,11 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 /* ---------- cards and lists ---------- */
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:12px 14px;margin-bottom:10px}
 .list{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
+.list.split{display:grid;gap:8px;background:none;border:0;border-radius:0;overflow:visible}
+.list.split .item{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3)}
 .item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 14px;text-align:left;min-height:50px}
 .item:last-child{border-bottom:0}
-.item:active{background:var(--steel-soft)}
+.item:active,.list.split .item:active{background:var(--steel-soft)}
 .item .grow{flex:1;min-width:0}
 .item.lift{align-items:flex-start}
 .item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
@@ -243,7 +246,16 @@ td.num{font-size:17px}
 .blockhead .num{font-size:36px;line-height:1}
 .tile-text{display:flex;flex-direction:column;gap:2px;min-width:0}
 .blockhead b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:17px;line-height:1.24;padding-bottom:3px;margin-bottom:-3px}
-.blk.open .item.blockhead{border-color:var(--steel-deep);box-shadow:inset 0 0 0 1px var(--steel-deep);background:var(--steel-soft)}
+.item.blockhead,.item.blockhead .mute{color:var(--on-accent)}
+.item.blockhead{background:var(--accent);border-color:var(--accent-ink)}
+.item.blockhead .mute{opacity:.85}
+.item.blockhead:active{background:var(--accent-hi)}
+.blk.open .item.blockhead{background:var(--accent-hi);border-color:var(--on-accent);box-shadow:inset 0 0 0 1px var(--on-accent)}
+.blocks{scrollbar-width:none}
+.blocks::-webkit-scrollbar{display:none}
+.blocks.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
+.blocks.fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 36px);mask-image:linear-gradient(to left,transparent,#000 36px)}
+.blocks.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .blocks.multi .item.blockhead{cursor:grab}
 .blk.dragging{opacity:.35}
 .ghost.blockghost{transform:translate(-50%,-150%)}
@@ -305,11 +317,7 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
 /* ---------- explore: rows of ready-made lifts that scroll sideways ---------- */
 .rowhead{margin:16px 0 8px;font-size:22px;color:var(--steel-deep)}
-.lifts-col{display:grid;gap:8px;max-height:248px;overflow-y:auto;scroll-behavior:smooth;padding:2px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.lifts-col::-webkit-scrollbar{display:none}
-.lifts-col.fade-t{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px);mask-image:linear-gradient(to bottom,transparent,#000 30px)}
-.lifts-col.fade-b{-webkit-mask-image:linear-gradient(to top,transparent,#000 30px);mask-image:linear-gradient(to top,transparent,#000 30px)}
-.lifts-col.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+.lifts-col{display:grid;gap:8px}
 .lcard{flex:none;width:100%;min-height:64px;justify-content:center}
 .lcard b{font-size:21px}
 .hscroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
@@ -322,9 +330,10 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 @media (hover:hover){
   .btn:hover{background:var(--steel-soft)}
   .btn.pri:hover{background:var(--accent-hi)}
+  .item.blockhead:hover{background:var(--accent-hi)}
   .btn.bad:hover{background:var(--danger);filter:brightness(.92)}
   .link:hover{text-decoration:underline}
-  .item:hover,.m:hover{background:var(--steel-soft)}
+  .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
   .pcard:hover{filter:brightness(1.05)}
   .seg button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
@@ -1635,7 +1644,7 @@ Object.assign(SCREENS, {
 
   settings(){
     const s = set_(), sens = SENS.steady;
-    return head('Settings') + `<button class="btn wide" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
+    return head('Settings') + `<button class="btn wide gap-below" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
       <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
@@ -1644,7 +1653,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 418cff0</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 21dab37</p>`;
   }
 });
 
@@ -1986,7 +1995,7 @@ SCREENS.build = () => {
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
-  h += `<h2>Saved workouts</h2>${saved().length ? `<div class="list">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
+  h += `<h2>Saved workouts</h2>${saved().length ? `<div class="list split">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
     <button class="btn wide pri apart" data-act="newworkout">New workout</button>`;
   const older = S.plans.filter(x => x !== p && (x.blocks.length || x.entries.length));
   if (older.length) h += `<h2>Earlier plans</h2><p class="mute">Made before there was a single plan. They are kept here and do not show on your Train screen.</p><div class="list">${older.map(x => `<div class="item"><span class="grow"><b>${esc(x.name || (x.blocks[0] ? blockTitle(x.blocks[0], 0) : 'Plan'))}</b><span class="mute">${x.blocks.length} ${x.blocks.length === 1 ? 'block' : 'blocks'}, ${x.entries.length} scheduled</span></span><button class="btn sm" data-act="useplan" data-id="${x.id}">Use</button><button class="btn sm bad" data-act="dropplan" data-id="${x.id}">Delete</button></div>`).join('')}</div>`;
@@ -2851,26 +2860,28 @@ function orderedLifts(){
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
   return [...next, ...used, ...rest];
 }
-const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${esc(w.items.map(i => exOf(i.exId).name).join(', ')) || 'No exercises yet'}</span></span><span class="mute tag">${typeName(w.type)}</span></button>`;
+const liftItem = w => `<button class="item lift" data-act="startw" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled lift')}</b></span></button>`;
 function liftList(q){
   const t = String(q || '').trim().toLowerCase();
   const list = orderedLifts().filter(w => !t || (w.name || '').toLowerCase().includes(t) || w.items.some(i => exOf(i.exId).name.toLowerCase().includes(t)));
   return list.length ? list.map(liftItem).join('') : '<p class="mute">No lifts match.</p>';
 }
 function yourLifts(){
-  const all = orderedLifts();
+  const all = orderedLifts(), top = all.slice(0, 3);
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  return h + `<div class="lifts-col">${all.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
+  return h;
 }
-/* The lifts list scrolls up and down and fades out at an edge that has more behind it. */
-const fadeEdges = el => {
-  const room = el.scrollHeight - el.clientHeight;
-  el.classList.toggle('fade-t', el.scrollTop > 1); el.classList.toggle('fade-b', room > 1 && el.scrollTop < room - 1);
+/* The block row fades out at an edge that has more blocks behind it. */
+const fadeSides = el => {
+  const room = el.scrollWidth - el.clientWidth;
+  el.classList.toggle('fade-l', el.scrollLeft > 1); el.classList.toggle('fade-r', room > 1 && el.scrollLeft < room - 1);
 };
 if (typeof document !== 'undefined'){
-  const refade = () => document.querySelectorAll('.lifts-col').forEach(fadeEdges);
-  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('lifts-col')) fadeEdges(ev.target); }, true);
+  const refade = () => document.querySelectorAll('.blocks').forEach(fadeSides);
+  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('blocks')) fadeSides(ev.target); }, true);
   window.addEventListener('resize', refade);
   new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }
