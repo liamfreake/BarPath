@@ -184,7 +184,7 @@ const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
 /* These screens open as a pop-up over the screen they came from, which stays drawn and blurred behind. */
 const POP = new Set(['workout', 'blockedit', 'occedit', 'session', 'summary', 'exercises', 'exercise', 'liftinfo']);
-function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; render(); if (!POP.has(name)) setY(0); }
+function go(name, arg){ trail.push({ ...view, y:getY() }); view = { name, arg }; if (name === 'blockedit' || name === 'occedit') view.snap = JSON.stringify([S.workouts, S.plans]); render(); if (!POP.has(name)) setY(0); }
 function back(){ tidy(); const p = trail.pop() || { name:'train' }; view = p; dropDraft(); render(); setY(p.y || 0); }
 /* Closing a pop-up fades it out first, then goes back. */
 function closeModal(next){
@@ -486,6 +486,8 @@ const newExRow = q => `<button class="btn wide" data-act="newlift" data-n="${esc
 const EQUIP = [['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['cardio','Cardio']];
 
 /* ---------- screens ---------- */
+/* Editing a session in a block changes things as you type. Cancel puts back what was there when the pop-up opened; Save keeps it. */
+const SAVE_CANCEL = '<div class="two endpair"><button class="btn" data-act="cancel">Cancel</button><button class="btn pri" data-act="back">Save</button></div>';
 const SCREENS = {
   train(){
     let h = head('Train');
@@ -543,7 +545,7 @@ const SCREENS = {
     const w = workoutById(a.wid) || {};
     return head(w.name || 'Workout') + `<p class="mute">Changes here apply to ${day(a.date, { weekday:'long', month:'long', day:'numeric' })} only.</p>
       <label class="row" style="margin-bottom:12px"><input type="checkbox" data-w="deload" ${ov.deload ? 'checked' : ''}> Deload (your maxes will not drop)</label>`
-      + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button><button class="btn wide pri" data-act="back">Done</button>';
+      + editorItems(ov.items) + '<button class="btn wide" data-act="additem">Add exercise</button>' + SAVE_CANCEL;
   },
 
   blockedit(a){
@@ -556,8 +558,7 @@ const SCREENS = {
       ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
       <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
-      + editorItems(w.items, planned, b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null) + '<button class="btn wide" data-act="additem">Add exercise</button>'
-      + (w.planOnly ? '<button class="btn wide" data-act="keep">Save to my workouts</button>' : '') + '<button class="btn wide pri" data-act="back">Done</button>';
+      + editorItems(w.items, planned, b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null) + '<button class="btn wide" data-act="additem">Add exercise</button>' + SAVE_CANCEL;
   },
 
   analyze(){ return head('Analyze'); },
@@ -736,6 +737,7 @@ const ACT = {
   },
   golive(){ closeSheet(); tab('train'); go('live'); },
   swapstart(){ const f = sheetCtx && sheetCtx.retry; closeSheet(); if (f){ S.active = null; save(); f(); } },
+  cancel(){ const v = view; if (v.snap){ const [w, p] = JSON.parse(v.snap); S.workouts = w; S.plans = p; save(); } ACT.back(); },
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); const w = workoutById(d.id), go_ = () => startSession({ workout:w }); if (POP.has(view.name)) closeModal(go_); else go_(); },
   startempty(){ startSession({}); },

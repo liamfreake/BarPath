@@ -496,3 +496,6 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 }
 .foldbar{margin-bottom:10px}
 .fold{font-size:13px;white-space:nowrap;padding:6px 0 6px 12px}
+
+.endpair{margin-top:8px}
+.endpair .btn{width:100%}
