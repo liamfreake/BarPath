@@ -151,8 +151,8 @@ function render(){
   cache = new Map();
   if (!S) return;
   const y = getY();
-  const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['exercises','Exercises'],['settings','Settings']]
-    : [['build','Plan'],['progress','Progress'],['train','Train'],['exercises','Exercises'],['settings','Settings']];   /* Train in the middle of the tab bar */
+  const tabs = sideNav.matches ? [['train','Train'],['build','Plan'],['progress','Progress'],['analyze','Analyze'],['settings','Settings']]
+    : [['build','Plan'],['progress','Progress'],['train','Train'],['analyze','Analyze'],['settings','Settings']];   /* Train in the middle of the tab bar */
   const rootName = trail.length ? trail[0].name : view.name;
   const shape = view.name === 'build' ? 'wide' : view.name === 'train' ? 'mid' : ['progress', 'muscles', 'summary'].includes(view.name) ? '' : 'narrow';
   ['wide', 'mid', 'narrow'].forEach(c => $('#app').classList.toggle(c, c === shape));
@@ -172,6 +172,7 @@ const ICON = {
   train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',
   build:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   progress:'<path d="M4 4v16h16"/><path d="M8 15l4-4 3 3 5-6"/>',
+  analyze:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M8.5 12.5v-2.5M10.5 12.5v-5M12.5 12.5v-3.5"/>',
   exercises:'<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/>',
   settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
 };
@@ -476,6 +477,8 @@ const SCREENS = {
       + (w.planOnly ? '<button class="btn wide" data-act="keep">Save to my workouts</button>' : '') + '<button class="btn wide pri" data-act="back">Done</button>';
   },
 
+  analyze(){ return head('Analyze'); },
+
   exercises(){
     return head('Exercises', '<button class="btn pri" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
   },
@@ -528,7 +531,7 @@ Object.assign(SCREENS, {
 
   settings(){
     const s = set_(), sens = SENS.steady;
-    return head('Settings') + `<div class="card"><h3>How your max moves</h3>
+    return head('Settings') + `<button class="btn wide" data-act="exlist">Exercises</button><div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
       <div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
       <label class="field"><span>Bodyweight, ${s.unit}</span><input data-s="bodyweight" inputmode="decimal" value="${esc(s.bodyweight ?? '')}"></label><label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label>
@@ -646,6 +649,7 @@ const ACT = {
   startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
+  exlist(){ go('exercises'); },
   fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (folded.has(it)) folded.delete(it); else folded.add(it); render(); },
   foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') folded.add(it); else folded.delete(it); }); render(); },
   additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { w.items.push({ exId:id, ss:false, rows:[newRow(exOf(id), type)] }); save(); render(); }, type === 'cardio'); },
