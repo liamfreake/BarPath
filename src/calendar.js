@@ -96,7 +96,6 @@ function weekBox(w, rows, exId, at, tight, many, uni){
   const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
     ${field(s, 'reps', 'Reps', r.reps)}
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
-    ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select ${at('valHi', w, s)}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
     <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
   const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
@@ -148,6 +147,7 @@ function setField(r, k, el, committed){
     return true;
   }
   r[k] = el.value === '' ? '' : toNum(el.value);
+  if (k === 'reps') r.repsHi = ''; if (k === 'val') delete r.valHi;       /* typing a number replaces any older range */
   return true;
 }
 function weekEdit(el, committed){

@@ -283,7 +283,7 @@ td.num{font-size:17px}
 .prog select{width:auto;max-width:100%}
 .rx{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px}
 .rx .field{flex:0 1 110px;min-width:80px;margin-bottom:0}
-.pweek{border-top:1px solid var(--line);padding:8px 0 2px}
+.pweek{border-top:3px solid var(--edge);margin-top:12px;padding:12px 0 4px}
 .wcol{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.4,0,.2,1),opacity .28s}
 .wcol>.wbody{min-height:0;overflow:hidden;padding:0 3px;margin:0 -3px}
 .wcol.off{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.4,0,.2,1),opacity .2s,visibility 0s .32s}
@@ -295,6 +295,7 @@ td.num{font-size:17px}
 .tgl:active .tk i{width:20px}
 .tgl[aria-checked=true]:active .tk i{transform:translateX(12px)}
 .whead{display:flex;align-items:center;gap:8px}
+.whead b{font-size:19px;color:var(--steel-deep)}
 .whead .grow{flex:1}
 .wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin-top:6px}
 .wkgrid+.wkgrid{border-top:1px dashed var(--line);padding-top:6px}
@@ -509,3 +510,9 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 .endpair{margin-top:8px}
 .endpair .btn{width:100%}
+
+/* Exercise cards in the planner: a clear box, a large name and a line under it. */
+.card.dragany{border:2px solid var(--edge);margin-bottom:18px;padding-top:14px}
+.card.dragany .exhead{padding-bottom:10px;border-bottom:2px solid var(--edge)}
+.card.dragany .exhead h3{font-size:26px;line-height:1.1}
+.pweeks>.wcol:first-child .pweek{border-top:0;margin-top:0;padding-top:8px}

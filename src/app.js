@@ -641,7 +641,7 @@ function editorItems(items, planned, weeksFor){
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
-    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     if (!cardio && ex.by) it.rows = it.rows.map(r => retarget(r, ex.by));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
@@ -869,6 +869,7 @@ function onEdit(el, committed){
       const it = w.items[d.i], r = it.rows[d.j];
       r[d.w] = d.w === 'warm' ? el.checked : d.w === 'mode' ? el.value : toNum(el.value);
       if (d.w === 'mode' || d.w === 'val') delete r.valHi;
+      if (d.w === 'reps') r.repsHi = ''; if (d.w === 'sets') r.setsHi = '';           /* typing a number replaces any older range */
       if (d.w === 'mode'){ r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; if (r.mode === 'speed') r.speed = .75; if (committed){ save(); render(); } }
       if (d.w === 'val' && el.value === '') r.val = '';
       const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r); }

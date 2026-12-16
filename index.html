@@ -305,7 +305,7 @@ td.num{font-size:17px}
 .prog select{width:auto;max-width:100%}
 .rx{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px}
 .rx .field{flex:0 1 110px;min-width:80px;margin-bottom:0}
-.pweek{border-top:1px solid var(--line);padding:8px 0 2px}
+.pweek{border-top:3px solid var(--edge);margin-top:12px;padding:12px 0 4px}
 .wcol{display:grid;grid-template-rows:1fr;transition:grid-template-rows .32s cubic-bezier(.4,0,.2,1),opacity .28s}
 .wcol>.wbody{min-height:0;overflow:hidden;padding:0 3px;margin:0 -3px}
 .wcol.off{grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .32s cubic-bezier(.4,0,.2,1),opacity .2s,visibility 0s .32s}
@@ -317,6 +317,7 @@ td.num{font-size:17px}
 .tgl:active .tk i{width:20px}
 .tgl[aria-checked=true]:active .tk i{transform:translateX(12px)}
 .whead{display:flex;align-items:center;gap:8px}
+.whead b{font-size:19px;color:var(--steel-deep)}
 .whead .grow{flex:1}
 .wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin-top:6px}
 .wkgrid+.wkgrid{border-top:1px dashed var(--line);padding-top:6px}
@@ -531,6 +532,12 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 .endpair{margin-top:8px}
 .endpair .btn{width:100%}
+
+/* Exercise cards in the planner: a clear box, a large name and a line under it. */
+.card.dragany{border:2px solid var(--edge);margin-bottom:18px;padding-top:14px}
+.card.dragany .exhead{padding-bottom:10px;border-bottom:2px solid var(--edge)}
+.card.dragany .exhead h3{font-size:26px;line-height:1.1}
+.pweeks>.wcol:first-child .pweek{border-top:0;margin-top:0;padding-top:8px}
 </style>
 </head>
 <body>
@@ -1820,7 +1827,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 2028a05</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version a79289b</p>`;
   }
 });
 
@@ -1836,7 +1843,7 @@ function editorItems(items, planned, weeksFor){
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
-    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
+    let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     if (!cardio && ex.by) it.rows = it.rows.map(r => retarget(r, ex.by));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
@@ -2064,6 +2071,7 @@ function onEdit(el, committed){
       const it = w.items[d.i], r = it.rows[d.j];
       r[d.w] = d.w === 'warm' ? el.checked : d.w === 'mode' ? el.value : toNum(el.value);
       if (d.w === 'mode' || d.w === 'val') delete r.valHi;
+      if (d.w === 'reps') r.repsHi = ''; if (d.w === 'sets') r.setsHi = '';           /* typing a number replaces any older range */
       if (d.w === 'mode'){ r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; if (r.mode === 'speed') r.speed = .75; if (committed){ save(); render(); } }
       if (d.w === 'val' && el.value === '') r.val = '';
       const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r); }
@@ -2443,7 +2451,6 @@ function weekBox(w, rows, exId, at, tight, many, uni){
   const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
     ${field(s, 'reps', 'Reps', r.reps)}
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
-    ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select ${at('valHi', w, s)}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
     <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
   const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
@@ -2495,6 +2502,7 @@ function setField(r, k, el, committed){
     return true;
   }
   r[k] = el.value === '' ? '' : toNum(el.value);
+  if (k === 'reps') r.repsHi = ''; if (k === 'val') delete r.valHi;       /* typing a number replaces any older range */
   return true;
 }
 function weekEdit(el, committed){
