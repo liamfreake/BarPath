@@ -533,7 +533,7 @@ const SCREENS = {
     h += `<div><button class="btn wide" data-act="additem">Add exercise</button></div>`;
     if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
-    return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide pri" data-act="startw" data-id="${w.id}">Start this workout</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
+    return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
   },
 
   occedit(a){
