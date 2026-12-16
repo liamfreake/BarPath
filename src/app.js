@@ -159,7 +159,7 @@ const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
 const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
 const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
 const nudgeY = d => setY(getY() + d);
-const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
+const fitNav = () => { const n = $('nav'), b = $('#livebar'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); document.documentElement.style.setProperty('--bandh', (b ? b.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
@@ -190,6 +190,7 @@ function render(){
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
+  liveBar();
   fitNav();
   setY(y);
 }
@@ -207,7 +208,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in');
+  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -393,6 +394,13 @@ function refresh(){
       if (r) r.placeholder = g.rp ?? '';
     });
   });
+}
+/* A workout in progress shows a banner at the top of every other screen: its name and running time. Tapping it returns to the lift. */
+const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; };
+function liveBar(){
+  const on = !!(S && S.active && view.name !== 'live'), el = $('#livebar');
+  document.body.classList.toggle('has-live', on);
+  el.innerHTML = on ? `<button data-act="golive" aria-label="Workout in progress: ${esc(S.active.name)}. Return to it"><span class="dot" aria-hidden="true"></span><b>${esc(S.active.name)}</b><span class="time" id="bandtime">${clock(Date.now() - S.active.start)}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button>` : '';
 }
 const elapsed = () => { const m = Math.floor((Date.now() - S.active.start) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
@@ -835,6 +843,7 @@ document.addEventListener('visibilitychange', () => {
   else if (S && S.sync && Date.now() - (S.sync.at || 0) > 15000) syncNow(true);
 });
 setInterval(() => { const el = $('#elapsed'); if (el && S && S.active) el.textContent = elapsed(); }, 20000);
+setInterval(() => { const el = $('#bandtime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
 /* Keeping the installed app current. A phone app is resumed, not reloaded, so the app asks for a new version each time it comes
    back to the front, and says so when one has arrived. Reloading asks for the password again, so it waits for a tap. */

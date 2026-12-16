@@ -79,6 +79,20 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-ca
 /* ---------- navigation: a blue tab bar on phones, a blue sidebar on laptops ---------- */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:4px;background:var(--rail);padding:4px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 4px) max(8px,env(safe-area-inset-left))}
 nav:empty{display:none}
+
+/* ---------- workout in progress: a banner at the top of every other screen ---------- */
+#livebar{position:fixed;top:0;left:0;right:0;z-index:25}
+#livebar:empty{display:none}
+#livebar button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:calc(env(safe-area-inset-top) + 6px) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:15px;text-align:left}
+#livebar button:active{background:var(--rail-press);transform:none}
+#livebar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#livebar .time{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
+#livebar svg{flex:none;width:16px;height:16px;opacity:.8}
+#livebar .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rail-steel);box-shadow:0 0 0 0 rgba(184,197,208,.6);animation:livepulse 2s ease-out infinite}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(184,197,208,.55)}70%,100%{box-shadow:0 0 0 7px rgba(184,197,208,0)}}
+@media (prefers-reduced-motion:reduce){#livebar .dot{animation:none}}
+body.has-live{padding-top:var(--bandh,0px)}
+body.has-live #update{top:calc(var(--bandh,0px) + 10px)}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:var(--r2);color:var(--on-rail);font-size:11.5px;font-weight:600;line-height:1.1}
 nav button svg{width:23px;height:23px;flex:none}
@@ -351,12 +365,16 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   html,body{height:100%;overflow:hidden}
   #scroll{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior-y:contain;outline:0}
   body.signed-in #scroll{bottom:var(--navh,0px)}
+  body.has-live #scroll{top:var(--bandh,0px)}
+  body.has-live{padding-top:0}
   #app{padding-bottom:24px}
 }
 
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  #livebar{left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  #livebar button{padding-left:32px;padding-right:32px}
   @media (hover:hover) and (pointer:fine){body.signed-in #scroll{bottom:0;left:calc(var(--rail-w) + env(safe-area-inset-left))}}
   nav{top:0;right:auto;border-right:1px solid rgba(0,0,0,.28);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:2px;padding:calc(env(safe-area-inset-top) + 20px) 0 20px env(safe-area-inset-left);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:10px;padding:0 20px 18px;color:var(--on-rail);font:700 26px/1 var(--num)}
@@ -400,6 +418,7 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 </style>
 </head>
 <body>
+<div id="livebar"></div>
 <div id="scroll"><main id="app"></main></div>
 <div id="sheet"></div>
 <div id="toast" role="status"></div>
@@ -1194,7 +1213,7 @@ const fineMouse = matchMedia('(hover:hover) and (pointer:fine)');
 const getY = () => fineMouse.matches ? $('#scroll').scrollTop : scrollY;
 const setY = y => { if (fineMouse.matches) $('#scroll').scrollTop = y; else scrollTo(0, y); };
 const nudgeY = d => setY(getY() + d);
-const fitNav = () => { const n = $('nav'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); };
+const fitNav = () => { const n = $('nav'), b = $('#livebar'); document.documentElement.style.setProperty('--navh', (n ? n.offsetHeight : 0) + 'px'); document.documentElement.style.setProperty('--bandh', (b ? b.offsetHeight : 0) + 'px'); };
 addEventListener('resize', fitNav);
 const sideNav = matchMedia('(min-width:900px) and (min-height:501px)');
 sideNav.addEventListener('change', () => { if (S) render(); });
@@ -1225,6 +1244,7 @@ function render(){
     + SCREENS[view.name](view.arg)
     + `<nav aria-label="Main"><div class="brand">${LOGO}<span>BarPath</span></div>${tabs.map(([k, l]) => `<button data-act="tab" data-k="${k}" ${rootName === k ? 'aria-current="page"' : ''}>${icon(k)}<span>${l}</span></button>`).join('')}</nav>`;
   const strip = $('.blocks'); if (strip) strip.scrollLeft = blocksX;
+  liveBar();
   fitNav();
   setY(y);
 }
@@ -1242,7 +1262,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in');
+  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -1429,6 +1449,13 @@ function refresh(){
     });
   });
 }
+/* A workout in progress shows a banner at the top of every other screen: its name and running time. Tapping it returns to the lift. */
+const clock = ms => { const t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60, p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(s)}` : `${m}:${p(s)}`; };
+function liveBar(){
+  const on = !!(S && S.active && view.name !== 'live'), el = $('#livebar');
+  document.body.classList.toggle('has-live', on);
+  el.innerHTML = on ? `<button data-act="golive" aria-label="Workout in progress: ${esc(S.active.name)}. Return to it"><span class="dot" aria-hidden="true"></span><b>${esc(S.active.name)}</b><span class="time" id="bandtime">${clock(Date.now() - S.active.start)}</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4l6 6-6 6"/></svg></button>` : '';
+}
 const elapsed = () => { const m = Math.floor((Date.now() - S.active.start) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
 
 function finish(){
@@ -1604,7 +1631,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 78dc5d5</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version bf7d625</p>`;
   }
 });
 
@@ -1870,6 +1897,7 @@ document.addEventListener('visibilitychange', () => {
   else if (S && S.sync && Date.now() - (S.sync.at || 0) > 15000) syncNow(true);
 });
 setInterval(() => { const el = $('#elapsed'); if (el && S && S.active) el.textContent = elapsed(); }, 20000);
+setInterval(() => { const el = $('#bandtime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
 /* Keeping the installed app current. A phone app is resumed, not reloaded, so the app asks for a new version each time it comes
    back to the front, and says so when one has arrived. Reloading asks for the password again, so it waits for a tap. */

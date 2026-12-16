@@ -57,6 +57,20 @@ button{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-ca
 /* ---------- navigation: a blue tab bar on phones, a blue sidebar on laptops ---------- */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:4px;background:var(--rail);padding:4px max(8px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 4px) max(8px,env(safe-area-inset-left))}
 nav:empty{display:none}
+
+/* ---------- workout in progress: a banner at the top of every other screen ---------- */
+#livebar{position:fixed;top:0;left:0;right:0;z-index:25}
+#livebar:empty{display:none}
+#livebar button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:calc(env(safe-area-inset-top) + 6px) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));border:0;border-bottom:1px solid rgba(0,0,0,.28);border-radius:0;background:var(--rail);color:var(--on-rail);font-size:15px;text-align:left}
+#livebar button:active{background:var(--rail-press);transform:none}
+#livebar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#livebar .time{font-family:var(--num);font-variant-numeric:tabular-nums;font-weight:600}
+#livebar svg{flex:none;width:16px;height:16px;opacity:.8}
+#livebar .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--rail-steel);box-shadow:0 0 0 0 rgba(184,197,208,.6);animation:livepulse 2s ease-out infinite}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(184,197,208,.55)}70%,100%{box-shadow:0 0 0 7px rgba(184,197,208,0)}}
+@media (prefers-reduced-motion:reduce){#livebar .dot{animation:none}}
+body.has-live{padding-top:var(--bandh,0px)}
+body.has-live #update{top:calc(var(--bandh,0px) + 10px)}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:var(--r2);color:var(--on-rail);font-size:11.5px;font-weight:600;line-height:1.1}
 nav button svg{width:23px;height:23px;flex:none}
@@ -329,12 +343,16 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   html,body{height:100%;overflow:hidden}
   #scroll{position:fixed;top:0;left:0;right:0;bottom:0;overflow-y:auto;overscroll-behavior-y:contain;outline:0}
   body.signed-in #scroll{bottom:var(--navh,0px)}
+  body.has-live #scroll{top:var(--bandh,0px)}
+  body.has-live{padding-top:0}
   #app{padding-bottom:24px}
 }
 
 /* ---------- laptops: sidebar on the left, a wider page ---------- */
 @media (min-width:900px) and (min-height:501px){
   body.signed-in{padding-left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  #livebar{left:calc(var(--rail-w) + env(safe-area-inset-left))}
+  #livebar button{padding-left:32px;padding-right:32px}
   @media (hover:hover) and (pointer:fine){body.signed-in #scroll{bottom:0;left:calc(var(--rail-w) + env(safe-area-inset-left))}}
   nav{top:0;right:auto;border-right:1px solid rgba(0,0,0,.28);width:calc(var(--rail-w) + env(safe-area-inset-left));flex-direction:column;justify-content:flex-start;gap:2px;padding:calc(env(safe-area-inset-top) + 20px) 0 20px env(safe-area-inset-left);overflow-y:auto}
   nav .brand{display:flex;align-items:center;gap:10px;padding:0 20px 18px;color:var(--on-rail);font:700 26px/1 var(--num)}
