@@ -117,7 +117,18 @@ function yourLifts(){
   const all = orderedLifts();
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
-  return h + `<div class="hscroll lifts-row">${all.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+  return h + `<div class="lifts-col">${all.map(w => `<button class="pcard lcard" data-act="startw" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b></button>`).join('')}</div>`;
+}
+/* The lifts list scrolls up and down and fades out at an edge that has more behind it. */
+const fadeEdges = el => {
+  const room = el.scrollHeight - el.clientHeight;
+  el.classList.toggle('fade-t', el.scrollTop > 1); el.classList.toggle('fade-b', room > 1 && el.scrollTop < room - 1);
+};
+if (typeof document !== 'undefined'){
+  const refade = () => document.querySelectorAll('.lifts-col').forEach(fadeEdges);
+  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('lifts-col')) fadeEdges(ev.target); }, true);
+  window.addEventListener('resize', refade);
+  new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }
 /* A mouse wheel over a row of cards scrolls the row sideways, until it reaches an end; then the page scrolls again. */
 if (typeof document !== 'undefined') document.addEventListener('wheel', ev => {

@@ -32,7 +32,7 @@ h1,h2,h3{font-family:var(--num);font-weight:700;line-height:1.1;text-wrap:balanc
 h1{font-size:36px;letter-spacing:.2px}
 h2{font-size:28px;margin:26px 0 10px}
 h3{font-size:20px}
-#app h2{padding-left:10px;border-left:4px solid var(--accent);letter-spacing:.2px}
+#app h2{letter-spacing:.2px}
 p{max-width:68ch}
 button,input,select,textarea{font:inherit;color:inherit}
 button,input,select,label,summary,[data-act]{touch-action:manipulation}
@@ -283,7 +283,12 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 
 /* ---------- explore: rows of ready-made lifts that scroll sideways ---------- */
 .rowhead{margin:16px 0 8px;font-size:22px;color:var(--steel-deep)}
-.lcard{flex-basis:170px;min-height:64px;justify-content:center}
+.lifts-col{display:grid;gap:8px;max-height:248px;overflow-y:auto;scroll-behavior:smooth;padding:2px;margin:0 -2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lifts-col::-webkit-scrollbar{display:none}
+.lifts-col.fade-t{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px);mask-image:linear-gradient(to bottom,transparent,#000 30px)}
+.lifts-col.fade-b{-webkit-mask-image:linear-gradient(to top,transparent,#000 30px);mask-image:linear-gradient(to top,transparent,#000 30px)}
+.lifts-col.fade-t.fade-b{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent)}
+.lcard{flex:none;width:100%;min-height:64px;justify-content:center}
 .lcard b{font-size:21px}
 .hscroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .pcard{flex:0 0 188px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-height:92px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;color:var(--ink);font:inherit}
