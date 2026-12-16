@@ -167,4 +167,21 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   const later = s.weekRows(st, block, 'e1', 3, true);
   assert.deepStrictEqual(later.map(r => r.reps), [], 'the default later-day week 4 is off');
 }
+{
+  /* The way a lift's weight is worked out is set on the lift and followed everywhere. */
+  const st2 = { exercises:[{ id:'squat', name:'Back squat', m:{}, by:'rpe' }], workouts:[], plans:[] };
+  const blk = { id:'b', weeks:4, prog:{} };
+  const wk1 = s.weekRows(st2, blk, 'squat', 1);
+  assert.ok(wk1.length === 3 && wk1.every(r => r.mode === 'rpe' && r.val === 8), 'a lift set to RPE gets RPE rows in a block that works by percent');
+  assert.strictEqual(s.weekRows({ exercises:[{ id:'squat', name:'Back squat', m:{} }], workouts:[], plans:[] }, blk, 'squat', 1)[0].mode, 'pct', 'with no setting the lift keeps its kind of progression');
+  assert.strictEqual(s.retarget({ mode:'pct', val:75, warm:true }, 'rpe').mode, 'pct', 'warm-up sets keep their own');
+  assert.deepStrictEqual(s.retarget({ mode:'rpe', val:8, valHi:10, reps:8 }, 'speed'), { mode:'speed', val:60, speed:.75, reps:8 });
+  const st3 = { exercises:[], workouts:[{ id:'w', items:[{ exId:'e1', rows:[{ mode:'pct', val:70, reps:5 }, { mode:'pct', val:50, reps:5, warm:true }] }, { exId:'e2', rows:[{ mode:'pct', val:70, reps:5 }] }] }],
+    plans:[{ overrides:{ k:{ items:[{ exId:'e1', rows:[{ mode:'wt', val:100, reps:5 }] }] } }, blocks:[{ prog:{ e1:{ weeks:[[{ mode:'pct', val:70, reps:5 }], { mode:'pct', val:75, reps:5, sets:3 }] } } }] }] };
+  s.applyBy(st3, 'e1', 'rpe');
+  assert.deepStrictEqual(st3.workouts[0].items[0].rows.map(r => r.mode), ['rpe', 'pct'], 'saved workouts follow the lift, warm-ups excepted');
+  assert.strictEqual(st3.workouts[0].items[1].rows[0].mode, 'pct', 'other lifts are untouched');
+  assert.strictEqual(st3.plans[0].overrides.k.items[0].rows[0].mode, 'rpe', 'a changed date follows too');
+  assert.ok(st3.plans[0].blocks[0].prog.e1.weeks.flat().every(r => r.mode === 'rpe'), 'stored progression weeks follow too');
+}
 console.log('schedule ok');

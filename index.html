@@ -303,22 +303,19 @@ td.num{font-size:17px}
 .prog p.mute{line-height:1.45;margin-bottom:6px}
 .prog .row{margin-top:10px}
 .prog select{width:auto;max-width:100%}
-.rx{display:grid;grid-template-columns:96px 96px minmax(0,1fr);gap:8px 10px;align-items:end}
-.rx .field{margin-bottom:0}
-.rx .by{grid-column:1/3}
-@media (min-width:600px){.rx{grid-template-columns:96px 96px minmax(0,220px) minmax(0,150px)}.rx .by{grid-column:auto}}
+.rx{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px}
+.rx .field{flex:0 1 110px;min-width:80px;margin-bottom:0}
 .pweek{border-top:1px solid var(--line);padding:8px 0 2px}
-.wkgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:4px;align-items:end}
-.wkgrid .field{margin-bottom:4px}
-.wkgrid .wide2{grid-column:span 2}
-.wkgrid .setno{grid-column:1/-1;margin-top:6px}
-.wkgrid .rmset{margin-bottom:4px}
+.whead{display:flex;align-items:center;gap:8px}
+.whead .grow{flex:1}
+.wkgrid{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 8px;margin-top:6px}
+.wkgrid+.wkgrid{border-top:1px dashed var(--line);padding-top:6px}
+.wkgrid .field{flex:0 1 96px;min-width:80px;margin-bottom:0}
+.wkgrid .field>span{white-space:nowrap}
+.wkgrid .setno{flex:0 0 40px;margin:0 0 12px;font-size:13px}
+.wkgrid .rmset{margin-left:auto;margin-bottom:2px}
 .iconbtn{width:40px;min-width:40px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .iconbtn svg{width:20px;height:20px;display:block}
-@media (min-width:600px){.wkgrid:not(.tight) .field>span{white-space:nowrap}}
-.wkgrid+.wkgrid{border-top:1px dashed var(--line)}
-@media (min-width:600px){.wkgrid{grid-template-columns:44px repeat(6,1fr) 40px}.wkgrid .wide2{grid-column:span 2}.wkgrid .setno{grid-column:auto;align-self:end;margin:0 0 16px}.wkgrid .rmset{grid-column:-2/-1;justify-self:end}
-  .wkgrid.tight{grid-template-columns:repeat(3,1fr)}.wkgrid.tight .setno{grid-column:1/-1;margin:6px 0 0}.wkgrid.tight .rmset{grid-column:auto;justify-self:start}}
 .calbar{position:sticky;top:8px;z-index:10;background:var(--paper);border:1px solid var(--accent-ink);border-radius:var(--r3);padding:8px 10px;margin-bottom:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:var(--lift)}
 .calbar span{flex:1;min-width:140px}
 .calbar button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
@@ -981,7 +978,31 @@ const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id)
 const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
 /* `later` is true for the second and any further time the lift is trained in the same week.
    A week is one row (sets x reps), or a list of rows with one for each set the user has added. */
+/* How a lift's weight is worked out (`by`: rpe, pct, speed, wt or none) is a setting of the lift itself. A set written another way is
+   switched to it, with that way's usual starting value. Warm-up sets keep their own. */
+const BY_START = { rpe:{ val:8 }, pct:{ val:75 }, speed:{ val:60, speed:.75 }, wt:{ val:'' }, none:{ val:'' } };
+function retarget(r, by){
+  if (!r || !by || !BY_START[by] || r.mode === by || r.warm) return r;
+  const out = { ...r, mode:by, ...BY_START[by] };
+  delete out.valHi; if (by !== 'speed') delete out.speed;
+  return out;
+}
+const retargetEntry = (e, by) => !by || e == null ? e : Array.isArray(e) ? e.map(r => retarget(r, by)) : retarget(e, by);
+/* Setting a lift's way of working the weight changes every set of it that is written another way. */
+function applyBy(state, exId, by){
+  if (!by || !BY_START[by]) return;
+  const fix = rows => rows.map(r => retarget(r, by));
+  [...(state.workouts || []), ...(state.plans || []).flatMap(p => Object.values(p.overrides || {}))]
+    .forEach(w => (w.items || []).forEach(i => { if (i.exId === exId && i.rows) i.rows = fix(i.rows); }));
+  (state.plans || []).forEach(p => p.blocks.forEach(b => {
+    const x = b.prog && b.prog[exId]; if (!x) return;
+    ['weeks', 'second'].forEach(k => { if (x[k]) x[k] = x[k].map(e => retargetEntry(e, by)); });
+  }));
+}
 function weekEntry(state, block, exId, week, later){
+  return retargetEntry(weekEntryRaw(state, block, exId, week, later), exerciseIn(state, exId).by);
+}
+function weekEntryRaw(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;
   const mine = block.prog && block.prog[exId];
   const step = stepFor(week, block.weeks);
@@ -1509,7 +1530,8 @@ const blank = (ex, extra = {}) => isCardio(ex) ? { min:'', dist:'', rpe:null, do
 function planTargets(w){
   return w.items.map(it => {
     const ex = exOf(it.exId), sets = [];
-    it.rows.forEach(r => {
+    it.rows.forEach(r0 => {
+      const r = isCardio(ex) ? r0 : retarget(r0, ex.by);
       const low = Math.max(1, +r.sets || 1), high = Math.max(low, +r.setsHi || 0);
       for (let i = 0; i < high; i++){
         const extra = { opt: i >= low || undefined };
@@ -1740,6 +1762,7 @@ const SCREENS = {
     if (reps.length) h += `<h2>Records</h2><div class="list">${reps.map(r => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'}</span><span class="mute">${dstr(best[r].t)}</span><span class="num">${fmt(best[r].w)} ${u()}</span></div>`).join('')}</div>`;
     h += '<h2>History</h2>' + (sessions.length ? `<div class="list">${sessions.slice(0, 40).map(({ s, sets }) => `<div class="item"><span class="grow"><b>${dstr(s.start)}</b><span class="mute">${sets.map(x => `${fmt(+x.w)}×${esc(x.r)}${x.rpe != null && x.rpe !== '' ? ' @' + effortLabel(+x.rpe) : ''}${x.warm ? ' (warm-up)' : ''}`).join(', ')}</span></span></div>`).join('')}</div>` : '<p class="mute">Nothing logged yet.</p>');
     h += `<h2>How hard it works each muscle</h2><p class="mute">1 is a full set for that muscle, 0 is none. Change any that feel wrong to you.</p><div class="card"><div class="two">${MUSCLES.map(([k, l]) => `<label class="field"><span>${l}</span><select data-x="m" data-k="${k}" data-id="${esc(id)}">${options([[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']], ex.m[k] || 0)}</select></label>`).join('')}</div>
+      ${isCardio(ex) ? '' : `<div class="two"><label class="field"><span>Set the weight by</span><select data-x="by" data-id="${esc(id)}">${options([['', 'Automatic'], ...SET_BY()], ex.by || '')}</select></label><span class="mute small" style="align-self:end;margin-bottom:12px">Used in every plan and workout. Automatic follows the kind of lift.</span></div>`}
       <div class="two"><label class="field"><span>Equipment</span><select data-x="eq" data-id="${esc(id)}">${options([['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['cardio','Cardio']], ex.eq)}</select></label><label class="field"><span>Smallest jump, ${u()}</span><input data-x="inc" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.inc || '')}" placeholder="${incOf(ex)}"></label></div>
       <label class="row"><input type="checkbox" data-x="bw" data-id="${esc(id)}" ${ex.bw ? 'checked' : ''}> My bodyweight is part of the load</label></div>`;
     if (id.startsWith('c_')) h += `<button class="btn wide bad" data-act="delex" data-id="${esc(id)}">Delete exercise</button>`;
@@ -1783,7 +1806,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version c886786</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version b45cfe0</p>`;
   }
 });
 
@@ -1801,6 +1824,7 @@ function editorItems(items, planned, weeksFor){
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
     let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
+    if (!cardio && ex.by) it.rows = it.rows.map(r => retarget(r, ex.by));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note && weeksFor) h += weeksFor(it.exId);
     it.rows.forEach((r, j) => {
@@ -1811,7 +1835,7 @@ function editorItems(items, planned, weeksFor){
       h += '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">';
       if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}<label class="field by"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
+      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}
         ${r.mode === 'none' ? '' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), 'decimal')}</div>
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
@@ -1855,7 +1879,10 @@ function convertUnit(to){
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : type === 'mobility' ? { sets:2, setsHi:'', reps:10, repsHi:'', mode:'none', val:'', warm:false } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+const newRow = (ex, type) => {
+  const r = isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : type === 'mobility' ? { sets:2, setsHi:'', reps:10, repsHi:'', mode:'none', val:'', warm:false } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+  return isCardio(ex) || type === 'mobility' ? r : retarget(r, ex.by);
+};
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
 const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
@@ -2032,6 +2059,7 @@ function onEdit(el, committed){
     if (d.x === 'm'){ if (+el.value) e.m[d.k] = +el.value; else delete e.m[d.k]; }
     else if (d.x === 'eq') e.eq = el.value;
     else if (d.x === 'bw') e.bw = el.checked;
+    else if (d.x === 'by'){ if (el.value) e.by = el.value; else delete e.by; applyBy(S, e.id, e.by); }
     else { const n = toNum(el.value); if (n > 0) e.inc = n; else delete e.inc; }
     save();
   } else if (d.s && committed){
@@ -2394,21 +2422,22 @@ function progSection(p, b){
 /* Each week of a lift is a list of sets. Every set has its own reps and way of setting the weight; Add set copies the one before it.
    `at(k, w, s)` gives the attributes that tie a box to the week and set it belongs to, so the card in a workout (saved as you type)
    and the pop-up (saved on Save) share one layout. */
-function setsHtml(w, rows, exId, at, tight){
+function setsHtml(w, rows, exId, at, tight, many){
   const ex = exId ? `data-ex="${esc(exId)}"` : '';
   const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
   const body = rows.map((r, s) => `<div class="wkgrid ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
     ${field(s, 'reps', 'Reps', r.reps)}
-    <label class="field wide2"><span>Weight by</span><select ${at('mode', w, s)}>${options(SET_BY(), r.mode)}</select></label>
     ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
     ${r.mode === 'rpe' ? `<label class="field"><span>${effortName()} up to</span><select ${at('valHi', w, s)}>${options([['', 'No range'], ...RPES.slice(2).map(v => [v, effortLabel(v)])], r.valHi ?? '')}</select></label>` : ''}
     ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
     <button class="btn sm bad rmset iconbtn" data-act="pwrm" data-wk="${w}" data-s="${s}" ${ex} aria-label="Remove set ${s + 1}" title="Remove set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div>`).join('');
-  return `<div class="pweek"><b>Week ${w + 1}</b>${rows.length ? body : '<p class="mute">Off this week.</p>'}<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+  const same = w === 0 && many ? `<button class="btn sm" data-act="pwuniform" ${ex} title="Copy week 1 to every week">Same every week</button>` : '';
+  const plus = `<button class="btn sm iconbtn" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>`;
+  return `<div class="pweek"><div class="whead"><b>Week ${w + 1}</b><span class="grow"></span>${same}${plus}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}</div>`;
 }
 function progWeeks(b, exId){
   const at = (k, w, s) => `data-pw="${k}" data-wk="${w}" data-s="${s}" data-ex="${esc(exId)}"`;
-  return Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false) : ''; }).join('');
+  return Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false, b.weeks > 1) : ''; }).join('');
 }
 const weeksOf = (b, exId) => Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, exId, w));
 function blockOfEdit(){
@@ -2450,7 +2479,7 @@ function weekEdit(el, committed){
 function progSheet(ctx){
   const old = $('.sheet'), top = old ? old.scrollTop : 0;
   const at = (k, w, s) => `data-g="${k}" data-k="${w}" data-s="${s}"`;
-  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. Remove every set to leave it out that week.</p>' : ''}${ctx.rows.map((rows, w) => setsHtml(w, rows, '', at, true)).join('')}
+  sheet(`<h2>${esc(exOf(ctx.exId).name)}${ctx.later ? ', later days' : ''}</h2>${ctx.later ? '<p class="mute">Used the second and any further time the lift is trained in a week. Remove every set to leave it out that week.</p>' : ''}${ctx.rows.map((rows, w) => setsHtml(w, rows, '', at, true, ctx.rows.length > 1)).join('')}
     <button class="btn pri wide" data-act="progsave">Save</button><button class="btn wide" data-act="progreset">Use the default</button><button class="btn wide" data-act="close">Cancel</button>`, ctx);
   $('.sheet').scrollTop = top;
 }
@@ -2510,6 +2539,12 @@ Object.assign(ACT, {
     const { p, b } = blockOfEdit(); if (!b) return;
     const weeks = weeksOf(b, d.ex), w = +d.wk;
     weeks[w].push(newSet(weeks, w, b, d.ex)); storeWeeks(p, b, d.ex, weeks); render();
+  },
+  pwuniform(d){                                         /* week 1 becomes every week */
+    const copy = weeks => weeks.map((_, w) => w ? JSON.parse(JSON.stringify(weeks[0])) : weeks[0]);
+    if (sheetCtx && sheetCtx.rows){ sheetCtx.rows = copy(sheetCtx.rows); return progSheet(sheetCtx); }
+    const { p, b } = blockOfEdit(); if (!b) return;
+    storeWeeks(p, b, d.ex, copy(weeksOf(b, d.ex))); render();
   },
   pwrm(d){
     if (sheetCtx && sheetCtx.rows){ sheetCtx.rows[+d.wk].splice(+d.s, 1); return progSheet(sheetCtx); }

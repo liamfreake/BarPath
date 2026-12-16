@@ -348,7 +348,8 @@ const blank = (ex, extra = {}) => isCardio(ex) ? { min:'', dist:'', rpe:null, do
 function planTargets(w){
   return w.items.map(it => {
     const ex = exOf(it.exId), sets = [];
-    it.rows.forEach(r => {
+    it.rows.forEach(r0 => {
+      const r = isCardio(ex) ? r0 : retarget(r0, ex.by);
       const low = Math.max(1, +r.sets || 1), high = Math.max(low, +r.setsHi || 0);
       for (let i = 0; i < high; i++){
         const extra = { opt: i >= low || undefined };
@@ -579,6 +580,7 @@ const SCREENS = {
     if (reps.length) h += `<h2>Records</h2><div class="list">${reps.map(r => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'}</span><span class="mute">${dstr(best[r].t)}</span><span class="num">${fmt(best[r].w)} ${u()}</span></div>`).join('')}</div>`;
     h += '<h2>History</h2>' + (sessions.length ? `<div class="list">${sessions.slice(0, 40).map(({ s, sets }) => `<div class="item"><span class="grow"><b>${dstr(s.start)}</b><span class="mute">${sets.map(x => `${fmt(+x.w)}×${esc(x.r)}${x.rpe != null && x.rpe !== '' ? ' @' + effortLabel(+x.rpe) : ''}${x.warm ? ' (warm-up)' : ''}`).join(', ')}</span></span></div>`).join('')}</div>` : '<p class="mute">Nothing logged yet.</p>');
     h += `<h2>How hard it works each muscle</h2><p class="mute">1 is a full set for that muscle, 0 is none. Change any that feel wrong to you.</p><div class="card"><div class="two">${MUSCLES.map(([k, l]) => `<label class="field"><span>${l}</span><select data-x="m" data-k="${k}" data-id="${esc(id)}">${options([[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']], ex.m[k] || 0)}</select></label>`).join('')}</div>
+      ${isCardio(ex) ? '' : `<div class="two"><label class="field"><span>Set the weight by</span><select data-x="by" data-id="${esc(id)}">${options([['', 'Automatic'], ...SET_BY()], ex.by || '')}</select></label><span class="mute small" style="align-self:end;margin-bottom:12px">Used in every plan and workout. Automatic follows the kind of lift.</span></div>`}
       <div class="two"><label class="field"><span>Equipment</span><select data-x="eq" data-id="${esc(id)}">${options([['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['cardio','Cardio']], ex.eq)}</select></label><label class="field"><span>Smallest jump, ${u()}</span><input data-x="inc" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.inc || '')}" placeholder="${incOf(ex)}"></label></div>
       <label class="row"><input type="checkbox" data-x="bw" data-id="${esc(id)}" ${ex.bw ? 'checked' : ''}> My bodyweight is part of the load</label></div>`;
     if (id.startsWith('c_')) h += `<button class="btn wide bad" data-act="delex" data-id="${esc(id)}">Delete exercise</button>`;
@@ -640,6 +642,7 @@ function editorItems(items, planned, weeksFor){
     const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = folded.has(it);
     let h = `<div class="card dragany ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row" style="justify-content:space-between"><button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="${!shut}">${shut ? 'Expand' : 'Collapse'}</button></div>${shut ? `<p class="mute">${planned && planned(it.exId) ? "Follows the block's progression" : esc(rxText(it)) || 'No sets yet'}</p></div>` : ''}${shut ? '' : cardio ? '' : `${m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
+    if (!cardio && ex.by) it.rows = it.rows.map(r => retarget(r, ex.by));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note && weeksFor) h += weeksFor(it.exId);
     it.rows.forEach((r, j) => {
@@ -650,7 +653,7 @@ function editorItems(items, planned, weeksFor){
       h += '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">';
       if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
         <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}<label class="field by"><span>Set the weight by</span><select ${at} data-w="mode">${options(SET_BY(), r.mode)}</select></label>
+      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', 'Reps')}
         ${r.mode === 'none' ? '' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), 'decimal')}</div>
         ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
         <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
@@ -694,7 +697,10 @@ function convertUnit(to){
 }
 
 /* ---------- actions ---------- */
-const newRow = (ex, type) => isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : type === 'mobility' ? { sets:2, setsHi:'', reps:10, repsHi:'', mode:'none', val:'', warm:false } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+const newRow = (ex, type) => {
+  const r = isCardio(ex) ? { sets:1, min:20, dist:'', val:'' } : type === 'mobility' ? { sets:2, setsHi:'', reps:10, repsHi:'', mode:'none', val:'', warm:false } : { sets:3, setsHi:'', reps:5, repsHi:'', mode:'rpe', val:8, warm: type === 'primer' };
+  return isCardio(ex) || type === 'mobility' ? r : retarget(r, ex.by);
+};
 const curWorkout = () => view.name === 'occedit' ? planById(view.arg.pid).overrides[view.arg.key] : workoutById(view.name === 'blockedit' ? view.arg.wid : view.arg);
 const curType = () => (workoutById(view.name === 'occedit' || view.name === 'blockedit' ? view.arg.wid : view.arg) || {}).type;
 const fixBands = l => { if (l[0]) l[0].ss = false; };
@@ -871,6 +877,7 @@ function onEdit(el, committed){
     if (d.x === 'm'){ if (+el.value) e.m[d.k] = +el.value; else delete e.m[d.k]; }
     else if (d.x === 'eq') e.eq = el.value;
     else if (d.x === 'bw') e.bw = el.checked;
+    else if (d.x === 'by'){ if (el.value) e.by = el.value; else delete e.by; applyBy(S, e.id, e.by); }
     else { const n = toNum(el.value); if (n > 0) e.inc = n; else delete e.inc; }
     save();
   } else if (d.s && committed){

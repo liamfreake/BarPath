@@ -169,7 +169,31 @@ const exerciseIn = (state, id) => (state.exercises || []).find(e => e.id === id)
 const catIn = (state, block, exId) => (block.prog && block.prog[exId] && block.prog[exId].cat) || catOf(exerciseIn(state, exId));
 /* `later` is true for the second and any further time the lift is trained in the same week.
    A week is one row (sets x reps), or a list of rows with one for each set the user has added. */
+/* How a lift's weight is worked out (`by`: rpe, pct, speed, wt or none) is a setting of the lift itself. A set written another way is
+   switched to it, with that way's usual starting value. Warm-up sets keep their own. */
+const BY_START = { rpe:{ val:8 }, pct:{ val:75 }, speed:{ val:60, speed:.75 }, wt:{ val:'' }, none:{ val:'' } };
+function retarget(r, by){
+  if (!r || !by || !BY_START[by] || r.mode === by || r.warm) return r;
+  const out = { ...r, mode:by, ...BY_START[by] };
+  delete out.valHi; if (by !== 'speed') delete out.speed;
+  return out;
+}
+const retargetEntry = (e, by) => !by || e == null ? e : Array.isArray(e) ? e.map(r => retarget(r, by)) : retarget(e, by);
+/* Setting a lift's way of working the weight changes every set of it that is written another way. */
+function applyBy(state, exId, by){
+  if (!by || !BY_START[by]) return;
+  const fix = rows => rows.map(r => retarget(r, by));
+  [...(state.workouts || []), ...(state.plans || []).flatMap(p => Object.values(p.overrides || {}))]
+    .forEach(w => (w.items || []).forEach(i => { if (i.exId === exId && i.rows) i.rows = fix(i.rows); }));
+  (state.plans || []).forEach(p => p.blocks.forEach(b => {
+    const x = b.prog && b.prog[exId]; if (!x) return;
+    ['weeks', 'second'].forEach(k => { if (x[k]) x[k] = x[k].map(e => retargetEntry(e, by)); });
+  }));
+}
 function weekEntry(state, block, exId, week, later){
+  return retargetEntry(weekEntryRaw(state, block, exId, week, later), exerciseIn(state, exId).by);
+}
+function weekEntryRaw(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;
   const mine = block.prog && block.prog[exId];
   const step = stepFor(week, block.weeks);
@@ -346,4 +370,4 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
