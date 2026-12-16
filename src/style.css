@@ -82,6 +82,7 @@ nav button{position:relative;z-index:1;transition:color .2s}
 nav button[aria-current=page]{color:var(--steel-deep);font-size:12.5px;font-weight:800}
 nav button[aria-current=page] svg{width:27px;height:27px}
 nav button:active{background:var(--rail-press)}
+nav button[aria-current=page]:active,nav button[aria-current=page]:hover{background:none}
 nav button:focus-visible{outline-color:var(--on-rail);outline-offset:-3px}
 nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 
