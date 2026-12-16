@@ -216,8 +216,11 @@ th{color:var(--mute);font-weight:600}
 td.num{font-size:17px}
 
 /* ---------- pop-ups and messages ---------- */
-.shade{position:fixed;inset:0;z-index:40;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain}
-.sheet{background:var(--bg);width:100%;max-width:600px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px 14px 0 0;padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);box-shadow:var(--lift)}
+.shade{position:fixed;inset:0;z-index:40;background:var(--scrim);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:flex;align-items:flex-end;justify-content:center;overscroll-behavior:contain;animation:mshade-in .25s ease}
+.shade.still,.shade.still .sheet{animation:none}
+.shade.leaving{animation:mshade-out .2s ease forwards;pointer-events:none}
+.shade.leaving .sheet{animation:mpanel-out .2s ease-in forwards}
+.sheet{background:var(--bg);width:100%;max-width:600px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px 14px 0 0;padding:10px 14px calc(env(safe-area-inset-bottom) + 14px);box-shadow:var(--lift);animation:mpanel-in .36s cubic-bezier(.2,.9,.3,1.08)}
 .sheet::before{content:"";display:block;width:36px;height:4px;margin:0 auto 10px;border-radius:2px;background:var(--steel-deep);opacity:.5}
 .sheet h2{margin-top:0}
 .sheet p.mute{margin:0 0 10px}

@@ -103,8 +103,22 @@ const effortLabel = rpe => set_().effort === 'rir' ? fmt(10 - rpe) : fmt(rpe);
 /* ---------- small UI helpers ---------- */
 function toast(msg){ const t = $('#toast'); t.textContent = msg; clearTimeout(t._t); t._t = setTimeout(() => t.textContent = '', 3200); }
 let sheetCtx = null;
-function sheet(html, ctx){ sheetCtx = ctx || {}; $('#sheet').innerHTML = `<div class="shade" data-act="shade"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
-function closeSheet(){ sheetCtx = null; $('#sheet').innerHTML = ''; }
+let sheetTimer = 0;
+/* A pop-up rises and fades in, and fades out when it closes. Redrawing the one that is open does not replay the opening. */
+function sheet(html, ctx){
+  clearTimeout(sheetTimer);
+  const old = $('#sheet .shade'), again = old && !old.classList.contains('leaving');
+  sheetCtx = ctx || {};
+  $('#sheet').innerHTML = `<div class="shade${again ? ' still' : ''}" data-act="shade"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+}
+function closeSheet(animate = true){
+  sheetCtx = null; clearTimeout(sheetTimer);
+  const sh = $('#sheet .shade');
+  if (!sh || !animate) return $('#sheet').innerHTML = '';
+  if (sh.classList.contains('leaving')) return;
+  sh.classList.add('leaving');
+  sheetTimer = setTimeout(() => { $('#sheet').innerHTML = ''; }, 200);
+}
 /* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
 let swipe = null;
 document.addEventListener('touchstart', ev => {
@@ -128,7 +142,7 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : closeSheet, 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => closeSheet(false), 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
@@ -240,7 +254,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = null; closeSheet(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
