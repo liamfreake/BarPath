@@ -139,7 +139,16 @@ const pageDots = row => {
   const room = row.scrollWidth - row.clientWidth, i = room <= 1 ? 0 : Math.round(row.scrollLeft / room * (d.children.length - 1));
   [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
 };
+/* Cards that are not fully inside the frame fade out, and fade back in as their page turns. */
+const faded = new WeakSet();
+const fadeCards = () => document.querySelectorAll('.pager .hscroll').forEach(row => {
+  if (faded.has(row) || typeof IntersectionObserver === 'undefined') return;
+  faded.add(row);
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('out', e.intersectionRatio < .85)), { root:row, threshold:[0, .5, .85, 1] });
+  row.querySelectorAll('.pcard').forEach(c => io.observe(c));
+});
 if (typeof document !== 'undefined'){
+  new MutationObserver(fadeCards).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
   document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('hscroll')) pageDots(ev.target); }, true);
   document.addEventListener('wheel', ev => {
     const row = ev.target.closest && ev.target.closest('.hscroll');

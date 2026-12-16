@@ -303,6 +303,8 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .pager{background:var(--field);border:1px solid var(--line);border-radius:var(--r3);padding:10px;margin-bottom:12px}
 .pager .pcard{flex:0 0 calc((100% - 16px) / 3);min-width:0;scroll-snap-align:none;padding:10px}
 .pager .pcard.first{scroll-snap-align:start}
+.pager .pcard{transition:opacity .35s ease,transform .35s ease}
+.pager .pcard.out{opacity:.3;transform:scale(.97)}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--accent)}

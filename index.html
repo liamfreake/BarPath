@@ -325,6 +325,8 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .pager{background:var(--field);border:1px solid var(--line);border-radius:var(--r3);padding:10px;margin-bottom:12px}
 .pager .pcard{flex:0 0 calc((100% - 16px) / 3);min-width:0;scroll-snap-align:none;padding:10px}
 .pager .pcard.first{scroll-snap-align:start}
+.pager .pcard{transition:opacity .35s ease,transform .35s ease}
+.pager .pcard.out{opacity:.3;transform:scale(.97)}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--accent)}
@@ -1659,7 +1661,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 577501a</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version ce69750</p>`;
   }
 });
 
@@ -2898,7 +2900,16 @@ const pageDots = row => {
   const room = row.scrollWidth - row.clientWidth, i = room <= 1 ? 0 : Math.round(row.scrollLeft / room * (d.children.length - 1));
   [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
 };
+/* Cards that are not fully inside the frame fade out, and fade back in as their page turns. */
+const faded = new WeakSet();
+const fadeCards = () => document.querySelectorAll('.pager .hscroll').forEach(row => {
+  if (faded.has(row) || typeof IntersectionObserver === 'undefined') return;
+  faded.add(row);
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('out', e.intersectionRatio < .85)), { root:row, threshold:[0, .5, .85, 1] });
+  row.querySelectorAll('.pcard').forEach(c => io.observe(c));
+});
 if (typeof document !== 'undefined'){
+  new MutationObserver(fadeCards).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
   document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('hscroll')) pageDots(ev.target); }, true);
   document.addEventListener('wheel', ev => {
     const row = ev.target.closest && ev.target.closest('.hscroll');
