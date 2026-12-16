@@ -258,9 +258,6 @@ td.num{font-size:17px}
 .blk.open .item.blockhead{background:var(--accent-hi);border-color:var(--on-accent);box-shadow:inset 0 0 0 1px var(--on-accent)}
 .blocks{scrollbar-width:none}
 .blocks::-webkit-scrollbar{display:none}
-.blocks.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
-.blocks.fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 36px);mask-image:linear-gradient(to left,transparent,#000 36px)}
-.blocks.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .blocks.multi .item.blockhead{cursor:grab}
 .blk.dragging{opacity:.35}
 .ghost.blockghost{transform:translate(-50%,-150%)}

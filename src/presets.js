@@ -133,17 +133,6 @@ function yourLifts(){
   if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
   return h;
 }
-/* The block row fades out at an edge that has more blocks behind it. */
-const fadeSides = el => {
-  const room = el.scrollWidth - el.clientWidth;
-  el.classList.toggle('fade-l', el.scrollLeft > 1); el.classList.toggle('fade-r', room > 1 && el.scrollLeft < room - 1);
-};
-if (typeof document !== 'undefined'){
-  const refade = () => document.querySelectorAll('.blocks').forEach(fadeSides);
-  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('blocks')) fadeSides(ev.target); }, true);
-  window.addEventListener('resize', refade);
-  new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
-}
 /* Explore rows show three cards at a time. A mouse wheel over one turns a page (to the next three), and the dots under it follow. */
 let wheelAt = 0, wheelLock = 0;
 const pageDots = row => {

@@ -280,9 +280,6 @@ td.num{font-size:17px}
 .blk.open .item.blockhead{background:var(--accent-hi);border-color:var(--on-accent);box-shadow:inset 0 0 0 1px var(--on-accent)}
 .blocks{scrollbar-width:none}
 .blocks::-webkit-scrollbar{display:none}
-.blocks.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px);mask-image:linear-gradient(to right,transparent,#000 36px)}
-.blocks.fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 36px);mask-image:linear-gradient(to left,transparent,#000 36px)}
-.blocks.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,transparent,#000 36px,#000 calc(100% - 36px),transparent)}
 .blocks.multi .item.blockhead{cursor:grab}
 .blk.dragging{opacity:.35}
 .ghost.blockghost{transform:translate(-50%,-150%)}
@@ -1783,7 +1780,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version c5fffc7</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 7226095</p>`;
   }
 });
 
@@ -3033,17 +3030,6 @@ function yourLifts(){
   h += `<div class="lifts-col">${top.map(w => `<button class="pcard lcard" data-act="liftinfo" data-id="${w.id}"><b>${esc(w.name || 'Untitled lift')}</b><span class="mute">${liftTime(w)}</span></button>`).join('')}</div>`;
   if (all.length > top.length) h += `<button class="btn wide spans" data-act="seeall">See all ${all.length}</button>`;
   return h;
-}
-/* The block row fades out at an edge that has more blocks behind it. */
-const fadeSides = el => {
-  const room = el.scrollWidth - el.clientWidth;
-  el.classList.toggle('fade-l', el.scrollLeft > 1); el.classList.toggle('fade-r', room > 1 && el.scrollLeft < room - 1);
-};
-if (typeof document !== 'undefined'){
-  const refade = () => document.querySelectorAll('.blocks').forEach(fadeSides);
-  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('blocks')) fadeSides(ev.target); }, true);
-  window.addEventListener('resize', refade);
-  new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }
 /* Explore rows show three cards at a time. A mouse wheel over one turns a page (to the next three), and the dots under it follow. */
 let wheelAt = 0, wheelLock = 0;
