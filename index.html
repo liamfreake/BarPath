@@ -557,7 +557,9 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .card.shut .exhead{padding-bottom:0;border-bottom:0}
 .exbody.shrink{display:grid;animation:foldup .3s cubic-bezier(.4,0,.2,1) forwards}
 .exbody.shrink>.exin{min-height:0;overflow:hidden}
-.card.closing .exhead{border-bottom-color:transparent;transition:border-color .3s}
+.card.closing .exhead{padding-bottom:0;border-bottom-width:0;transition:padding-bottom .3s cubic-bezier(.4,0,.2,1),border-bottom-width .3s cubic-bezier(.4,0,.2,1)}
+.card.closing .exhead .fold{opacity:0;transition:opacity .15s}
+.card.dragany .exhead{min-height:34px;align-items:center}
 @keyframes foldup{from{grid-template-rows:1fr;opacity:1}to{grid-template-rows:0fr;opacity:0}}
 </style>
 </head>
