@@ -157,7 +157,7 @@ const MAIN = ['squat','fsquat','bench','deadlift','sumo','ohp'];
 const ISOLATED = ['legext','legcurl','lyingcurl','calfraise','seatcalf','fly','pecdeck','latraise','cablelat','reardelt','facepull','shrug','bbcurl','dbcurl','hammer','preacher','pushdown','ohext','skull','wristcurl','cablecrunch','legraise','abwheel'];
 /* A starting guess at what kind of lift this is. It can be changed for each block. */
 function catOf(ex){
-  if (!ex || ex.eq === 'cardio') return 'own';
+  if (!ex || ex.eq === 'cardio' || ex.eq === 'timed') return 'own';
   if (/clean|snatch|jerk|jump|throw|push press/i.test(ex.name)) return 'power';
   if (MAIN.includes(ex.id)) return 'main';
   if (ISOLATED.includes(ex.id)) return 'iso';
@@ -191,7 +191,7 @@ function applyBy(state, exId, by){
   }));
 }
 function weekEntry(state, block, exId, week, later){
-  return retargetEntry(weekEntryRaw(state, block, exId, week, later), exerciseIn(state, exId).by);
+  return retargetEntry(weekEntryRaw(state, block, exId, week, later), (ex => ex.eq === 'timed' ? 'wt' : ex.by)(exerciseIn(state, exId)));
 }
 function weekEntryRaw(state, block, exId, week, later){
   const cat = catIn(state, block, exId); if (cat === 'own') return null;

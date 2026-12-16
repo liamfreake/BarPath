@@ -84,6 +84,7 @@ function presetLift(pr){
 }
 const rowText = (ex, r) => {
   if (isCardio(ex)) return `${+r.sets > 1 ? r.sets + ' × ' : ''}${r.min} min${r.val !== '' && r.val != null ? ' : ' + effortName() + ' ' + effortLabel(+r.val) : ''}`;
+  if (isTimed(ex)) return `${r.sets} × ${r.reps} s${+r.val > 0 ? ' : +' + r.val + ' ' + u() : ''}`;
   return `${r.sets} × ${r.reps}${+r.repsHi > +r.reps ? '-' + r.repsHi : ''}${r.mode === 'rpe' ? howText(r) : ''}${r.warm ? ' (warm-up)' : ''}`;
 };
 

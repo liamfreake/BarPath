@@ -17,6 +17,7 @@ function rxText(it){
   return work.map(r => {
     if (isCardio(ex)) return `${r.sets > 1 ? r.sets + ' × ' : ''}${r.min || '-'} min`;
     const sets = +r.setsHi > +r.sets ? `${r.sets}-${r.setsHi}` : r.sets, reps = +r.repsHi > +r.reps ? `${r.reps}-${r.repsHi}` : r.reps;
+    if (isTimed(ex)) return `${sets} × ${reps} s${+r.val > 0 ? ' : +' + r.val + ' ' + u() : ''}`;
     return `${sets} × ${reps}${howText(r)}`;
   }).join('; ');
 }

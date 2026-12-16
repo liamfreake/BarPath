@@ -4,7 +4,7 @@
 const MUSCLES = [
   ['chest','Chest'],['fdelt','Front delts'],['sdelt','Side delts'],['rdelt','Rear delts'],
   ['tri','Triceps'],['bi','Biceps'],['fore','Forearms'],['uback','Upper back'],['lats','Lats'],
-  ['lback','Lower back'],['abs','Abs'],['glute','Glutes'],['quad','Quads'],['ham','Hamstrings'],['calf','Calves']
+  ['lback','Lower back'],['abs','Abs'],['glute','Glutes'],['abduct','Abductors'],['adduct','Adductors'],['quad','Quads'],['ham','Hamstrings'],['calf','Calves']
 ];
 
 /* id, name, equipment, {muscle: how hard one set taxes it, 0 to 1}, uses bodyweight */
@@ -17,6 +17,8 @@ const SEED = [
   ['bss','Bulgarian split squat','dumbbell',{quad:1,glute:.75,ham:.25}],
   ['lunge','Walking lunge','dumbbell',{quad:.75,glute:1,ham:.25}],
   ['legext','Leg extension','machine',{quad:1}],
+  ['hipabd','Hip abduction machine','machine',{abduct:1,glute:.5}],
+  ['hipadd','Hip adduction machine','machine',{adduct:1}],
   ['deadlift','Deadlift','barbell',{glute:1,ham:.75,lback:1,quad:.5,uback:.5,lats:.25,fore:.5}],
   ['sumo','Sumo deadlift','barbell',{glute:1,quad:.75,ham:.5,lback:.75,uback:.5,fore:.5}],
   ['rdl','Romanian deadlift','barbell',{ham:1,glute:.75,lback:.75,fore:.25}],
@@ -75,8 +77,8 @@ const SEED = [
   ['elliptical','Elliptical','cardio',{}]
 ];
 
-const INC = { lb:{barbell:5,dumbbell:5,machine:5,cable:5,bodyweight:5},
-              kg:{barbell:2.5,dumbbell:2,machine:2.5,cable:2.5,bodyweight:2.5} };
+const INC = { lb:{barbell:5,dumbbell:5,machine:5,cable:5,bodyweight:5,timed:5},
+              kg:{barbell:2.5,dumbbell:2,machine:2.5,cable:2.5,bodyweight:2.5,timed:2.5} };
 
 /* Share of 1RM by reps to failure (reps done + reps left in the tank). */
 const PCT = [[1,100],[1.5,97.8],[2,95.5],[2.5,93.9],[3,92.2],[3.5,90.7],[4,89.2],[4.5,87.8],[5,86.3],[5.5,85],
@@ -101,6 +103,7 @@ const SENS = {
 function loadOf(ex, set){ return (+set.w || 0) + (ex.bw ? (+set.bw || 0) : 0); }
 
 function estimate(ex, set){
+  if (ex.eq === 'timed') return null;                 /* seconds held say nothing about a one-rep max */
   const reps = +set.r, load = loadOf(ex, set);
   if (!set.done || !(reps >= 1) || !(load > 0)) return null;
   const rpe = set.rpe == null || set.rpe === '' ? 10 : +set.rpe;

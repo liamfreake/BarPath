@@ -530,3 +530,5 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .card.shut .mute{margin-bottom:0}
 .exbody.grow{display:grid;animation:unfold .38s cubic-bezier(.4,0,.2,1)}
 .exbody.grow>.exin{min-height:0;overflow:hidden}
+
+.card.shut .exhead{padding-bottom:0;border-bottom:0}
