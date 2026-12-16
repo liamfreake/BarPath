@@ -114,7 +114,7 @@ function liftList(q){
   return list.length ? list.map(liftItem).join('') : '<p class="mute">No lifts match.</p>';
 }
 function yourLifts(){
-  const all = orderedLifts(), top = all.slice(0, 5);
+  const all = orderedLifts(), top = all.slice(0, 3);
   let h = '<h2>Your Lifts</h2>';
   if (!all.length) return h + '<div class="card"><p class="mute">No lifts yet. Add one from Explore below, build your own, or finish an empty lift and save it.</p><button class="btn wide" data-act="newworkout">Build a lift</button></div>';
   h += `<div class="list">${top.map(liftItem).join('')}</div>`;
