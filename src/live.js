@@ -112,6 +112,22 @@ function fillSet(item, j, live){
   return '';
 }
 
+/* Complete all sets: every open set gets the suggested weight and reps. A lift with no weight to suggest (no max, no history,
+   nothing typed) is logged with no weight at RPE 5; that weight is never counted toward a max. Says which set still needs
+   something (reps, or minutes for cardio, seconds for a hold) when even that cannot be assumed. */
+function fillAllSets(it){
+  const ex = exOf(it.exId), lift = !isCardio(ex) && !isTimed(ex);
+  const bare = it.sets.map((x, j) => lift && !x.done && x.w === '' && suggest(it, j).w === '');     /* decided before any set is filled */
+  for (let j = 0; j < it.sets.length; j++){
+    const x = it.sets[j]; if (x.done) continue;
+    if (bare[j]){ x.w = 0; if (x.rpe == null) x.rpe = 5; }
+    const err = fillSet(it, j, true);
+    if (err) return { j, err };
+    x.done = true;
+  }
+  return null;
+}
+
 /* ---------- drawing it ---------- */
 let liveShown = null, barWas = new Map(), heroWas = '', curGroupWas = '', liveWasAll = false, primWas = '';
 /* The whole plan for the exercise, only when its sets differ (otherwise the large numbers already say it). */
@@ -368,23 +384,19 @@ Object.assign(ACT, {
     const items = S.active.items, i = liveCur(); if (i < 0) return;
     const g = liveGroups(items)[groupAt(liveGroups(items), i)], todo = g.filter(n => n === i || !items[n].skip);
     for (const n of todo){                         /* first check every set can be filled in, so nothing is half done */
-      const it = items[n], copy = { ...it, sets:it.sets.map(x => ({ ...x })) };
-      for (let j = 0; j < copy.sets.length; j++){
-        if (copy.sets[j].done) continue;
-        const err = fillSet(copy, j, true);
-        if (err){
-          const go_ = () => { const box = $(`.lset input[data-i="${n}"][data-j="${j}"]`); if (box) box.focus(); };
-          if (n !== i){ liveGo(n, n > i ? 1 : -1, true); setTimeout(go_, 420); } else go_();
-          const x = copy.sets[j], what = isCardio(exOf(it.exId)) ? 'its minutes' : x.w === '' ? 'a weight' : isTimed(exOf(it.exId)) ? 'its seconds' : 'its reps';
-          return toast(`${exOf(it.exId).name}: set ${j + 1} needs ${what} first.`);
-        }
-        copy.sets[j].done = true;
+      const it = items[n], bad = fillAllSets({ ...it, sets:it.sets.map(x => ({ ...x })) });
+      if (bad){
+        const go_ = () => { const box = $(`.lset input[data-i="${n}"][data-j="${bad.j}"]`); if (box) box.focus(); };
+        if (n !== i){ liveGo(n, n > i ? 1 : -1, true); setTimeout(go_, 420); } else go_();
+        const ex = exOf(it.exId), what = isCardio(ex) ? 'its minutes' : isTimed(ex) ? 'its seconds' : 'its reps';
+        return toast(`${ex.name}: set ${bad.j + 1} needs ${what} first.`);
       }
     }
     let d = 0;
     todo.forEach(n => {
-      const it = items[n]; it.skip = false;
-      it.sets.forEach((x, j) => { if (x.done) return; fillSet(it, j, true); x.done = true; liveFlash.push({ k:liveKey(it), j, cls:'pop', d:n === i ? d++ * 90 : 0 }); });
+      const it = items[n], open = it.sets.map(x => !x.done);
+      it.skip = false; fillAllSets(it);
+      open.forEach((o, j) => { if (o) liveFlash.push({ k:liveKey(it), j, cls:'pop', d:n === i ? d++ * 90 : 0 }); });
     });
     const bw = exOf(items[i].exId).bw && !set_().bodyweight;
     save(); render();
