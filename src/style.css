@@ -370,6 +370,17 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .set{grid-template-columns:28px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.15fr) 24px 38px;gap:3px}
 }
 
+/* ---------- scroll bar: hidden, with a slim one that floats over the edge and fades (see progress.js) ---------- */
+#sbar{position:fixed;width:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .35s ease}
+#sbar.on{opacity:1}
+#sbar i{position:absolute;right:3px;top:0;width:6px;border-radius:3px;background:var(--steel-deep);opacity:.8;transition:width .15s,right .15s;pointer-events:none}
+#sbar.on i{pointer-events:auto}
+#sbar i:hover,#sbar.drag i{width:9px;right:2px}
+@media (hover:hover) and (pointer:fine){
+  #scroll,.mpanel,.sheet{scrollbar-width:none}
+  #scroll::-webkit-scrollbar,.mpanel::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
+}
+
 /* ---------- screens that open as a pop-up over the page: the page stays, blurred, behind ---------- */
 #modal:empty{display:none}
 .mshade{position:fixed;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--ink) 28%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overscroll-behavior:contain;animation:mshade-in .3s ease}

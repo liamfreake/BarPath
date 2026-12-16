@@ -136,3 +136,45 @@ if (typeof document !== 'undefined'){
     segPos.clear(); navPos = null; placeThumbs(); placeNavThumb();
   });
 }
+
+/* Scroll bars. The real ones are hidden because they took up width. A slim one floats over the right edge while you scroll, when the pointer
+   is near that edge, or while it is being dragged, and fades away a moment later. Only with a mouse; touch screens keep their own. */
+if (typeof document !== 'undefined' && typeof matchMedia !== 'undefined'){
+  const SB = '#scroll, .mpanel, .sheet', fine = matchMedia('(hover:hover) and (pointer:fine)');
+  const bar = document.createElement('div'); bar.id = 'sbar'; bar.innerHTML = '<i></i>'; document.body.appendChild(bar);
+  const thumb = bar.firstChild;
+  let cur = null, timer = 0, drag = null;
+  const metrics = () => {
+    if (!cur || !cur.isConnected) return null;
+    const room = cur.scrollHeight - cur.clientHeight; if (room <= 1) return null;
+    const r = cur.getBoundingClientRect(), th = Math.max(36, r.height * cur.clientHeight / cur.scrollHeight);
+    return { room, r, th, span:r.height - th - 6 };
+  };
+  const place = () => {
+    const m = metrics(); if (!m) return false;
+    bar.style.top = m.r.top + 'px'; bar.style.height = m.r.height + 'px'; bar.style.left = (m.r.right - 14) + 'px';
+    thumb.style.height = m.th + 'px'; thumb.style.transform = `translateY(${3 + cur.scrollTop / m.room * m.span}px)`;
+    return true;
+  };
+  const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (!drag && !bar.matches(':hover')) bar.classList.remove('on'); }, 900); };
+  const show = el => { cur = el; if (!place()) return bar.classList.remove('on'); bar.classList.add('on'); rest(); };
+  document.addEventListener('scroll', ev => { if (fine.matches && ev.target.matches && ev.target.matches(SB)) show(ev.target); }, true);
+  document.addEventListener('mousemove', ev => {
+    if (!fine.matches || drag) return;
+    const el = ev.target.closest && ev.target.closest(SB);
+    if (el && el.getBoundingClientRect().right - ev.clientX < 30) show(el);
+  }, { passive:true });
+  bar.addEventListener('mouseenter', () => clearTimeout(timer));
+  bar.addEventListener('mouseleave', rest);
+  thumb.addEventListener('pointerdown', ev => {
+    const m = metrics(); if (!m) return;
+    drag = { y:ev.clientY, top:cur.scrollTop }; bar.classList.add('drag'); thumb.setPointerCapture(ev.pointerId); ev.preventDefault();
+  });
+  thumb.addEventListener('pointermove', ev => {
+    const m = drag && metrics(); if (!m) return;
+    cur.scrollTop = drag.top + (ev.clientY - drag.y) * m.room / m.span;
+  });
+  const drop = () => { drag = null; bar.classList.remove('drag'); rest(); };
+  thumb.addEventListener('pointerup', drop); thumb.addEventListener('pointercancel', drop);
+  addEventListener('resize', () => { if (bar.classList.contains('on')) place(); });
+}
