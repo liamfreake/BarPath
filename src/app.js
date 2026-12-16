@@ -528,7 +528,7 @@ const SCREENS = {
   workout(id){
     const w = workoutById(id);
     if (!w) return head('Workout deleted');
-    let h = head(w === draft ? 'New workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
+    let h = head(w === draft ? 'Add workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
     h += editorItems(w.items);
     h += `<div><button class="btn wide" data-act="additem">Add exercise</button></div>`;
