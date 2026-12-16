@@ -132,19 +132,35 @@ if (typeof document !== 'undefined'){
   window.addEventListener('resize', refade);
   new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }
-/* A mouse wheel over a row of cards scrolls the row sideways, until it reaches an end; then the page scrolls again. */
-if (typeof document !== 'undefined') document.addEventListener('wheel', ev => {
-  const row = ev.target.closest && ev.target.closest('.hscroll');
-  if (!row || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
-  const max = row.scrollWidth - row.clientWidth, to = row.scrollLeft + ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
-  if (max <= 0 || (ev.deltaY < 0 && row.scrollLeft <= 0) || (ev.deltaY > 0 && row.scrollLeft >= max - 1)) return;
-  ev.preventDefault(); row.scrollLeft = Math.max(0, Math.min(max, to));
-}, { passive:false });
+/* Explore rows show three cards at a time. A mouse wheel over one turns a page (to the next three), and the dots under it follow. */
+let wheelAt = 0, wheelLock = 0;
+const pageDots = row => {
+  const d = row.parentElement && row.parentElement.querySelector('.dots'); if (!d) return;
+  const room = row.scrollWidth - row.clientWidth, i = room <= 1 ? 0 : Math.round(row.scrollLeft / room * (d.children.length - 1));
+  [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
+};
+if (typeof document !== 'undefined'){
+  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('hscroll')) pageDots(ev.target); }, true);
+  document.addEventListener('wheel', ev => {
+    const row = ev.target.closest && ev.target.closest('.hscroll');
+    if (!row || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+    const dir = Math.sign(ev.deltaY), room = row.scrollWidth - row.clientWidth;
+    if (!dir || room <= 1 || (dir < 0 && row.scrollLeft <= 1) || (dir > 0 && row.scrollLeft >= room - 1)) return;
+    ev.preventDefault();
+    const now = Date.now(), fresh = now - wheelAt > 120; wheelAt = now;
+    if (!fresh && now < wheelLock) return;
+    wheelLock = now + 450;
+    row.scrollBy({ left:dir * (row.clientWidth + 8), behavior:'smooth' });
+  }, { passive:false });
+}
 
 /* ---- explore: ready-made sessions in a row you scroll sideways ---- */
 function explore(){
-  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => `<h3 class="rowhead">${title}</h3><div class="hscroll">${PRESETS.filter(p => p.cat === cat).map(p =>
-    `<button class="pcard" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>`).join('');
+  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => {
+    const items = PRESETS.filter(p => p.cat === cat), pages = Math.ceil(items.length / 3);
+    return `<h3 class="rowhead">${title}</h3><div class="pager"><div class="hscroll">${items.map((p, i) =>
+      `<button class="pcard${i % 3 ? '' : ' first'}" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>${pages > 1 ? `<div class="dots" aria-hidden="true">${Array.from({ length:pages }, (_, i) => `<span${i ? '' : ' class="on"'}></span>`).join('')}</div>` : ''}</div>`;
+  }).join('');
 }
 
 /* ---- a finished lift, kept as a preset ---- */

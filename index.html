@@ -320,7 +320,14 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .lifts-col{display:grid;gap:8px}
 .lcard{flex:none;width:100%;min-height:64px;justify-content:center}
 .lcard b{font-size:21px}
-.hscroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:0 -2px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.hscroll{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.pager{background:var(--field);border:1px solid var(--line);border-radius:var(--r3);padding:10px;margin-bottom:12px}
+.pager .pcard{flex:0 0 calc((100% - 16px) / 3);min-width:0;scroll-snap-align:none;padding:10px}
+.pager .pcard.first{scroll-snap-align:start}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots span.on{background:var(--accent)}
 .pcard{flex:0 0 188px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-height:92px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;color:var(--ink);font:inherit}
 .pcard b{font-family:var(--num);font-size:19px;line-height:1.1}
 .pcard .mute{font-size:13px}
@@ -417,7 +424,6 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .blockhead .num{font-size:48px}
   .blockhead b{font-size:20px}
   .stats{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-  .pcard{flex-basis:196px}
   #toast{left:calc(50% + var(--rail-w) / 2);bottom:28px}
   .gate{padding-top:10vh}
 }
@@ -1653,7 +1659,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 21dab37</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 577501a</p>`;
   }
 });
 
@@ -2885,19 +2891,35 @@ if (typeof document !== 'undefined'){
   window.addEventListener('resize', refade);
   new MutationObserver(refade).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
 }
-/* A mouse wheel over a row of cards scrolls the row sideways, until it reaches an end; then the page scrolls again. */
-if (typeof document !== 'undefined') document.addEventListener('wheel', ev => {
-  const row = ev.target.closest && ev.target.closest('.hscroll');
-  if (!row || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
-  const max = row.scrollWidth - row.clientWidth, to = row.scrollLeft + ev.deltaY * (ev.deltaMode === 1 ? 32 : 1);
-  if (max <= 0 || (ev.deltaY < 0 && row.scrollLeft <= 0) || (ev.deltaY > 0 && row.scrollLeft >= max - 1)) return;
-  ev.preventDefault(); row.scrollLeft = Math.max(0, Math.min(max, to));
-}, { passive:false });
+/* Explore rows show three cards at a time. A mouse wheel over one turns a page (to the next three), and the dots under it follow. */
+let wheelAt = 0, wheelLock = 0;
+const pageDots = row => {
+  const d = row.parentElement && row.parentElement.querySelector('.dots'); if (!d) return;
+  const room = row.scrollWidth - row.clientWidth, i = room <= 1 ? 0 : Math.round(row.scrollLeft / room * (d.children.length - 1));
+  [...d.children].forEach((x, k) => x.classList.toggle('on', k === i));
+};
+if (typeof document !== 'undefined'){
+  document.addEventListener('scroll', ev => { if (ev.target.classList && ev.target.classList.contains('hscroll')) pageDots(ev.target); }, true);
+  document.addEventListener('wheel', ev => {
+    const row = ev.target.closest && ev.target.closest('.hscroll');
+    if (!row || ev.ctrlKey || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
+    const dir = Math.sign(ev.deltaY), room = row.scrollWidth - row.clientWidth;
+    if (!dir || room <= 1 || (dir < 0 && row.scrollLeft <= 1) || (dir > 0 && row.scrollLeft >= room - 1)) return;
+    ev.preventDefault();
+    const now = Date.now(), fresh = now - wheelAt > 120; wheelAt = now;
+    if (!fresh && now < wheelLock) return;
+    wheelLock = now + 450;
+    row.scrollBy({ left:dir * (row.clientWidth + 8), behavior:'smooth' });
+  }, { passive:false });
+}
 
 /* ---- explore: ready-made sessions in a row you scroll sideways ---- */
 function explore(){
-  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => `<h3 class="rowhead">${title}</h3><div class="hscroll">${PRESETS.filter(p => p.cat === cat).map(p =>
-    `<button class="pcard" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>`).join('');
+  return '<h2>Explore</h2>' + PRESET_CATS.map(([cat, title]) => {
+    const items = PRESETS.filter(p => p.cat === cat), pages = Math.ceil(items.length / 3);
+    return `<h3 class="rowhead">${title}</h3><div class="pager"><div class="hscroll">${items.map((p, i) =>
+      `<button class="pcard${i % 3 ? '' : ' first'}" data-act="preset" data-id="${p.id}"><b>${esc(p.name)}</b><span class="mute">${p.min} min</span><span class="mute">${esc(p.blurb)}</span></button>`).join('')}</div>${pages > 1 ? `<div class="dots" aria-hidden="true">${Array.from({ length:pages }, (_, i) => `<span${i ? '' : ' class="on"'}></span>`).join('')}</div>` : ''}</div>`;
+  }).join('');
 }
 
 /* ---- a finished lift, kept as a preset ---- */
