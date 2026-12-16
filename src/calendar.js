@@ -77,7 +77,7 @@ function progSection(p, b){
   return h + lifts.map(id => {
     const cat = catIn(S, b, id), custom = b.prog && b.prog[id] && (b.prog[id].weeks || b.prog[id].second);
     return `<div class="prog"><header><b>${esc(exOf(id).name)}</b><select data-g="cat" data-ex="${esc(id)}" aria-label="Kind of lift for ${esc(exOf(id).name)}">${options(CATS, cat)}</select></header>
-      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
+      ${cat === 'own' ? '<p class="mute">Uses the sets saved in the workout.</p>' : `<p class="mute">${custom ? 'Your own. ' : ''}${esc(progText(b, id))}</p>${twiceIn(p, b, id) && progText(b, id, true) !== progText(b, id) ? `<p class="mute">Later days that week: ${esc(progText(b, id, true))}</p>` : ''}<div class="row"><button class="btn sm soft" data-act="progedit" data-ex="${esc(id)}">Edit weeks</button>${twiceIn(p, b, id) ? `<button class="btn sm" data-act="progedit" data-ex="${esc(id)}" data-later="1">Edit later days</button>` : ''}</div>`}</div>`;
   }).join('');
 }
 /* Each week of a lift is a list of sets. Every set has its own reps and way of setting the weight; Add set copies the one before it.
