@@ -5,8 +5,8 @@
 <title>BarPath</title>
 <meta name="claude:search" content="A password-protected strength training log. Build workouts and multi-week plans, get weights from RPE or percent of max, log sets live, and see estimated one-rep maxes and weekly work for each muscle group.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FAF9F5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#10161C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFDF3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141C23" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
@@ -23,26 +23,26 @@
 /* BarPath. A soft cream page, very light steel blue boxes on it, forest green as the secondary colour (buttons, selected states, navigation), and a darker steel blue for thin accent lines and the selected tab.
    Phones: one column, a bottom tab bar, thumb-sized controls. Laptops: a left sidebar and a wider page. */
 :root{
-  --chalk:#DEDED5;--cream:#FAF9F5;--box:#E8EDF1;--forest:#196432;--steel:#B8C5D0;
-  --bg:var(--cream);--paper:var(--box);--field:#F6F8FA;
-  --ink:#17201B;--mute:#46514A;--hint:#5E6963;--edge:#6F7F8F;--line:#CCD6DE;
+  --chalk:#DEDED5;--cream:#FFFDF3;--box:#E0E8EC;--forest:#196432;--steel:#CBDAE8;
+  --bg:var(--cream);--paper:var(--box);--field:#F4F7F6;
+  --ink:#1E2A34;--mute:#3F4E5B;--hint:#556879;--edge:#556879;--line:#CBDAE8;
   --accent:var(--forest);--accent-hi:#124F26;--accent-ink:var(--forest);--on-accent:#fff;
-  --steel-soft:#DCE4EA;--track:#fff;--steel-deep:#4F657A;
+  --steel-soft:#CBDAE8;--track:#fff;--steel-deep:#556879;
   --rail:var(--forest);--on-rail:var(--cream);--rail-steel:var(--steel);--rail-press:rgba(0,0,0,.2);
   --danger:#A3261D;--on-danger:#fff;--scrim:rgba(20,22,22,.58);--lift:0 10px 32px rgba(20,22,22,.24);
-  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2346514A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%233F4E5B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   --num:"Barlow Condensed","DIN Condensed","Arial Narrow",sans-serif;
   --body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   --rail-w:208px;--r1:5px;--r2:8px;--r3:10px;--ctl:44px;--ctl-sm:38px;
   color-scheme:light}
 @media (prefers-color-scheme:dark){:root{
-  --bg:#121414;--paper:#1C1F1F;--field:#262A2A;
-  --ink:#E6E6DE;--mute:#A9B5AE;--hint:#8E9A93;--edge:#737B7E;--line:#31373A;
+  --bg:#141C23;--paper:#1E2A34;--field:#263541;
+  --ink:#F4F2E8;--mute:#AEBDCA;--hint:#93A4B3;--edge:#556879;--line:#2F3F4C;
   --accent:#5CB97E;--accent-hi:#74C894;--accent-ink:#5CB97E;--on-accent:#0B1A11;
-  --steel:#34424E;--steel-soft:#2C3131;--track:#262A2A;--steel-deep:#8FA3B3;
-  --rail:#0E2B19;--on-rail:#DEDED5;--rail-steel:#8FA3B3;--rail-press:rgba(255,255,255,.1);
+  --steel:#34424E;--steel-soft:#2B3A47;--track:#263541;--steel-deep:#CBDAE8;
+  --rail:#0E2B19;--on-rail:#FFFDF3;--rail-steel:#CBDAE8;--rail-press:rgba(255,255,255,.1);
   --danger:#FF9A8F;--on-danger:#2A0A07;--scrim:rgba(0,0,0,.66);--lift:0 10px 32px rgba(0,0,0,.5);
-  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23A9B5AE' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
+  --chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23AEBDCA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 8l5 5 5-5'/%3E%3C/svg%3E");
   color-scheme:dark}}
 @media (pointer:fine){:root{--ctl:36px;--ctl-sm:30px}}
 
@@ -343,20 +343,20 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .dots span{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .dots span.on{background:var(--accent)}
-.pcard{flex:0 0 188px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-height:92px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;color:var(--ink);font:inherit}
+.pcard{flex:0 0 188px;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-height:92px;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:10px 12px;color:var(--ink);font:inherit;transition:background-color .15s,border-color .15s}
 .pcard b{font-family:var(--num);font-size:19px;line-height:1.1}
 .pcard .mute{font-size:13px}
-.pcard:active{filter:brightness(.95)}
+.pcard:active{background:var(--steel-soft)}
 
 /* ---------- hover, only where there is a pointer ---------- */
 @media (hover:hover){
-  .btn:hover{background:var(--steel-soft)}
+  .btn:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
   .btn.pri:hover{background:var(--accent-hi)}
   .item.blockhead:hover{background:var(--accent-hi)}
   .btn.bad:hover{background:var(--danger);filter:brightness(.92)}
   .link:hover{text-decoration:underline}
   .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
-  .pcard:hover{filter:brightness(1.05)}
+  .pcard:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
   .seg button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .day:hover{border-color:var(--steel-deep)}
