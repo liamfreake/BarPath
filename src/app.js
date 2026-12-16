@@ -105,6 +105,35 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; clearTimeout(t.
 let sheetCtx = null;
 function sheet(html, ctx){ sheetCtx = ctx || {}; $('#sheet').innerHTML = `<div class="shade" data-act="shade"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
 function closeSheet(){ sheetCtx = null; $('#sheet').innerHTML = ''; }
+/* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
+let swipe = null;
+document.addEventListener('touchstart', ev => {
+  const sh = ev.target.closest && ev.target.closest('.sheet');
+  swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  if (!swipe) return;
+  const dy = ev.touches[0].clientY - swipe.y;
+  if (!swipe.on){
+    if (dy < -6 || swipe.sh.scrollTop > 0){ swipe = null; return; }     /* scrolling the content, not closing */
+    if (dy < 8) return;
+    swipe.on = true; swipe.sh.style.transition = 'none';
+  }
+  ev.preventDefault();
+  swipe.dy = Math.max(0, dy); swipe.sh.style.transform = `translateY(${swipe.dy}px)`;
+}, { passive:false });
+const swipeEnd = ev => {
+  if (!swipe) return;
+  const { sh, dy, t, on } = swipe; swipe = null;
+  if (!on) return;
+  const fast = dy / Math.max(1, Date.now() - t) > .35;
+  sh.style.transition = 'transform .18s ease-out';
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(closeSheet, 170); }
+  else sh.style.transform = '';
+};
+document.addEventListener('touchend', swipeEnd);
+document.addEventListener('touchcancel', swipeEnd);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#sheet .sheet')) closeSheet(); });
 function ask(title, body, okLabel, fn, danger = true){
   sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">Cancel</button>`, { ok:fn });
 }
@@ -648,7 +677,7 @@ const ACT = {
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
-  attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
+  attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
   fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (folded.has(it)) folded.delete(it); else folded.add(it); render(); },
   foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') folded.add(it); else folded.delete(it); }); render(); },

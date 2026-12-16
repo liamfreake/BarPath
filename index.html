@@ -1138,6 +1138,35 @@ function toast(msg){ const t = $('#toast'); t.textContent = msg; clearTimeout(t.
 let sheetCtx = null;
 function sheet(html, ctx){ sheetCtx = ctx || {}; $('#sheet').innerHTML = `<div class="shade" data-act="shade"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`; }
 function closeSheet(){ sheetCtx = null; $('#sheet').innerHTML = ''; }
+/* A pop-up can be swiped down to close it: from its top edge, or from anywhere once its content is scrolled to the top. */
+let swipe = null;
+document.addEventListener('touchstart', ev => {
+  const sh = ev.target.closest && ev.target.closest('.sheet');
+  swipe = sh && ev.touches.length === 1 ? { sh, y:ev.touches[0].clientY, t:Date.now(), dy:0, on:false } : null;
+}, { passive:true });
+document.addEventListener('touchmove', ev => {
+  if (!swipe) return;
+  const dy = ev.touches[0].clientY - swipe.y;
+  if (!swipe.on){
+    if (dy < -6 || swipe.sh.scrollTop > 0){ swipe = null; return; }     /* scrolling the content, not closing */
+    if (dy < 8) return;
+    swipe.on = true; swipe.sh.style.transition = 'none';
+  }
+  ev.preventDefault();
+  swipe.dy = Math.max(0, dy); swipe.sh.style.transform = `translateY(${swipe.dy}px)`;
+}, { passive:false });
+const swipeEnd = ev => {
+  if (!swipe) return;
+  const { sh, dy, t, on } = swipe; swipe = null;
+  if (!on) return;
+  const fast = dy / Math.max(1, Date.now() - t) > .35;
+  sh.style.transition = 'transform .18s ease-out';
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; setTimeout(closeSheet, 170); }
+  else sh.style.transform = '';
+};
+document.addEventListener('touchend', swipeEnd);
+document.addEventListener('touchcancel', swipeEnd);
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#sheet .sheet')) closeSheet(); });
 function ask(title, body, okLabel, fn, danger = true){
   sheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><button class="btn wide ${danger ? 'bad' : 'pri'}" data-act="ok">${esc(okLabel)}</button><button class="btn wide" data-act="close">Cancel</button>`, { ok:fn });
 }
@@ -1573,7 +1602,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 5b485ed</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version d3958d8</p>`;
   }
 });
 
@@ -1681,7 +1710,7 @@ const ACT = {
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); startSession({ workout:workoutById(d.id) }); },
   startempty(){ startSession({}); },
-  attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p><button class="btn wide" data-act="close">Close</button>'); },
+  attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
   fold(d){ const it = curWorkout().items[+d.i]; if (!it) return; if (folded.has(it)) folded.delete(it); else folded.add(it); render(); },
   foldall(d){ curWorkout().items.forEach(it => { if (d.v === '1') folded.add(it); else folded.delete(it); }); render(); },
@@ -2060,8 +2089,7 @@ Object.assign(ACT, {
       ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">See what you did</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
       <button class="btn wide" data-act="editocc" ${at}>Change sets, reps or weight for this date</button>
       <button class="btn wide" data-act="skipocc" ${at}>${ov && ov.skip ? 'Put it back' : 'Skip this date'}</button>
-      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
-      <button class="btn wide" data-act="close">Close</button>`);
+      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}`);
   },
   startocc(d){
     const p = planById(d.pid), o = occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n), w = workoutById(o.entry.workoutId);
@@ -2306,7 +2334,7 @@ Object.assign(ACT, {
       ${repeats && !done && !skipped ? `<button class="btn wide" data-act="editocc" ${at}>Edit this date only</button>` : ''}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
-      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}<button class="btn wide" data-act="close">Close</button>`, { e:d.e, n:+d.n });
+      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;
@@ -2806,12 +2834,12 @@ function liftFromSession(s, name){
 
 Object.assign(ACT, {
   seeall(){
-    sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div><button class="btn wide" data-act="close">Close</button>`);
+    sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div>`);
   },
   preset(d){
     const pr = PRESETS.find(p => p.id === d.id); if (!pr) return;
     sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r]) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
-      <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button><button class="btn wide" data-act="close">Close</button>`);
+      <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button>`);
   },
   startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; closeSheet(); if (!freeUp(pr.name, () => ACT.startpreset(d))) return; startSession({ workout:presetLift(pr) }); },
   addpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; const had = S.workouts.some(w => !w.planOnly && w.preset === pr.id); presetLift(pr); closeSheet(); render(); toast(had ? 'Already in your lifts.' : 'Added to your lifts.'); },

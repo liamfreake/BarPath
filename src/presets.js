@@ -146,12 +146,12 @@ function liftFromSession(s, name){
 
 Object.assign(ACT, {
   seeall(){
-    sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div><button class="btn wide" data-act="close">Close</button>`);
+    sheet(`<h2>All lifts</h2><input id="lq" placeholder="Search lifts" aria-label="Search lifts" autocomplete="off" autocapitalize="off"><div class="list" id="lifts" style="margin:10px 0">${liftList('')}</div>`);
   },
   preset(d){
     const pr = PRESETS.find(p => p.id === d.id); if (!pr) return;
     sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r]) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
-      <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button><button class="btn wide" data-act="close">Close</button>`);
+      <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button>`);
   },
   startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; closeSheet(); if (!freeUp(pr.name, () => ACT.startpreset(d))) return; startSession({ workout:presetLift(pr) }); },
   addpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; const had = S.workouts.some(w => !w.planOnly && w.preset === pr.id); presetLift(pr); closeSheet(); render(); toast(had ? 'Already in your lifts.' : 'Added to your lifts.'); },

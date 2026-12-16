@@ -223,7 +223,7 @@ Object.assign(ACT, {
       ${repeats && !done && !skipped ? `<button class="btn wide" data-act="editocc" ${at}>Edit this date only</button>` : ''}
       <div class="two"><button class="btn wide" data-act="copysess">Copy</button><button class="btn wide" data-act="movesess" ${done || skipped ? 'disabled' : ''}>Move</button></div>
       <button class="btn wide" data-act="occ" ${at}>${done ? 'See what you did' : 'Start or skip'}</button>
-      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}<button class="btn wide" data-act="close">Close</button>`, { e:d.e, n:+d.n });
+      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
   },
   sessedit(){
     const { p, o } = sheetOcc(), e = o.entry, from = e.workoutId;

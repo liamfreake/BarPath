@@ -202,8 +202,7 @@ Object.assign(ACT, {
       ${done ? `<button class="btn pri wide" data-act="summary" data-id="${done.id}">See what you did</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start this workout</button>`}
       <button class="btn wide" data-act="editocc" ${at}>Change sets, reps or weight for this date</button>
       <button class="btn wide" data-act="skipocc" ${at}>${ov && ov.skip ? 'Put it back' : 'Skip this date'}</button>
-      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}
-      <button class="btn wide" data-act="close">Close</button>`);
+      ${ov && !ov.skip && !done ? `<button class="btn wide" data-act="resetocc" ${at}>Undo changes to this date</button>` : ''}`);
   },
   startocc(d){
     const p = planById(d.pid), o = occurrences(p).find(x => x.entry.id === d.e && x.n === +d.n), w = workoutById(o.entry.workoutId);
