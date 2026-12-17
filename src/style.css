@@ -812,3 +812,34 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 .card.swapin .exhead h3{animation:swapname .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes cardflash{from{box-shadow:0 0 0 3px rgba(25,100,50,.38)}to{box-shadow:0 0 0 3px rgba(25,100,50,0)}}
 @keyframes swapname{from{opacity:0;transform:translateY(10px)}}
+
+/* Planner sets, in the live lift's look: number, reps, value, the load it gives. Swipe left to remove; + adds one. */
+.psets{display:grid;gap:4px;margin-top:6px}
+.psets .swrow{margin-top:0}
+.psets .swrow+.swrow{border-top:0;padding-top:0}
+.pset{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(0,1fr) minmax(58px,.75fr);gap:6px;align-items:center;padding:3px 0;background:var(--paper)}
+.pset.head{background:none;padding:0;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--hint);text-align:center}
+.pset.head span:last-child{text-align:right}
+.pset input,.pset select{min-height:48px;padding:2px;text-align:center;text-align-last:center;font:700 21px var(--num);font-variant-numeric:tabular-nums}
+.pset select{background-image:none;font-size:20px}
+.pset .n{min-height:48px;display:grid;place-items:center;border:0;border-radius:var(--r2);background:var(--steel-soft);font:700 19px var(--num);color:var(--ink);transition:transform .15s,background-color .2s,box-shadow .2s}
+button.n:active{transform:scale(.92)}
+.pset.warm .n{background:none;box-shadow:inset 0 0 0 2px var(--steel-deep)}
+.pset .ld{font:700 16px var(--num);font-variant-numeric:tabular-nums;color:var(--mute);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pset .day{display:grid;place-items:center;min-height:48px;font-size:13px;color:var(--mute);border:1px dashed var(--line);border-radius:var(--r2);white-space:nowrap}
+.pset .spd{grid-column:2/-1;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:0}
+.pset .spd input{min-height:40px;max-width:110px;font-size:17px}
+@media (pointer:fine){.pset input,.pset select,.pset .n,.pset .day{min-height:40px}}
+.byrow{margin:12px 0 2px}
+.byrow .lbl,.wuhead{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--hint);margin:0 0 5px}
+.wuhead{margin-top:14px}
+.byseg{margin-bottom:4px}
+.byseg button{flex:1 1 auto;min-width:0;padding:0 4px;font-size:13px;white-space:nowrap}
+.cardrow{background:var(--paper);padding:4px 0}
+.exfoot{margin-top:14px}
+.card.dragany .exname{cursor:pointer;flex:1;min-width:0;margin:0}
+.card.dragany{scroll-margin-top:12px}
+.card.closing .exhead .exacts{opacity:0;transition:opacity .15s}
+.pset .vbox{position:relative;display:grid}
+.pset .vbox::after{content:attr(data-u);position:absolute;top:3px;right:6px;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--hint);pointer-events:none}
+.sheet .pset:not(.head),.sheet .cardrow{background:var(--bg)}

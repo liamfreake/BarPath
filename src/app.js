@@ -674,7 +674,7 @@ function workoutEditor(w, p, b){
   const planned = prog ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
   return `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
     <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
-    + editorItems(w.items, planned, prog ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null)
+    + editorItems(w.items, planned, prog ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null, prog ? b : null)
     + '<div><button class="btn wide" data-act="additem">Add exercise</button></div>';
 }
 /* A card in a list that grows open in place to show more, and shuts again. Which ones are open lasts for the session (not saved),
@@ -685,30 +685,61 @@ function xcard(key, head, body){
   const open = xOpen.has(key);
   return `<div class="xcard ${open ? 'open' : ''}"><button class="item xhead" data-act="xtoggle" data-x="${esc(key)}" aria-expanded="${open}">${head}${CHEV}</button><div class="xpand"><div class="xin"><div class="xbody">${body}</div></div></div></div>`;
 }
-function editorItems(items, planned, weeksFor){
+/* A planned set looks like a set in the live lift: its number, reps, the value its weight is worked out from, and the weight that gives.
+   Swipe it left to remove it; the + under the list adds one like the last. Shared by saved workouts and a block's weeks. */
+const TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>';
+const valHead = m => m === 'rpe' ? effortName() : m === 'pct' ? '% 1RM' : m === 'speed' ? 'Start %' : m === 'wt' ? u() : 'Weight';
+const psetHead = (mode, timed) => `<div class="pset head" aria-hidden="true"><span>Set</span><span>${timed ? 'Sec' : 'Reps'}</span><span>${valHead(mode)}</span><span>Load</span></div>`;
+function psetRow({ num, numAct, swipe, at, r, timed, calc, calcId, hm }){
+  const lab = `Set ${num}`, val = r.mode === 'none' ? '<span class="day" title="Decided on the day">On the day</span>'
+    : r.mode === 'rpe' ? `<select ${at('val')} aria-label="${lab}, ${effortName()}">${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select>`
+    : `<input ${at('val')} inputmode="decimal" aria-label="${lab}, ${valHead(r.mode)}" value="${esc(r.val ?? '')}">`;
+  const own = hm && r.mode !== hm && r.mode !== 'none' ? `<span class="vbox" data-u="${esc(valHead(r.mode))}">${val}</span>` : val;     /* a warm-up worked out another way says how */
+  return `<div class="swrow" ${swipe}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="pset swfront ${r.warm ? 'warm' : ''}">
+    ${numAct ? `<button class="n" ${numAct} aria-pressed="${!!r.warm}" aria-label="${lab}: ${r.warm ? 'warm-up, tap for a working set' : 'tap to make it a warm-up'}" title="Tap: warm-up or working set">${num}</button>` : `<b class="n">${num}</b>`}
+    <input ${at('reps')} inputmode="numeric" aria-label="${lab}, ${timed ? 'seconds' : 'reps'}" value="${esc(r.reps ?? '')}">
+    ${own}<span class="ld" ${calcId ? `id="${calcId}"` : ''}>${calc || '–'}</span>
+    ${r.mode === 'speed' ? `<label class="spd">Slowest m/s <input ${at('speed')} inputmode="decimal" value="${esc(r.speed ?? '')}"></label>` : ''}</div></div>`;
+}
+const plusBtn = (attrs, label) => `<div class="addrow"><button class="btn sm addset" ${attrs} aria-label="${label}" title="Add set">${PLUS}</button></div>`;
+/* "Weight by" on a card: the lift's own setting (the same as on its details), so every plan of the lift follows it. */
+const BY_SHORT = () => [['rpe', effortName()], ['pct', '% 1RM'], ['speed', 'Speed'], ['wt', 'Fixed'], ['none', 'On the day']];
+const bySeg = (ex, mode) => `<div class="byrow"><span class="lbl">Weight by</span><div class="seg sub byseg" role="group" aria-label="How the weight of ${esc(ex.name)} is chosen">${BY_SHORT().map(([k, l]) => `<button data-act="setby" data-id="${esc(ex.id)}" data-v="${k}" aria-pressed="${k === mode}">${l}</button>`).join('')}</div></div>`;
+/* A set group of n sets is shown as n single sets, the way the live lift shows them. */
+const singles = rows => rows.some(r => +r.sets !== 1 || r.setsHi) ? rows.flatMap(r => Array.from({ length:Math.max(1, Math.round(+r.sets) || 1) }, () => ({ ...r, sets:1, setsHi:'' }))) : rows;
+const closingCards = new WeakSet();          /* open cards folding shut while another one opens */
+function editorItems(items, planned, weeksFor, b){
   const tags = supersetLabels(items);
-  const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
-  return bar + items.map((it, i) => {
-    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = !opened.has(it), grow = growing.delete(it), sw = swapped.delete(it);
-    let h = `<div class="card dragany ${sw ? 'swapin' : ''} ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><span class="exacts"><button class="link mute swap" data-act="swapitem" data-i="${i}" aria-label="Swap ${esc(ex.name)} for another exercise">Swap</button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button></span>`}</div>${shut ? '</div>' : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin"><div class="exrule"></div>${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
-    if (shut) return h;
-    if (!cardio && byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
+  return items.map((it, i) => {
+    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), timed = isTimed(ex), shut = !opened.has(it), grow = growing.delete(it), sw = swapped.delete(it), closing = !shut && closingCards.has(it);
+    const name = `<h3 class="exname" role="button" tabindex="0" aria-expanded="${!shut}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown">${esc(ex.name)}</h3>`;
+    let h = `<div class="card dragany ${sw ? 'swapin' : ''} ${shut ? 'shut' : ''} ${closing ? 'closing' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${name}${shut ? '' : `<span class="exacts"><button class="link mute" data-act="exercise" data-id="${esc(ex.id)}">Details</button><button class="link mute swap" data-act="swapitem" data-i="${i}" aria-label="Swap ${esc(ex.name)} for another exercise">Swap</button></span>`}</div>`;
+    if (shut) return h + '</div>';
+    h += `<div class="exbody ${closing ? 'shrink' : grow ? 'grow' : ''}"><div class="exin"><div class="exrule"></div>${cardio || !m ? '' : `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>`}`;
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
-    if (note && weeksFor) h += weeksFor(it.exId);
-    it.rows.forEach((r, j) => {
-      if (note && !r.warm) return;
-      const at = `data-i="${i}" data-j="${j}"`;
-      const num = (k, label, mode = 'numeric', ph = '') => `<label class="field"><span>${label}</span><input ${at} data-w="${k}" inputmode="${mode}" value="${esc(r[k] ?? '')}" placeholder="${ph}"></label>`;
-      const effortSelect = (label, none) => `<label class="field"><span>${label}</span><select ${at} data-w="val">${none ? '<option value="">Not set</option>' : ''}${RPES.slice(2).map(v => `<option value="${v}" ${r.val !== '' && +r.val === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select></label>`;
-      h += '<div style="border-top:1px solid var(--line);padding-top:10px;margin-top:10px">';
-      if (cardio) h += `<div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}${effortSelect('Target ' + effortName(), true)}</div>
-        <div class="row" style="justify-content:flex-end"><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-      else h += `<div class="rx">${num('sets', 'Sets')}${num('reps', isTimed(ex) ? 'Seconds' : 'Reps')}
-        ${r.mode === 'none' ? '' : r.mode === 'rpe' ? effortSelect('Target ' + effortName()) : num('val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), 'decimal')}</div>
-        ${r.mode === 'speed' ? `<div class="two">${num('speed', 'Slowest bar speed, m/s', 'decimal')}<span></span></div>` : ''}
-        <div class="row" style="justify-content:space-between"><label class="row"><input type="checkbox" ${at} data-w="warm" ${r.warm ? 'checked' : ''}> Warm-up</label><span class="num" style="font-size:22px" id="calc${i}-${j}">${calcText(ex, r)}</span><button class="btn sm bad" data-act="rmrow" ${at}>Remove</button></div></div>`;
-    });
-    return h + `<div class="row" style="margin-top:12px">${note ? '' : `<button class="btn sm" data-act="addrow" data-i="${i}">Add set group</button>`}${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
+    if (!cardio){
+      if (byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
+      if (!note) it.rows = singles(it.rows);
+      const wk = note && b ? (weekRows(S, b, it.exId, 0) || [])[0] : null, work = it.rows.find(r => !r.warm);
+      const mode = byOf(ex) || (wk || work || it.rows[0] || {}).mode || 'rpe';
+      if (!timed) h += bySeg(ex, mode);
+      if (note && weeksFor) h += weeksFor(it.exId);
+      const list = it.rows.map((r, j) => [r, j]).filter(([r]) => !note || r.warm);
+      let n = 0; const hm = note ? list.length && list[0][0].mode : mode;
+      if (list.length || !note) h += `${note ? '<p class="wuhead">Warm-up</p>' : ''}<div class="psets">${list.length ? psetHead(hm, timed) : ''}${list.map(([r, j]) => {
+        const at = `data-i="${i}" data-j="${j}"`;
+        return psetRow({ num:r.warm ? 'W' : ++n, numAct:note ? '' : `data-act="warmrow" ${at}`, swipe:`data-del="rmrow" ${at}`, at:k => `${at} data-w="${k}"`, r, timed, calc:calcText(ex, r), calcId:`calc${i}-${j}`, hm });
+      }).join('')}</div>${note ? '' : plusBtn(`data-act="addrow" data-i="${i}"`, `Add a set to ${esc(ex.name)}`) + (list.length ? '<p class="mute swhint">Swipe a set left to remove it. Tap its number for a warm-up.</p>' : '')}`;
+    } else {
+      it.rows.forEach((r, j) => {
+        const at = `data-i="${i}" data-j="${j}"`;
+        const num = (k, label, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at} data-w="${k}" inputmode="${mode}" value="${esc(r[k] ?? '')}"></label>`;
+        h += `<div class="swrow" data-del="rmrow" ${at}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="swfront cardrow"><div class="two">${num('sets', 'Intervals')}${num('min', 'Minutes each', 'decimal')}${num('dist', 'Distance, ' + distUnit(), 'decimal')}<label class="field"><span>Target ${effortName()}</span><select ${at} data-w="val"><option value="">Not set</option>${RPES.slice(2).map(v => `<option value="${v}" ${r.val !== '' && +r.val === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select></label></div></div></div>`;
+      });
+      h += plusBtn(`data-act="addrow" data-i="${i}"`, `Add to ${esc(ex.name)}`);
+    }
+    return h + `<div class="row exfoot">${i ? `<button class="btn sm" data-act="band" data-i="${i}">${it.ss ? 'Break superset' : 'Superset with above'}</button>` : ''}<button class="btn sm bad" data-act="rmitem" data-i="${i}">Remove exercise</button></div></div></div></div>`;
   }).join('');
 }
 const SET_BY = () => [['rpe', effortName()], ['pct','% of max'], ['speed','Bar speed'], ['wt','Fixed weight'], ['none','Decide on the day']];
@@ -798,17 +829,29 @@ const ACT = {
   streak(){ streakSheet(); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
+  /* One card open at a time: tapping a card opens it while the open one folds shut, both at once. Tapping its name again folds it. */
   fold(d){
-    const it = curWorkout().items[+d.i]; if (!it) return;
-    if (!opened.has(it)){ opened.add(it); growing.add(it); return render(); }
-    shrinkCards([+d.i], () => { opened.delete(it); render(); });
+    const items = curWorkout().items, it = items[+d.i]; if (!it || shrinking) return;
+    if (opened.has(it)) return shrinkCards([+d.i], () => { opened.delete(it); render(); });
+    const others = items.filter(x => x !== it && opened.has(x));
+    opened.add(it); growing.add(it); others.forEach(x => closingCards.add(x));
+    render();
+    const settle = () => { const c = document.querySelector(`.card[data-ritem="${items.indexOf(it)}"]`); if (c && c.getBoundingClientRect().top < 56) c.scrollIntoView({ block:'start', behavior:'smooth' }); };
+    if (!others.length) return setTimeout(settle, 400);
+    shrinking = true;
+    setTimeout(() => { shrinking = false; others.forEach(x => { opened.delete(x); closingCards.delete(x); }); render(); settle(); }, 320);
   },
-  foldall(d){
-    const items = curWorkout().items;
-    if (d.v !== '1'){ items.forEach(it => { if (!opened.has(it)){ opened.add(it); growing.add(it); } }); return render(); }
-    shrinkCards(items.map((it, i) => opened.has(it) ? i : -1).filter(i => i >= 0), () => { items.forEach(it => opened.delete(it)); render(); });
+  setby(d){
+    const e = exOf(d.id); if (!e || e.by === d.v) return;
+    e.by = d.v; applyBy(S, e.id, e.by); cache = new Map(); save(); render();
+    toast(`${e.name}: weight by ${BY_SHORT().find(x => x[0] === d.v)[1]}, in every plan`);
   },
-  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { const it = { exId:id, ss:false, rows:[newRow(exOf(id), type)] }; w.items.push(it); opened.add(it); save(); render(); }, type === 'cardio'); },
+  warmrow(d){
+    const it = curWorkout().items[d.i], r = it && it.rows[d.j]; if (!r) return;
+    r.warm = !r.warm; if (!r.warm) it.rows[d.j] = retarget(r, byOf(exOf(it.exId)));
+    save(); render();
+  },
+  additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { const it = { exId:id, ss:false, rows:[newRow(exOf(id), type)] }; w.items.forEach(x => opened.delete(x)); w.items.push(it); opened.add(it); save(); render(); }, type === 'cardio'); },
   addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
   /* Swap an exercise for another: its sets, reps and weights stay. In a block, the block's progression for it (every week, and the
@@ -946,7 +989,7 @@ function onEdit(el, committed){
       if (d.w === 'reps') r.repsHi = ''; if (d.w === 'sets') r.setsHi = '';           /* typing a number replaces any older range */
       if (d.w === 'mode'){ r.val = r.mode === 'rpe' ? 8 : r.mode === 'pct' ? 75 : r.mode === 'speed' ? 60 : ''; if (r.mode === 'speed') r.speed = .75; if (committed){ save(); render(); } }
       if (d.w === 'val' && el.value === '') r.val = '';
-      const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r); }
+      const out = $(`#calc${d.i}-${d.j}`); if (out){ cache = new Map(); out.textContent = calcText(exOf(it.exId), r) || '–'; }
     }
     save();
   } else if (d.x && committed){               /* exercise settings */

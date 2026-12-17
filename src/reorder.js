@@ -121,11 +121,11 @@ document.addEventListener('contextmenu', ev => { if (tpress) ev.preventDefault()
 /* The same move from the keyboard: Shift and the up or down arrow on a planner exercise's name. */
 document.addEventListener('keydown', ev => {
   if (!S || !ev.shiftKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
-  const b = ev.target.closest && ev.target.closest('.dragany [data-act="exercise"]'); if (!b) return;
+  const b = ev.target.closest && ev.target.closest('.dragany .exname'); if (!b) return;
   const i = +b.closest('[data-ritem]').dataset.ritem, list = listFor('edit'), up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
   ev.preventDefault(); dropItem(list, i, up ? i - 1 : i + 2); save(); render();
-  const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany [data-act="exercise"]`); if (again) again.focus();
+  const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany .exname`); if (again) again.focus();
 });
 
 /* The same move from the keyboard: the arrow keys on a focused handle (workout in progress). */
@@ -251,9 +251,16 @@ document.addEventListener('keydown', ev => {
   if (again) again.focus();
 });
 
-/* A folded exercise card opens when it is tapped anywhere. A drag that ends on it does not count. */
+/* A folded exercise card opens when it is tapped anywhere, and an open one folds when its name row is tapped (the other open card
+   folds as it opens). A drag that ends on it does not count, nor does a tap on a box or button in it. */
 document.addEventListener('click', ev => {
-  const c = ev.target.closest && ev.target.closest('.card.shut[data-ritem]');
+  const t = ev.target, c = t.closest && t.closest('.card.dragany[data-ritem]');
   if (!c || reorder || Date.now() - lastReorder < 300) return;
-  ACT.fold({ i:c.dataset.ritem });
+  const ctl = t.closest('[data-act],input,select,textarea,label'); if (ctl && c.contains(ctl)) return;     /* the pop-up's backdrop is outside the card */
+  if (c.classList.contains('shut') || t.closest('.exhead')) ACT.fold({ i:c.dataset.ritem });
+});
+document.addEventListener('keydown', ev => {
+  const h = ev.target.closest && ev.target.closest('.dragany .exname');
+  if (!h || ev.shiftKey || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+  ev.preventDefault(); ACT.fold({ i:h.closest('[data-ritem]').dataset.ritem });
 });

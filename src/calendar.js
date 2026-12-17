@@ -92,17 +92,11 @@ function progSection(p, b){
    `at(k, w, s)` gives the attributes that tie a box to the week and set it belongs to, so the card in a workout (saved as you type)
    and the pop-up (saved on Save) share one layout. */
 function weekBox(w, rows, exId, at, tight, many, uni){
-  const ex = exId ? `data-ex="${esc(exId)}"` : '';
-  const field = (s, k, label, value, mode = 'numeric') => `<label class="field"><span>${label}</span><input ${at(k, w, s)} inputmode="${mode}" value="${esc(value ?? '')}"></label>`;
-  const trash = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
-  const body = rows.map((r, s) => `<div class="swrow" data-wk="${w}" data-s="${s}" ${ex}><div class="swbg" aria-hidden="true">${trash}</div><div class="wkgrid swfront ${tight ? 'tight' : ''}"><b class="setno">Set ${s + 1}</b>
-    ${field(s, 'reps', 'Reps', r.reps)}
-    ${r.mode === 'none' ? '' : r.mode === 'rpe' ? `<label class="field"><span>${effortName()}</span><select ${at('val', w, s)}>${options(RPES.slice(2).map(v => [v, effortLabel(v)]), r.val)}</select></label>` : field(s, 'val', r.mode === 'pct' ? 'Percent' : r.mode === 'speed' ? 'Start at %' : 'Weight, ' + u(), r.val, 'decimal')}
-    ${r.mode === 'speed' ? field(s, 'speed', 'Slowest m/s', r.speed, 'decimal') : ''}
-  </div></div>`).join('');
+  const ex = exId ? `data-ex="${esc(exId)}"` : '', lift = exId ? exOf(exId) : null;
+  const body = rows.map((r, s) => psetRow({ num:s + 1, swipe:`data-wk="${w}" data-s="${s}" ${ex}`, at:k => at(k, w, s), r, timed:false, calc:lift ? calcText(lift, r) : '', hm:rows[0] && rows[0].mode })).join('');
   const same = w === 0 && many ? `<button class="tgl" role="switch" aria-checked="${!!uni}" data-act="pwuniform" ${ex}><span class="tk"><i></i></span><span>Same every week</span></button>` : '';
-  const plus = `<div class="addrow"><button class="btn sm addset" data-act="pwadd" data-wk="${w}" ${ex} aria-label="Add set to week ${w + 1}" title="Add set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button></div>${w === 0 && rows.length ? '<p class="mute swhint">Swipe a set left to remove it.</p>' : ''}`;
-  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}</div>${rows.length ? body : '<p class="mute">Off this week.</p>'}${plus}</div>`;
+  const plus = plusBtn(`data-act="pwadd" data-wk="${w}" ${ex}`, `Add set to week ${w + 1}`) + (w === 0 && rows.length ? '<p class="mute swhint">Swipe a set left to remove it.</p>' : '');
+  return `<div class="pweek"><div class="whead"><b>${uni && w === 0 ? 'Every week' : 'Week ' + (w + 1)}</b><span class="grow"></span>${same}</div>${rows.length ? `<div class="psets">${psetHead(rows[0].mode, false)}${body}</div>` : '<p class="mute">Off this week.</p>'}${plus}</div>`;
 }
 /* When a lift does the same every week, weeks 2 onwards fold away and week 1 is every week. */
 const setsHtml = (w, rows, exId, at, tight, many, uni) => `<div class="wcol ${uni && w > 0 ? 'off' : ''}" data-w="${w}"><div class="wbody">${weekBox(w, rows, exId, at, tight, many, uni)}</div></div>`;
@@ -159,6 +153,7 @@ function weekEdit(el, committed){
   const exId = el.dataset.ex, weeks = weeksOf(b, exId), r = weeks[+el.dataset.wk] && weeks[+el.dataset.wk][+el.dataset.s];
   if (!r || !setField(r, el.dataset.pw, el, committed)) return;
   storeWeeks(p, b, exId, weeks);
+  const ld = el.closest('.pset') && el.closest('.pset').querySelector('.ld'); if (ld){ cache = new Map(); ld.textContent = calcText(exOf(exId), r) || '–'; }
   if (committed && el.dataset.pw === 'mode') render();
 }
 /* Each week of one lift. Changes are held in the pop-up until saved. */
@@ -409,7 +404,7 @@ const endRowSwipe = ev => {
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
     row.style.height = '0'; row.style.paddingTop = row.style.marginTop = '0'; row.style.opacity = '0';
-    setTimeout(() => ACT.pwrm({ ...row.dataset }), 360);
+    setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
   } else {
     front.style.transform = ''; bg.style.width = '0';
     setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
