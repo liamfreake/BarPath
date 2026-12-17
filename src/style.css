@@ -553,7 +553,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 
 .exbody.shrink{display:grid;animation:foldup .3s cubic-bezier(.4,0,.2,1) forwards}
 .exbody.shrink>.exin{min-height:0;overflow:hidden}
-.card.closing .exhead .fold{opacity:0;transition:opacity .15s}
+.card.closing .exhead .fold,.card.closing .exhead .swap{opacity:0;transition:opacity .15s}
+.exhead .exacts{display:flex;align-items:center;gap:16px;flex:none}
 .card.dragany .exhead{min-height:34px;align-items:center}
 @keyframes foldup{from{grid-template-rows:1fr;opacity:1}to{grid-template-rows:0fr;opacity:0}}
 
@@ -725,3 +726,9 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
   .lvacts{padding-bottom:22px}
 }
 @media (prefers-color-scheme:dark){.lvacts::before{background:linear-gradient(to top,var(--bg),rgba(20,28,35,0))}@keyframes rowflash{from{background:rgba(92,185,126,.22)}to{background:transparent}}}
+
+/* a planner card whose exercise was just swapped: the new name rises in and the card glows once */
+.card.swapin{animation:cardflash 1s ease-out}
+.card.swapin .exhead h3{animation:swapname .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes cardflash{from{box-shadow:0 0 0 3px rgba(25,100,50,.38)}to{box-shadow:0 0 0 3px rgba(25,100,50,0)}}
+@keyframes swapname{from{opacity:0;transform:translateY(10px)}}

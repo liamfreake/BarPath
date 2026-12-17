@@ -639,13 +639,13 @@ function calcText(ex, r){
 /* Exercise cards in the planner start folded to a name and a line of sets; tapping one opens it. Kept here, not in the saved data.
    `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
 let opened = new WeakSet();
-const growing = new WeakSet();
+const growing = new WeakSet(), swapped = new WeakSet();       /* swapped: a card whose exercise was just swapped, to show the change */
 function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
-    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = !opened.has(it), grow = growing.delete(it);
-    let h = `<div class="card dragany ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button>`}</div>${shut ? '</div>' : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin"><div class="exrule"></div>${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
+    const ex = exOf(it.exId), m = maxOf(ex.id), cardio = isCardio(ex), shut = !opened.has(it), grow = growing.delete(it), sw = swapped.delete(it);
+    let h = `<div class="card dragany ${sw ? 'swapin' : ''} ${shut ? 'shut' : ''} ${tags[i] ? 'ss' : ''} ${it.ss ? 'joined' : ''}" data-ritem="${i}">${tags[i] ? `<p class="mute">Superset ${tags[i]}</p>` : ''}<div class="row exhead" style="justify-content:space-between">${shut ? `<h3>${esc(ex.name)}</h3>` : `<button class="link" data-act="exercise" data-id="${esc(ex.id)}" aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown"><h3>${esc(ex.name)}</h3></button><span class="exacts"><button class="link mute swap" data-act="swapitem" data-i="${i}" aria-label="Swap ${esc(ex.name)} for another exercise">Swap</button><button class="link mute fold" data-act="fold" data-i="${i}" aria-expanded="true">Collapse</button></span>`}</div>${shut ? '</div>' : `<div class="exbody ${grow ? 'grow' : ''}"><div class="exin"><div class="exrule"></div>${cardio ? '' : m ? `<p class="maxline">Est. 1RM <b>${whole(m)}</b> ${u()}</p>` : ''}`}`;
     if (shut) return h;
     if (!cardio && byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
@@ -760,6 +760,28 @@ const ACT = {
   additem(){ const w = curWorkout(), type = curType(); picker('Add exercise', null, id => { const it = { exId:id, ss:false, rows:[newRow(exOf(id), type)] }; w.items.push(it); opened.add(it); save(); render(); }, type === 'cardio'); },
   addrow(d){ const it = curWorkout().items[d.i], rows = it.rows, last = rows.length ? { ...rows[rows.length - 1] } : newRow(exOf(it.exId), curType()); rows.push({ ...last, warm:!!d.warm }); save(); render(); },
   rmrow(d){ curWorkout().items[d.i].rows.splice(d.j, 1); save(); render(); },
+  /* Swap an exercise for another: its sets, reps and weights stay. In a block, the block's progression for it (every week, and the
+     later days) goes with it, so the new exercise follows the same numbers. Cardio and lifts do not share sets, so those start fresh. */
+  swapitem(d){
+    const w = curWorkout(), it = w && w.items[d.i]; if (!it) return;
+    const old = it.exId, oldEx = exOf(old);
+    picker(`Swap ${oldEx.name} for`, old, id => {
+      if (id === old) return;
+      const ex = exOf(id);
+      if (isCardio(ex) !== isCardio(oldEx)) it.rows = [newRow(ex, curType())];
+      else if (view.name === 'blockedit' && isTimed(ex) === isTimed(oldEx)){
+        const { p, b } = blockOfEdit(), wk = workoutById(view.arg.wid);
+        if (p && b && b.progress && wk && progresses(wk)){
+          const mine = b.prog && b.prog[old], had = b.prog && b.prog[id];
+          const elsewhere = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(Boolean).some(x => x.items.some(y => y !== it && y.exId === id));
+          freezeBlock(p, b);                                   /* sessions already trained keep what they had */
+          b.prog = { ...b.prog, [id]:{ ...(mine ? copy(mine) : {}), cat:catIn(S, b, old) } };
+          if (had && elsewhere) toast(`${ex.name} is in other sessions of this block too. They follow these sets now.`);
+        }
+      }
+      it.exId = id; swapped.add(it); save(); render();
+    });
+  },
   rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
   band(d){ const it = curWorkout().items[d.i]; it.ss = !it.ss; save(); render(); },
   liveband(d){ const it = S.active.items[d.i]; it.ss = !it.ss; save(); render(); },
