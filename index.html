@@ -168,10 +168,11 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:12px 14px;margin-bottom:10px}
 .list{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
 .list.split{display:grid;gap:8px;background:none;border:0;border-radius:0;overflow:visible}
-.list.split .item{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3)}
+.list.split .item{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);transition:background-color .15s,border-color .15s}
 .item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 14px;text-align:left;min-height:50px}
 .item:last-child{border-bottom:0}
 .item:active,.list.split .item:active{background:var(--steel-soft)}
+.list.split .item:active{border-color:var(--steel-deep)}
 .item .grow{flex:1;min-width:0}
 .item.lift{align-items:flex-start}
 .item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
@@ -432,6 +433,7 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .btn.bad:hover{background:var(--danger);filter:brightness(.92)}
   .link:hover{text-decoration:underline}
   .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
+  .list.split .item:hover{border-color:var(--steel-deep)}
   .item.blockhead:hover{background:var(--accent)}
   .blk.open .item.blockhead:hover{background:var(--accent-hi)}
   .pcard:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
@@ -604,7 +606,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .sheet p.small{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (forced-colors:active){
-  .btn,input,select,.card,.list,.day,.sess{border:1px solid ButtonText}
+  .btn,input,select,.card,.list,.day,.sess,.list.split .item{border:1px solid ButtonText}
+  .list.split{border:0}
   nav button[aria-current=page]{outline:2px solid Highlight}
 }
 .foldbar{margin-bottom:10px}
@@ -2161,7 +2164,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version d993305</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 73b7766</p>`;
   }
 });
 
@@ -4156,7 +4159,7 @@ SCREENS.progress = () => {
   if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
   const by = exMap(), list = [...S.sessions].reverse();
-  h += weekBars() + `<h2>History</h2><div class="list">${list.slice(0, view.all ? 1e4 : 15).map(s => {
+  h += weekBars() + `<h2>History</h2><div class="list split">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
     return `<button class="item" data-act="summary" data-id="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button>`;
   }).join('')}</div>`;

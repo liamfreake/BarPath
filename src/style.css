@@ -146,10 +146,11 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:12px 14px;margin-bottom:10px}
 .list{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden}
 .list.split{display:grid;gap:8px;background:none;border:0;border-radius:0;overflow:visible}
-.list.split .item{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3)}
+.list.split .item{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);transition:background-color .15s,border-color .15s}
 .item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 14px;text-align:left;min-height:50px}
 .item:last-child{border-bottom:0}
 .item:active,.list.split .item:active{background:var(--steel-soft)}
+.list.split .item:active{border-color:var(--steel-deep)}
 .item .grow{flex:1;min-width:0}
 .item.lift{align-items:flex-start}
 .item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
@@ -410,6 +411,7 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .btn.bad:hover{background:var(--danger);filter:brightness(.92)}
   .link:hover{text-decoration:underline}
   .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
+  .list.split .item:hover{border-color:var(--steel-deep)}
   .item.blockhead:hover{background:var(--accent)}
   .blk.open .item.blockhead:hover{background:var(--accent-hi)}
   .pcard:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
@@ -582,7 +584,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .sheet p.small{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (forced-colors:active){
-  .btn,input,select,.card,.list,.day,.sess{border:1px solid ButtonText}
+  .btn,input,select,.card,.list,.day,.sess,.list.split .item{border:1px solid ButtonText}
+  .list.split{border:0}
   nav button[aria-current=page]{outline:2px solid Highlight}
 }
 .foldbar{margin-bottom:10px}

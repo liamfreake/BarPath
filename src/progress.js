@@ -43,7 +43,7 @@ SCREENS.progress = () => {
   if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
   const by = exMap(), list = [...S.sessions].reverse();
-  h += weekBars() + `<h2>History</h2><div class="list">${list.slice(0, view.all ? 1e4 : 15).map(s => {
+  h += weekBars() + `<h2>History</h2><div class="list split">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
     return `<button class="item" data-act="summary" data-id="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button>`;
   }).join('')}</div>`;
