@@ -155,12 +155,15 @@ function squishTabs(nav, was, key, th, to){
   const B = size(big), Sm = size(small);
   navBusy = Date.now() + T + 40;
   let lead = null;
+  const ia = btns.findIndex(x => x.dataset.k === was), ib = btns.indexOf(on), lo = Math.min(ia, ib), hi = Math.max(ia, ib), dist = Math.abs(ia - ib);
   btns.forEach(b => {
     const k = b.dataset.k, from = k === was ? B : Sm, end = k === key ? B : Sm;
     if (from.flexGrow !== end.flexGrow){ const a = b.animate([from, end], { duration:T, easing:ease }); if (k === key) lead = a; }
-    const kids = [...b.children];
-    if (k === key) kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(1.12)', offset:.55 }, { transform:'none' }], { duration:360, easing:'ease-out' }));
-    else kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(.8, 1.08)', offset:.4 }, { transform:'scale(1.05, .97)', offset:.75 }, { transform:'none' }], { duration:400, easing:'ease-in-out' }));
+    /* The squish grows with how far the selection travels: full from 3 tabs away, gentle for a neighbour. Only the tabs that
+       the selection passes over move, so only they squish; the rest stay still. */
+    const kids = [...b.children], i = btns.indexOf(b), f = Math.min(1, dist / 3), r = x => +x.toFixed(3);
+    if (k === key) kids.forEach(el => el.animate([{ transform:'none' }, { transform:`scale(${r(1 + .12 * f)})`, offset:.55 }, { transform:'none' }], { duration:360, easing:'ease-out' }));
+    else if (i >= lo && i <= hi) kids.forEach(el => el.animate([{ transform:'none' }, { transform:`scale(${r(1 - .2 * f)}, ${r(1 + .08 * f)})`, offset:.4 }, { transform:`scale(${r(1 + .05 * f)}, ${r(1 - .03 * f)})`, offset:.75 }, { transform:'none' }], { duration:400, easing:'ease-in-out' }));
   });
   /* The block rides between the shrinking old tab and the growing new one, frame by frame, so it never runs ahead of either. */
   const old = btns.find(b => b.dataset.k === was);
