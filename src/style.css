@@ -291,12 +291,18 @@ td.num{font-size:17px}
 .blk.drop-ax{box-shadow:5px 0 0 var(--accent-ink)}
 .blockopen{margin-top:4px}
 .blockbody{padding:8px 0 4px}
-.blockopen.unfold,.blockopen.fold{display:grid}
-.blockopen.unfold>.blockbody,.blockopen.fold>.blockbody{min-height:0;overflow:hidden}
+.blockopen.unfold{display:grid}
+.blockopen.unfold>.blockbody{min-height:0;overflow:hidden}
 .blockopen.unfold{animation:unfold .42s cubic-bezier(.4,0,.2,1)}
 @keyframes unfold{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
-.blockopen.fold{grid-template-rows:1fr;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),opacity .25s}
-.blockopen.fold.go{grid-template-rows:0fr;opacity:0}
+/* Closing (see foldBlock in plans.js): the height runs from what is on screen to nothing while the rows lift and fade, lowest first. */
+.blockopen.shutting{overflow:hidden;transition:height .46s cubic-bezier(.5,0,.2,1),margin .46s cubic-bezier(.5,0,.2,1)}
+.blockopen.shutting.go{height:0!important;margin-top:0}
+.blockopen.shutting .blockbody>:not(.week),.blockopen.shutting .week>*{transition:opacity .2s ease-in,transform .28s cubic-bezier(.4,0,1,1)}
+.blockopen.shutting.go .blockbody>:not(.week),.blockopen.shutting.go .week>*{opacity:0;transform:translateY(-14px) scale(.98)}
+.item.blockhead{transition:background-color .3s,border-color .3s,box-shadow .3s}
+.blockhead .tile-top .mute{transition:opacity .12s}
+.blockhead .tile-top .mute.swap{opacity:0}
 .blockbody h3{margin:14px 0 6px}
 .blockbody h2{margin-top:26px}
 .blockacts{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
@@ -547,10 +553,10 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .streak.up span{animation:numup .3s ease-out}
 .streak{position:relative}
 .streak .fl{transform-box:fill-box;transform-origin:50% 100%}
-/* Hover: the flame breathes slowly with a soft green glow, sways side to side from its base, and its outline and core ripple (shape morphs started from app.js on hover). */
+/* Hover (plays once each time the pointer comes over it, no loop): the flame breathes slowly with a soft green glow, sways side to side from its base, and its outline and core ripple (shape morphs started from app.js on hover). */
 @media (hover:hover){
-  .streak:hover svg{animation:breathe 1.8s ease-in-out infinite}
-  .streak:hover .fl{animation:wiggle 1.8s ease-in-out infinite}
+  .streak:hover svg{animation:breathe 1.8s ease-in-out}
+  .streak:hover .fl{animation:wiggle 1.8s ease-in-out}
 }
 @keyframes breathe{0%,100%{transform:none;filter:drop-shadow(0 0 0 transparent)}50%{transform:scale(1.1,1.18);filter:drop-shadow(0 0 7px rgba(92,185,126,.65))}}
 @keyframes wiggle{0%,100%{transform:none}18%{transform:rotate(-5deg) skewX(4deg)}42%{transform:rotate(4.5deg) skewX(-4deg)}66%{transform:rotate(-3deg) skewX(3deg)}86%{transform:rotate(1.5deg) skewX(-1.5deg)}}

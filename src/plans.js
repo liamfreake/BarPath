@@ -125,6 +125,27 @@ function entrySheet(p, e, at = {}){
     ${e ? `<button class="btn wide bad" data-act="rmentry" data-e="${e.id}">Remove from plan</button>` : ''}<button class="btn wide" data-act="close">Cancel</button>`);
 }
 
+/* Closing a block. The tile turns back to closed at once (colours ease over). The calendar rolls up into it: the lowest rows on screen
+   fade and lift first, the top ones last. The space closes from the height that is on screen, not the block's full height, so a tall
+   block is seen moving from the first frame instead of vanishing at the end. */
+const FOLD_MS = 460;
+function foldBlock(box){
+  const tile = document.querySelector('.blk.open');
+  if (tile){
+    tile.classList.remove('open');
+    const hd = tile.querySelector('.blockhead'), lab = hd && hd.querySelector('.tile-top .mute');
+    if (hd) hd.setAttribute('aria-expanded', 'false');
+    if (lab){ lab.classList.add('swap'); setTimeout(() => { lab.textContent = 'Open'; lab.classList.remove('swap'); }, 120); }
+  }
+  const r = box.getBoundingClientRect(), h = Math.max(1, Math.min(r.height, window.innerHeight - r.top + 40));
+  box.querySelectorAll('.blockbody > :not(.week), .week > *').forEach(el => {
+    const t = el.getBoundingClientRect().top - r.top;
+    if (t <= h) el.style.transitionDelay = Math.round((1 - Math.max(0, t) / h) * 170) + 'ms';
+  });
+  box.style.height = h + 'px'; box.classList.add('shutting');
+  box.getBoundingClientRect(); box.classList.add('go');
+}
+
 Object.assign(ACT, {
   useplan(d){ S.planId = d.id; view.open = view.place = view.moved = null; save(); render(); setY(0); },
   dropplan(d){ ask('Delete this earlier plan?', 'Your saved workouts and history stay.', 'Delete plan', () => { S.plans = S.plans.filter(p => p.id !== d.id); prune(); save(); render(); }); },
@@ -146,11 +167,11 @@ Object.assign(ACT, {
   },
   block(d){
     if (view.open !== d.bid){ view.unfold = true; return openBlock(d.bid); }
-    const box = document.querySelector('.blockopen'), shut = () => { view.open = view.place = view.moved = null; render(); };
-    if (!box) return shut();
-    if (box.classList.contains('fold')) return;
-    box.classList.add('fold'); box.getBoundingClientRect(); box.classList.add('go');     /* folds shut, then the screen is redrawn */
-    setTimeout(shut, 300);
+    const box = document.querySelector('.blockopen'), bid = d.bid, shut = () => { if (view.open !== bid) return; view.open = view.place = view.moved = null; render(); };
+    if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return shut();
+    if (box.classList.contains('shutting')) return;
+    foldBlock(box);
+    setTimeout(shut, FOLD_MS + 30);     /* then the screen is redrawn without it */
   },
   copyblock(d){
     const p = curPlan(), b = copyBlock(S, p, d.bid, uid);
