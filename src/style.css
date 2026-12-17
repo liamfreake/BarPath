@@ -120,6 +120,15 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .btn.dd::after{content:"";margin-left:4px;border:5px solid transparent;border-top-color:currentColor;border-bottom-width:0;transition:transform .12s}
 .btn.dd[aria-expanded=true]::after{transform:rotate(180deg)}
 /* Edit splits sideways into its two choices: the Edit button narrows to nothing while the two halves grow into its place. */
+/* Session pop-up: Edit, Copy and Remove share one row; the main action (Start, History, Put it back) spans below. Edit splitting takes the whole row. */
+.sessrow{display:flex;margin-top:14px}
+.sessrow>.btn,.sessrow>.editmenu{flex:1 1 0;min-width:0;width:auto;margin:0 0 0 8px;white-space:nowrap;overflow:hidden;transition:flex-grow .3s cubic-bezier(.4,0,.2,1),margin .3s cubic-bezier(.4,0,.2,1),padding .3s cubic-bezier(.4,0,.2,1),border-width .3s,opacity .2s,background-color .15s,transform .1s}
+.sessrow>:first-child{margin-left:0}
+.sessrow>.btn{padding-inline:0}
+.sessrow>.editmenu{padding-inline:1px}
+.sessrow>.editmenu{margin-top:0}
+.sessrow:has(.editmenu.open)>.btn{flex-grow:0;margin-left:0;padding-inline:0;border-width:0;opacity:0;pointer-events:none}
+.btn.sessmain{display:flex;width:100%;margin-top:8px;min-height:calc(var(--ctl) + 6px)}
 .editmenu{display:flex;width:100%;margin-top:8px}
 .editmenu>.btn{flex:1 1 0;min-width:0;width:auto;margin:0;overflow:hidden;white-space:nowrap;transition:flex-grow .3s cubic-bezier(.4,0,.2,1),padding .3s cubic-bezier(.4,0,.2,1),border-width .3s,margin .3s cubic-bezier(.4,0,.2,1),opacity .22s,background-color .15s,transform .1s}
 .editmenu>.opt{flex-grow:0;padding-inline:0;border-width:0;opacity:0;visibility:hidden;transition:flex-grow .3s cubic-bezier(.4,0,.2,1),padding .3s cubic-bezier(.4,0,.2,1),border-width .3s,margin .3s,opacity .22s,background-color .15s,transform .1s,visibility 0s .3s}

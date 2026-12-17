@@ -254,13 +254,11 @@ Object.assign(ACT, {
     const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, repeats = o.entry.repeat !== 'none', skipped = ov && ov.skip;
     sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
       <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
-      ${repeats && !done && !skipped
+      <div class="sessrow">${repeats && !done && !skipped
         ? `<div class="editmenu"><button class="btn dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
           <button class="btn opt" data-act="sessedit">Whole block</button><button class="btn opt" data-act="editocc" ${at}>This date only</button></div>`
-        : `<button class="btn wide" data-act="sessedit">Edit</button>`}
-      <button class="btn wide" data-act="copysess">Copy</button>
-      ${done ? `<button class="btn wide" data-act="summary" data-id="${done.id}">History</button>` : skipped ? `<button class="btn wide" data-act="skipocc" ${at}>Put it back</button>` : `<button class="btn pri wide" data-act="startocc" ${at}>Start</button>`}
-      ${done && !repeats ? '' : '<button class="btn wide bad" data-act="rmsess">Remove</button>'}`, { e:d.e, n:+d.n });
+        : `<button class="btn" data-act="sessedit">Edit</button>`}<button class="btn" data-act="copysess">Copy</button>${done && !repeats ? '' : '<button class="btn bad" data-act="rmsess">Remove</button>'}</div>
+      ${done ? `<button class="btn sessmain" data-act="summary" data-id="${done.id}">History</button>` : skipped ? `<button class="btn sessmain" data-act="skipocc" ${at}>Put it back</button>` : `<button class="btn pri sessmain" data-act="startocc" ${at}>Start</button>`}`, { e:d.e, n:+d.n });
   },
   editmenu(d, el){                                    /* Edit splits sideways into its two choices */
     const menu = el.closest('.editmenu'), open = !menu.classList.contains('open');
