@@ -11,3 +11,12 @@ useDefault = true
 [[allowlists]]
 description = "Supabase publishable key (public by design)"
 regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
+
+# Keyboard-shortcut labels such as aria-keyshortcuts="Shift+ArrowUp" contain
+# the word "key" and trip the generic API-key rule. Skip only that rule, and
+# only on lines with aria-keyshortcuts.
+[[allowlists]]
+description = "aria-keyshortcuts labels are not API keys"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''aria-keyshortcuts=''']
