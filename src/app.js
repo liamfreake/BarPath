@@ -506,7 +506,7 @@ let streakShown = null;   /* the number last drawn, so a newly counted week play
 function streakBtn(){
   const n = weekStreak(S, mainPlan(), today()).current, up = streakShown != null && n > streakShown;
   streakShown = n;
-  return `<button class="streak${n ? '' : ' cold'}${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak">${FLAME}<span>${n}</span></button>`;
+  return `<button class="streak${n ? '' : ' cold'}${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak"><span>${n}</span>${FLAME}</button>`;
 }
 function streakSheet(){
   const st = weekStreak(S, mainPlan(), today()), w = st.now, left = 7 - diffDays(w.start, today()) - 1;
