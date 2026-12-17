@@ -501,12 +501,12 @@ const EQUIP = [['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine
 
 
 /* ---------- week streak (the button at the top right of Train) ---------- */
-const FLAME = '<svg viewBox="5.5 2.5 13 18.1" aria-hidden="true" focusable="false"><circle class="ember e1" cx="13.6" cy="6" r=".95"/><circle class="ember e2" cx="10.4" cy="8" r=".75"/><circle class="ember e3" cx="12.2" cy="5" r=".6"/><path class="outer" d="M12.6 2.5c.4 3.1 2.2 4.6 3.7 6.4 1.2 1.4 2.2 3 2.2 5.2A6.5 6.5 0 0 1 12 20.6a6.5 6.5 0 0 1-6.5-6.5c0-2.6 1.3-4.4 2.6-5.6.1 1.9.9 3.1 2.1 3.7-.4-3.6.7-6.9 2.4-9.7z"/><path class="core" d="M12.2 12.4c.9 1.3 2.6 2.3 2.6 4.2a2.8 2.8 0 0 1-5.6 0c0-1.5.9-2.6 1.8-3.3 0 .8.4 1.4 1 1.6-.2-.8-.1-1.6.2-2.5z"/></svg>';
+const FLAME = '<svg viewBox="5.5 2.5 13 18.1" aria-hidden="true" focusable="false"><path class="outer" d="M12.6 2.5c.4 3.1 2.2 4.6 3.7 6.4 1.2 1.4 2.2 3 2.2 5.2A6.5 6.5 0 0 1 12 20.6a6.5 6.5 0 0 1-6.5-6.5c0-2.6 1.3-4.4 2.6-5.6.1 1.9.9 3.1 2.1 3.7-.4-3.6.7-6.9 2.4-9.7z"/><path class="core" d="M12.2 12.4c.9 1.3 2.6 2.3 2.6 4.2a2.8 2.8 0 0 1-5.6 0c0-1.5.9-2.6 1.8-3.3 0 .8.4 1.4 1 1.6-.2-.8-.1-1.6.2-2.5z"/></svg>';
 let streakShown = null;   /* the number last drawn, so a newly counted week plays its bump */
 function streakBtn(){
   const n = weekStreak(S, mainPlan(), today()).current, up = streakShown != null && n > streakShown;
   streakShown = n;
-  return `<button class="streak${n ? '' : ' cold'}${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak"><span>${n}</span>${FLAME}</button>`;
+  return `<button class="streak${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak"><span>${n}</span>${FLAME}</button>`;
 }
 function streakSheet(){
   const st = weekStreak(S, mainPlan(), today()), w = st.now, left = 7 - diffDays(w.start, today()) - 1;
@@ -520,7 +520,7 @@ function streakSheet(){
     const tip = `Week of ${day(x.start, { month:'short', day:'numeric' })}: ${x.planned ? `${x.done} of ${x.planned} planned` : `${x.lifts} ${x.lifts === 1 ? 'lift' : 'lifts'}`}`;
     return `<div class="stk-wk ${cls}" style="--i:${i}" title="${esc(tip)}"><span class="box">${x.counts ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>' : ''}</span><small>${cur ? 'Now' : day(x.start, { month:'short', day:'numeric' })}</small></div>`;
   }).join('');
-  sheet(`<div class="stk-head${st.current ? '' : ' cold'}">${FLAME}<div><b>${st.current}</b><span>${st.current === 1 ? 'week' : 'weeks'} in a row</span></div></div>
+  sheet(`<div class="stk-head">${FLAME}<div><b>${st.current}</b><span>${st.current === 1 ? 'week' : 'weeks'} in a row</span></div></div>
     <p>${line}</p>${bar}
     <h3 class="stk-h">Last 8 weeks</h3><div class="stk-weeks" role="list" aria-label="Last 8 weeks">${cells}</div>
     <p class="mute">Best: ${st.best} ${st.best === 1 ? 'week' : 'weeks'}.</p>

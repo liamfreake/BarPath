@@ -536,53 +536,24 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
   .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 
-/* ---------- week streak: the number and a flame at the top right of Train, and its pop-up ---------- */
-/* The number, the flame and the page title stand on one line: the flame's bottom is the digits' baseline. */
-.top:has(>.streak){align-items:baseline}
-.streak{display:inline-flex;align-items:baseline;gap:5px;padding:0 2px;border:0;background:none;color:var(--accent-ink);font:700 60px/1 var(--num);flex:none;transition:transform .15s,opacity .15s}
-.streak svg{width:34px;height:47px;overflow:visible;fill:var(--accent-ink);transform-origin:50% 100%}
-.streak svg *,.stk-head svg *{transform-box:fill-box;transform-origin:50% 100%}
-.streak svg .core{fill:var(--bg)}
-.streak .ember,.stk-head .ember{opacity:0;fill:var(--accent-ink);stroke:none}
+/* ---------- week streak: the number and a green flame at the top right of Train, and its pop-up ---------- */
+/* Sized to sit in the title row like the buttons on other screens; the flame stands on the digits' baseline. */
+.streak{display:inline-flex;align-items:baseline;gap:6px;padding:0 2px;border:0;background:none;color:var(--accent-ink);font:700 44px/1 var(--num);flex:none;transition:transform .15s,opacity .15s}
+.streak svg{width:26px;height:36px;overflow:visible;fill:var(--accent-ink);transform-origin:50% 100%;animation:flicker 2.2s ease-in-out infinite}
+.streak svg .core,.stk-head svg .core{fill:var(--bg)}
 .streak span{display:inline-block;min-width:.55em;text-align:right;letter-spacing:-.5px}
-.streak.cold{color:var(--hint)}
-.streak.cold svg{fill:none;stroke:var(--hint);stroke-width:1;stroke-linejoin:round}
-.streak.cold svg .core{fill:var(--hint);stroke:none;opacity:0}
-.streak:not(.cold) .outer{animation:flicker 3.2s ease-in-out infinite}
 .streak:active{transform:scale(.94);opacity:.75}
-.streak.up svg{animation:flamepop .6s cubic-bezier(.3,1.6,.5,1)}
-.streak.up span{animation:numup .35s ease-out}
-/* Hover: the flame breathes. It draws in (taller, a touch narrower), the core swells brighter a beat later, a glow rises and falls, and embers lift off the tip.
-   With no streak the outline breathes slowly and a faint core tries to catch. */
-@media (hover:hover){
-  .streak:not(.cold):hover svg{animation:glow 2s ease-in-out infinite}
-  .streak:not(.cold):hover .outer{animation:inhale 2s cubic-bezier(.45,0,.55,1) infinite}
-  .streak:not(.cold):hover .core{animation:corebreath 2s cubic-bezier(.45,0,.55,1) infinite}
-  .streak:not(.cold):hover .ember{animation:ember 2s ease-out infinite}
-  .streak:not(.cold):hover .e2{animation-delay:.7s;animation-duration:2.3s}
-  .streak:not(.cold):hover .e3{animation-delay:1.3s;animation-duration:1.8s}
-  .streak.cold:hover .outer{animation:inhale 2.8s cubic-bezier(.45,0,.55,1) infinite}
-  .streak.cold:hover .core{animation:kindle 2.8s ease-in-out infinite}
-}
-@keyframes inhale{0%,100%{transform:none}40%{transform:scale(.96,1.14)}55%{transform:scale(.97,1.15) skewX(-3deg)}75%{transform:scale(1.03,.98) skewX(1.5deg)}}
-@keyframes corebreath{0%,100%{transform:none}50%{transform:scale(1.22,1.45)}65%{transform:scale(1.18,1.5) skewX(4deg)}}
-@keyframes glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 9px rgba(92,185,126,.6))}}
-@keyframes ember{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(1.5px,-10px) scale(.3)}}
-@keyframes kindle{0%,100%{opacity:0;transform:scale(.5)}55%{opacity:.45;transform:scale(1,1.15)}}
+.streak.up svg{animation:flamepop .5s cubic-bezier(.3,1.6,.5,1)}
+.streak.up span{animation:numup .3s ease-out}
+/* Hover: the flame breathes, swelling with a soft green glow. */
+@media (hover:hover){.streak:hover svg{animation:breathe 1s ease-in-out infinite}}
+@keyframes breathe{0%,100%{transform:none;filter:drop-shadow(0 0 0 transparent)}50%{transform:scale(1.14,1.22);filter:drop-shadow(0 0 7px rgba(92,185,126,.65))}}
 @keyframes flicker{0%,100%{transform:none}40%{transform:scale(1.04,.97) rotate(-2deg)}70%{transform:scale(.97,1.03) rotate(1.5deg)}}
 @keyframes flamepop{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:none}}
 @keyframes numup{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
 .stk-head{display:flex;align-items:flex-end;gap:14px;margin:4px 0 12px}
-.stk-head svg{width:46px;height:64px;overflow:visible;fill:var(--accent-ink);flex:none;transform-origin:50% 100%;animation:flamepop .55s cubic-bezier(.3,1.6,.5,1) both}
-.stk-head svg .core{fill:var(--bg)}
-.stk-head:not(.cold) .outer{animation:flicker 3.2s ease-in-out infinite}
-.stk-head:not(.cold) .ember{animation:ember 2.4s ease-out infinite .6s}
-.stk-head:not(.cold) .e2{animation-delay:1.4s}
-.stk-head:not(.cold) .e3{animation-delay:2.1s}
-.stk-head.cold svg{fill:none;stroke:var(--hint);stroke-width:.8;stroke-linejoin:round}
-.stk-head.cold svg .core{display:none}
+.stk-head svg{width:46px;height:64px;overflow:visible;fill:var(--accent-ink);flex:none;transform-origin:50% 100%;animation:flamepop .45s cubic-bezier(.3,1.6,.5,1) both,flicker 2.2s ease-in-out .45s infinite}
 .stk-head b{display:block;font:700 52px/0.95 var(--num);color:var(--accent-ink)}
-.stk-head.cold b{color:var(--hint)}
 .stk-head span{font:700 20px/1.1 var(--num);color:var(--mute)}
 .stk-bar{display:flex;gap:4px;margin:10px 0 4px}
 .stk-bar i{flex:1;height:10px;border-radius:3px;background:var(--box);box-shadow:inset 0 0 0 1px var(--line)}
