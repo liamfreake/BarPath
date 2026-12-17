@@ -549,6 +549,43 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
   .sess small{display:block;color:var(--mute);font-size:12px;text-decoration:inherit}
 }
 
+/* ---------- week streak: a flame and the number at the top right of Train, and its pop-up ---------- */
+.streak{display:inline-flex;align-items:center;gap:5px;height:var(--ctl);min-width:var(--ctl);padding:0 12px 0 9px;border:1px solid var(--edge);border-radius:var(--r2);background:var(--paper);color:var(--accent-ink);font:700 24px/1 var(--num);flex:none;transition:background .15s,border-color .15s,transform .12s}
+.streak svg{width:22px;height:22px;fill:var(--accent-ink);transform-origin:50% 90%}
+.streak svg .core{fill:var(--paper)}
+.streak span{display:inline-block;min-width:.6em;text-align:center}
+.streak.cold{color:var(--hint)}
+.streak.cold svg{fill:none;stroke:var(--hint);stroke-width:1.6;stroke-linejoin:round}
+.streak.cold svg .core{display:none}
+.streak:not(.cold) svg{animation:flicker 3.2s ease-in-out infinite}
+.streak:active{transform:scale(.95);opacity:.8}
+.streak.up svg{animation:flamepop .6s cubic-bezier(.3,1.6,.5,1)}
+.streak.up span{animation:numup .35s ease-out}
+@media (hover:hover){.streak:hover{background:var(--steel);border-color:var(--edge)}.streak:hover svg .core{fill:var(--steel)}}
+@keyframes flicker{0%,100%{transform:none}40%{transform:scale(1.04,.97) rotate(-2deg)}70%{transform:scale(.97,1.03) rotate(1.5deg)}}
+@keyframes flamepop{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:none}}
+@keyframes numup{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
+.stk-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.stk-head svg{width:56px;height:56px;fill:var(--accent-ink);flex:none;transform-origin:50% 90%;animation:flamepop .55s cubic-bezier(.3,1.6,.5,1) both}
+.stk-head svg .core{fill:var(--bg)}
+.stk-head.cold svg{fill:none;stroke:var(--hint);stroke-width:1.4;stroke-linejoin:round}
+.stk-head.cold svg .core{display:none}
+.stk-head b{display:block;font:700 52px/0.95 var(--num);color:var(--accent-ink)}
+.stk-head.cold b{color:var(--hint)}
+.stk-head span{font:700 20px/1.1 var(--num);color:var(--mute)}
+.stk-bar{display:flex;gap:4px;margin:10px 0 4px}
+.stk-bar i{flex:1;height:10px;border-radius:3px;background:var(--box);box-shadow:inset 0 0 0 1px var(--line)}
+.stk-bar i.on{background:var(--accent);box-shadow:none;animation:segfill .4s ease-out both;animation-delay:calc(var(--i) * 70ms + .15s)}
+@keyframes segfill{from{transform:scaleX(0);transform-origin:left}to{transform:none;transform-origin:left}}
+.sheet h3.stk-h{margin:18px 0 8px;color:var(--steel-deep)}
+.stk-weeks{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:12px}
+.stk-wk{display:flex;flex-direction:column;align-items:center;gap:4px;animation:rowin .3s ease-out both;animation-delay:calc(var(--i) * 35ms)}
+.stk-wk .box{width:100%;max-width:40px;aspect-ratio:1;border-radius:var(--r2);background:var(--paper);border:1px solid var(--line);display:grid;place-items:center}
+.stk-wk.on .box{background:var(--accent);border-color:var(--accent)}
+.stk-wk.now .box{border:2px dashed var(--edge)}
+.stk-wk svg{width:70%;height:70%;fill:none;stroke:var(--on-accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:24;animation:draw .35s ease-out both;animation-delay:calc(var(--i) * 35ms + .2s)}
+.stk-wk small{font-size:11px;color:var(--mute);white-space:nowrap}
+.sheet p.small{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (forced-colors:active){
   .btn,input,select,.card,.list,.day,.sess{border:1px solid ButtonText}
@@ -1418,6 +1455,34 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
+/* Week streak, Monday to Sunday. A week with lifts planned counts when every one of them is done (skipped dates are not asked for).
+   A week with nothing planned counts with any one lift. The week in progress adds to the streak once it counts and never breaks it. */
+function weekStreak(state, plan, now){
+  const sessions = state.sessions || [], workouts = state.workouts || [], thisWeek = mondayOf(now);
+  const lifts = {}, planned = {};
+  sessions.forEach(s => { const w = mondayOf(isoOf(new Date(s.start))); lifts[w] = (lifts[w] || 0) + 1; });
+  const done = new Set(sessions.filter(s => plan && s.planRef && s.planRef.planId === plan.id).map(s => occKey(s.planRef.entryId, s.planRef.n)));
+  if (plan) occurrences(plan).forEach(o => {
+    if ((o.override && o.override.skip) || !workouts.some(w => w.id === o.entry.workoutId)) return;
+    const w = mondayOf(o.date); (planned[w] = planned[w] || []).push(done.has(occKey(o.entry.id, o.n)));
+  });
+  const week = w => {
+    const p = planned[w] || [], n = p.filter(Boolean).length, l = lifts[w] || 0;
+    return { start:w, planned:p.length, done:n, lifts:l, counts:p.length ? n === p.length : l > 0 };
+  };
+  const first = Object.keys(lifts).concat(Object.keys(planned)).sort()[0] || thisWeek;
+  const cur = week(thisWeek);
+  let current = cur.counts ? 1 : 0;
+  for (let w = addDays(thisWeek, -7); w >= first; w = addDays(w, -7)){ if (!week(w).counts) break; current++; }
+  let best = 0, run = 0;
+  for (let w = first; w <= thisWeek; w = addDays(w, 7)){
+    if (week(w).counts){ run++; if (run > best) best = run; }
+    else if (w !== thisWeek) run = 0;
+  }
+  const recent = Array.from({ length:8 }, (_, i) => week(addDays(thisWeek, -7 * (7 - i))));
+  return { current, best, now:cur, recent };
+}
+
 
 /* ---------- basics ---------- */
 const $ = (s, el = document) => el.querySelector(s);
@@ -1920,12 +1985,40 @@ function picker(title, like, fn, cardioFirst){
 const newExRow = q => `<button class="btn wide" data-act="newlift" data-n="${esc(q.trim())}">${q.trim() ? `Add “${esc(q.trim())}” as a new exercise` : 'Add a new exercise'}</button>`;
 const EQUIP = [['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['timed','Time and weight'],['cardio','Cardio']];
 
+
+/* ---------- week streak (the button at the top right of Train) ---------- */
+const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.6 2.5c.4 3.1 2.2 4.6 3.7 6.4 1.2 1.4 2.2 3 2.2 5.2A6.5 6.5 0 0 1 12 20.6a6.5 6.5 0 0 1-6.5-6.5c0-2.6 1.3-4.4 2.6-5.6.1 1.9.9 3.1 2.1 3.7-.4-3.6.7-6.9 2.4-9.7z"/><path class="core" d="M12.2 12.4c.9 1.3 2.6 2.3 2.6 4.2a2.8 2.8 0 0 1-5.6 0c0-1.5.9-2.6 1.8-3.3 0 .8.4 1.4 1 1.6-.2-.8-.1-1.6.2-2.5z"/></svg>';
+let streakShown = null;   /* the number last drawn, so a newly counted week plays its bump */
+function streakBtn(){
+  const n = weekStreak(S, mainPlan(), today()).current, up = streakShown != null && n > streakShown;
+  streakShown = n;
+  return `<button class="streak${n ? '' : ' cold'}${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak">${FLAME}<span>${n}</span></button>`;
+}
+function streakSheet(){
+  const st = weekStreak(S, mainPlan(), today()), w = st.now, left = 7 - diffDays(w.start, today()) - 1;
+  const ends = left <= 0 ? 'The week ends today.' : `${left} ${left === 1 ? 'day' : 'days'} left this week.`;
+  const line = w.planned
+    ? (w.counts ? `All ${w.planned} planned ${w.planned === 1 ? 'lift' : 'lifts'} done this week.` : `${w.done} of ${w.planned} planned ${w.planned === 1 ? 'lift' : 'lifts'} done this week. ${ends}`)
+    : (w.lifts ? 'Nothing was planned this week, and you have lifted, so it counts.' : `Nothing planned this week: one lift keeps the streak. ${ends}`);
+  const bar = w.planned ? `<div class="stk-bar" aria-hidden="true">${Array.from({ length:w.planned }, (_, i) => `<i class="${i < w.done ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div>` : '';
+  const cells = st.recent.map((x, i) => {
+    const cur = i === st.recent.length - 1, cls = x.counts ? 'on' : cur ? 'now' : '';
+    const tip = `Week of ${day(x.start, { month:'short', day:'numeric' })}: ${x.planned ? `${x.done} of ${x.planned} planned` : `${x.lifts} ${x.lifts === 1 ? 'lift' : 'lifts'}`}`;
+    return `<div class="stk-wk ${cls}" style="--i:${i}" title="${esc(tip)}"><span class="box">${x.counts ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>' : ''}</span><small>${cur ? 'Now' : day(x.start, { month:'short', day:'numeric' })}</small></div>`;
+  }).join('');
+  sheet(`<div class="stk-head${st.current ? '' : ' cold'}">${FLAME}<div><b>${st.current}</b><span>${st.current === 1 ? 'week' : 'weeks'} in a row</span></div></div>
+    <p>${line}</p>${bar}
+    <h3 class="stk-h">Last 8 weeks</h3><div class="stk-weeks" role="list" aria-label="Last 8 weeks">${cells}</div>
+    <p class="mute">Best: ${st.best} ${st.best === 1 ? 'week' : 'weeks'}.</p>
+    <p class="mute small">A week counts when every lift planned in your block that week is done. A week with nothing planned counts with one lift.</p>`);
+}
+
 /* ---------- screens ---------- */
 /* Editing a session in a block changes things as you type. Cancel puts back what was there when the pop-up opened; Save keeps it. */
 const SAVE_CANCEL = '<div class="two endpair"><button class="btn" data-act="cancel">Cancel</button><button class="btn pri" data-act="back">Save</button></div>';
 const SCREENS = {
   train(){
-    let h = head('Train');
+    let h = head('Train', streakBtn());
     const s = set_(), stale = S.sessions.length && Date.now() - (s.lastBackup || S.sessions[0].start) > 14 * DAY;
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
@@ -2048,7 +2141,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 3d7883b</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version ec075cd</p>`;
   }
 });
 
@@ -2166,6 +2259,7 @@ const ACT = {
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); const w = workoutById(d.id), go_ = () => startSession({ workout:w }); if (POP.has(view.name)) closeModal(go_); else go_(); },
   startempty(){ startSession({}); },
+  streak(){ streakSheet(); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
   fold(d){

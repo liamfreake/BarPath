@@ -370,4 +370,32 @@ function sessionRecords(exById, sessions, s){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+/* Week streak, Monday to Sunday. A week with lifts planned counts when every one of them is done (skipped dates are not asked for).
+   A week with nothing planned counts with any one lift. The week in progress adds to the streak once it counts and never breaks it. */
+function weekStreak(state, plan, now){
+  const sessions = state.sessions || [], workouts = state.workouts || [], thisWeek = mondayOf(now);
+  const lifts = {}, planned = {};
+  sessions.forEach(s => { const w = mondayOf(isoOf(new Date(s.start))); lifts[w] = (lifts[w] || 0) + 1; });
+  const done = new Set(sessions.filter(s => plan && s.planRef && s.planRef.planId === plan.id).map(s => occKey(s.planRef.entryId, s.planRef.n)));
+  if (plan) occurrences(plan).forEach(o => {
+    if ((o.override && o.override.skip) || !workouts.some(w => w.id === o.entry.workoutId)) return;
+    const w = mondayOf(o.date); (planned[w] = planned[w] || []).push(done.has(occKey(o.entry.id, o.n)));
+  });
+  const week = w => {
+    const p = planned[w] || [], n = p.filter(Boolean).length, l = lifts[w] || 0;
+    return { start:w, planned:p.length, done:n, lifts:l, counts:p.length ? n === p.length : l > 0 };
+  };
+  const first = Object.keys(lifts).concat(Object.keys(planned)).sort()[0] || thisWeek;
+  const cur = week(thisWeek);
+  let current = cur.counts ? 1 : 0;
+  for (let w = addDays(thisWeek, -7); w >= first; w = addDays(w, -7)){ if (!week(w).counts) break; current++; }
+  let best = 0, run = 0;
+  for (let w = first; w <= thisWeek; w = addDays(w, 7)){
+    if (week(w).counts){ run++; if (run > best) best = run; }
+    else if (w !== thisWeek) run = 0;
+  }
+  const recent = Array.from({ length:8 }, (_, i) => week(addDays(thisWeek, -7 * (7 - i))));
+  return { current, best, now:cur, recent };
+}
+
+if (typeof module !== 'undefined') module.exports = { weekStreak, isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

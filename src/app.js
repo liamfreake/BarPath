@@ -499,12 +499,40 @@ function picker(title, like, fn, cardioFirst){
 const newExRow = q => `<button class="btn wide" data-act="newlift" data-n="${esc(q.trim())}">${q.trim() ? `Add “${esc(q.trim())}” as a new exercise` : 'Add a new exercise'}</button>`;
 const EQUIP = [['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['timed','Time and weight'],['cardio','Cardio']];
 
+
+/* ---------- week streak (the button at the top right of Train) ---------- */
+const FLAME = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.6 2.5c.4 3.1 2.2 4.6 3.7 6.4 1.2 1.4 2.2 3 2.2 5.2A6.5 6.5 0 0 1 12 20.6a6.5 6.5 0 0 1-6.5-6.5c0-2.6 1.3-4.4 2.6-5.6.1 1.9.9 3.1 2.1 3.7-.4-3.6.7-6.9 2.4-9.7z"/><path class="core" d="M12.2 12.4c.9 1.3 2.6 2.3 2.6 4.2a2.8 2.8 0 0 1-5.6 0c0-1.5.9-2.6 1.8-3.3 0 .8.4 1.4 1 1.6-.2-.8-.1-1.6.2-2.5z"/></svg>';
+let streakShown = null;   /* the number last drawn, so a newly counted week plays its bump */
+function streakBtn(){
+  const n = weekStreak(S, mainPlan(), today()).current, up = streakShown != null && n > streakShown;
+  streakShown = n;
+  return `<button class="streak${n ? '' : ' cold'}${up ? ' up' : ''}" data-act="streak" aria-label="${n}-week streak">${FLAME}<span>${n}</span></button>`;
+}
+function streakSheet(){
+  const st = weekStreak(S, mainPlan(), today()), w = st.now, left = 7 - diffDays(w.start, today()) - 1;
+  const ends = left <= 0 ? 'The week ends today.' : `${left} ${left === 1 ? 'day' : 'days'} left this week.`;
+  const line = w.planned
+    ? (w.counts ? `All ${w.planned} planned ${w.planned === 1 ? 'lift' : 'lifts'} done this week.` : `${w.done} of ${w.planned} planned ${w.planned === 1 ? 'lift' : 'lifts'} done this week. ${ends}`)
+    : (w.lifts ? 'Nothing was planned this week, and you have lifted, so it counts.' : `Nothing planned this week: one lift keeps the streak. ${ends}`);
+  const bar = w.planned ? `<div class="stk-bar" aria-hidden="true">${Array.from({ length:w.planned }, (_, i) => `<i class="${i < w.done ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</div>` : '';
+  const cells = st.recent.map((x, i) => {
+    const cur = i === st.recent.length - 1, cls = x.counts ? 'on' : cur ? 'now' : '';
+    const tip = `Week of ${day(x.start, { month:'short', day:'numeric' })}: ${x.planned ? `${x.done} of ${x.planned} planned` : `${x.lifts} ${x.lifts === 1 ? 'lift' : 'lifts'}`}`;
+    return `<div class="stk-wk ${cls}" style="--i:${i}" title="${esc(tip)}"><span class="box">${x.counts ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>' : ''}</span><small>${cur ? 'Now' : day(x.start, { month:'short', day:'numeric' })}</small></div>`;
+  }).join('');
+  sheet(`<div class="stk-head${st.current ? '' : ' cold'}">${FLAME}<div><b>${st.current}</b><span>${st.current === 1 ? 'week' : 'weeks'} in a row</span></div></div>
+    <p>${line}</p>${bar}
+    <h3 class="stk-h">Last 8 weeks</h3><div class="stk-weeks" role="list" aria-label="Last 8 weeks">${cells}</div>
+    <p class="mute">Best: ${st.best} ${st.best === 1 ? 'week' : 'weeks'}.</p>
+    <p class="mute small">A week counts when every lift planned in your block that week is done. A week with nothing planned counts with one lift.</p>`);
+}
+
 /* ---------- screens ---------- */
 /* Editing a session in a block changes things as you type. Cancel puts back what was there when the pop-up opened; Save keeps it. */
 const SAVE_CANCEL = '<div class="two endpair"><button class="btn" data-act="cancel">Cancel</button><button class="btn pri" data-act="back">Save</button></div>';
 const SCREENS = {
   train(){
-    let h = head('Train');
+    let h = head('Train', streakBtn());
     const s = set_(), stale = S.sessions.length && Date.now() - (s.lastBackup || S.sessions[0].start) > 14 * DAY;
     if (!persistent) h += '<div class="note">This browser is not saving your data.</div>';
     if (stale) h += `<div class="note">${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) : 'You have no backup yet'}. <button class="link" data-act="export">Back up now</button></div>`;
@@ -745,6 +773,7 @@ const ACT = {
   keep(){ delete curWorkout().planOnly; save(); render(); toast('Saved to your workouts'); },
   startw(d){ closeSheet(); const w = workoutById(d.id), go_ = () => startSession({ workout:w }); if (POP.has(view.name)) closeModal(go_); else go_(); },
   startempty(){ startSession({}); },
+  streak(){ streakSheet(); },
   attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
   exlist(){ go('exercises'); },
   fold(d){

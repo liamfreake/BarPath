@@ -190,4 +190,30 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   blkU.prog.squat.uniform = false; blkU.prog.squat.weeks = [blkU.prog.squat.weeks[0], [{ sets:1, reps:3, mode:'pct', val:85 }]];
   assert.strictEqual(s.weekRows(stU, blkU, 'squat', 1)[0].reps, 3, 'without uniform each week is its own');
 }
+{
+  /* week streak */
+  const at = iso => new Date(iso + 'T12:00').getTime();
+  const free = { sessions:[at('2026-11-24'), at('2026-12-02'), at('2026-12-09')].map(start => ({ start })), workouts:[] };
+  let r = s.weekStreak(free, null, '2026-12-17');
+  assert.strictEqual(r.current, 3, 'no plan: one lift a week counts, this week not done yet does not break it');
+  free.sessions.push({ start:at('2026-12-15') });
+  assert.strictEqual(s.weekStreak(free, null, '2026-12-17').current, 4, 'this week counts once a lift is done');
+  free.sessions.splice(1, 1);
+  r = s.weekStreak(free, null, '2026-12-17');
+  assert.deepStrictEqual([r.current, r.best], [2, 2], 'a missed week breaks it');
+  /* a block from Dec 7, lifts on Monday and Thursday */
+  const plan = { id:'p', start:'2026-12-07', blocks:[{ id:'b', weeks:3 }], overrides:{}, entries:[
+    { id:'m', workoutId:'w', blockId:'b', offset:0, repeat:'weekly' }, { id:'t', workoutId:'w', blockId:'b', offset:3, repeat:'weekly' }] };
+  const ref = (e, n, d) => ({ start:at(d), planRef:{ planId:'p', entryId:e, n } });
+  const st = { workouts:[{ id:'w' }], sessions:[{ start:at('2026-11-30') }, ref('m', 0, '2026-12-07'), ref('t', 0, '2026-12-10'), ref('m', 1, '2026-12-14')] };
+  r = s.weekStreak(st, plan, '2026-12-17');
+  assert.deepStrictEqual([r.current, r.now.planned, r.now.done, r.now.counts], [2, 2, 1, false], 'week in progress with one of two planned lifts done');
+  st.sessions.splice(2, 1, { start:at('2026-12-10') });
+  assert.strictEqual(s.weekStreak(st, plan, '2026-12-17').current, 0, 'an unplanned lift does not stand in for a planned one');
+  plan.overrides['t|0'] = { skip:true };
+  assert.strictEqual(s.weekStreak(st, plan, '2026-12-17').current, 2, 'a skipped date is not asked for');
+  st.sessions.push(ref('t', 1, '2026-12-17'));
+  r = s.weekStreak(st, plan, '2026-12-17');
+  assert.deepStrictEqual([r.current, r.best, r.recent.length, r.recent[7].start], [3, 3, 8, '2026-12-14'], 'all planned done this week');
+}
 console.log('schedule ok');
