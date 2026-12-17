@@ -565,7 +565,7 @@ const SCREENS = {
     if (!w) return head('Workout deleted');
     let h = head(w === draft ? 'Add workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
       <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
-    h += editorItems(w.items);
+    h += editorItems(w.items, null, null, w === draft ? null : blockSetsFor(w));
     h += `<div><button class="btn wide" data-act="additem">Add exercise</button></div>`;
     if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
@@ -672,7 +672,16 @@ function calcText(ex, r){
    `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
 let opened = new WeakSet();
 const growing = new WeakSet(), swapped = new WeakSet();       /* swapped: a card whose exercise was just swapped, to show the change */
-function editorItems(items, planned, weeksFor){
+/* A card in a list that grows open in place to show more, and shuts again. Which ones are open lasts for the session (not saved),
+   so a redraw keeps them open; the toggle changes the card in place so it can grow and shrink. */
+const xOpen = new Set();
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+function xcard(key, head, body){
+  const open = xOpen.has(key);
+  return `<div class="xcard ${open ? 'open' : ''}"><button class="item xhead" data-act="xtoggle" data-x="${esc(key)}" aria-expanded="${open}">${head}${CHEV}</button><div class="xpand"><div class="xin"><div class="xbody">${body}</div></div></div></div>`;
+}
+/* `extraFor`, when given, adds a read-only part under an opened exercise (a saved workout's sets in the blocks that use it). */
+function editorItems(items, planned, weeksFor, extraFor){
   const tags = supersetLabels(items);
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
@@ -682,6 +691,7 @@ function editorItems(items, planned, weeksFor){
     if (!cardio && byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note && weeksFor) h += weeksFor(it.exId);
+    else if (extraFor) h += extraFor(it.exId);
     it.rows.forEach((r, j) => {
       if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
@@ -757,6 +767,11 @@ const ACT = {
   muscle(d){   /* changed in place, not redrawn, so the details can grow and shrink */
     view.open = view.open === d.k ? null : d.k;
     document.querySelectorAll('.m[data-k]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === view.open)));
+  },
+  xtoggle(d, el){   /* changed in place, not redrawn, so the card can grow and shrink */
+    const card = el.closest('.xcard'), on = !card.classList.contains('open');
+    card.classList.toggle('open', on); el.setAttribute('aria-expanded', String(on));
+    if (on) xOpen.add(d.x); else xOpen.delete(d.x);
   },
   allhistory(){ view.all = true; render(); },
   resume(){ go('live'); },

@@ -4,6 +4,16 @@ const minutes = s => Math.max(0, Math.round(((s.end || s.start) - s.start) / 600
 const span_ = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 const big = n => Math.round(n).toLocaleString();
 const sets_ = s => s.items.reduce((n, i) => n + i.sets.length, 0);
+/* The sets finished in one exercise of a past workout, for its History card: "135 × 8, 155 × 6 lb", "3 min; 5 min", "25 lb × 45 s". */
+function doneText(it){
+  const ex = exOf(it.exId), sets = it.sets.filter(x => x.done && !x.warm), warm = it.sets.filter(x => x.done && x.warm).length;
+  if (!sets.length) return warm ? `${warm} warm-up ${warm === 1 ? 'set' : 'sets'}` : 'No sets done';
+  let t;
+  if (isCardio(ex)) t = sets.map(x => `${fmt(+x.min || 0)} min${+x.dist ? ', ' + fmt(+x.dist) + ' ' + distUnit() : ''}`).join('; ');
+  else if (isTimed(ex)) t = sets.map(x => `${+x.w ? fmt(+x.w) + ' ' + u() + ' × ' : ''}${x.r} s`).join(', ');
+  else { const any = sets.some(x => +x.w); t = sets.map(x => any ? `${+x.w ? fmt(+x.w) : 0} × ${x.r}` : `${x.r} reps`).join(', ') + (any ? ' ' + u() : ''); }
+  return warm ? `${t} (+${warm} warm-up)` : t;
+}
 const ROLE = c => c >= 1 ? 'primary' : c >= .5 ? 'secondary' : 'minor';
 
 SCREENS.summary = id => {
@@ -45,7 +55,9 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<button class="item" data-act="summary" data-id="${s.id}"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button>`;
+    return xcard('h:' + s.id, `<span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span>`,
+      `<ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
+      <div class="row"><button class="btn" data-act="summary" data-id="${s.id}">Summary</button><button class="btn" data-act="session" data-id="${s.id}">Edit sets</button></div>`);
   }).join('')}</div>`;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;

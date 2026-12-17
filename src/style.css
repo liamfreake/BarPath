@@ -152,6 +152,27 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .item:last-child{border-bottom:0}
 .item:active,.list.split .item:active{background:var(--steel-soft)}
 .list.split .item:active{border-color:var(--steel-deep)}
+/* A card that opens in place (Saved workouts, History): the box is the card; its top row is the button. */
+.list.split>.xcard{background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);transition:border-color .15s}
+.list.split .xcard>.item{border:0;border-radius:var(--r3);background:none}
+.list.split .xcard>.item:active{background:var(--steel-soft)}
+.xcard:has(>.xhead:active){border-color:var(--steel-deep)}
+.xcard.open>.xhead{border-radius:var(--r3) var(--r3) 0 0}
+.xhead .chev{flex:none;width:18px;height:18px;color:var(--mute);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.xcard.open .chev{transform:rotate(180deg)}
+.xpand{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s .3s}
+.xcard.open>.xpand{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .3s cubic-bezier(.4,0,.2,1),visibility 0s}
+.xin{min-height:0;overflow:hidden}
+.xbody{padding:2px 14px 12px}
+.xbody .lifts{margin-top:2px}
+.xbody>.mute{font-size:13.5px;margin-bottom:2px}
+/* History: the sets go on the line under the exercise, so long lines of sets do not squeeze the name. */
+.lifts.stack li{display:block}
+.lifts.stack li span{display:block}
+.lifts.stack li span:first-child{font-weight:600}
+.lifts.stack li span:last-child{text-align:left;margin-top:1px}
+.bweeks{margin-top:8px}
+.bweeks>.mute{font-size:13.5px}
 .item .grow{flex:1;min-width:0}
 .item.lift{align-items:flex-start}
 .item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}
@@ -413,6 +434,8 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .link:hover{text-decoration:underline}
   .item:hover,.m:hover,.list.split .item:hover{background:var(--steel-soft)}
   .list.split .item:hover{border-color:var(--steel-deep)}
+  .list.split .xcard>.item:hover{background:var(--steel-soft)}
+  .xcard:has(>.xhead:hover){border-color:var(--steel-deep)}
   .item.blockhead:hover{background:var(--accent)}
   .blk.open .item.blockhead:hover{background:var(--accent-hi)}
   .pcard:hover{background:var(--steel-soft);border-color:var(--steel-deep)}
@@ -586,7 +609,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 .sheet p.small{font-size:12.5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media (forced-colors:active){
-  .btn,input,select,.card,.list,.day,.sess,.list.split .item{border:1px solid ButtonText}
+  .btn,input,select,.card,.list,.day,.sess,.list.split .item,.list.split>.xcard{border:1px solid ButtonText}
+  .list.split .xcard>.item{border:0}
   .list.split{border:0}
   nav button[aria-current=page]{outline:2px solid Highlight}
 }
