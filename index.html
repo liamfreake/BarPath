@@ -2092,9 +2092,7 @@ const SCREENS = {
   workout(id){
     const w = workoutById(id);
     if (!w) return head('Workout deleted');
-    const { p, b } = blockOfEdit();
-    let h = head(w === draft ? 'Add workout' : w.name || 'New lift') + (b ? `<p class="mute">This workout is in ${esc(blockTitle(b, p.blocks.indexOf(b)))}. Working sets follow the block, the same as when you edit it on the calendar.</p>` : '');
-    h += workoutEditor(w, p, b);
+    let h = head(w === draft ? 'Add workout' : w.name || 'New lift') + workoutEditor(w);
     if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
@@ -2184,7 +2182,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 88b3e7a</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version dc4643c</p>`;
   }
 });
 
@@ -2197,8 +2195,9 @@ function calcText(ex, r){
    `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
 let opened = new WeakSet();
 const growing = new WeakSet(), swapped = new WeakSet();       /* swapped: a card whose exercise was just swapped, to show the change */
-/* The one workout editor, used from Plan and from the calendar alike: name, type, and the exercise cards. In a block with
-   progression, each lift's working sets are that block's weeks, edited right there. */
+/* The one workout editor, used from Plan and from the calendar alike: name, type, and the exercise cards. A workout outside a
+   block has its own sets; once it is in a block with progression (edited from the calendar), each lift's working sets are
+   that block's weeks, edited right there. */
 function workoutEditor(w, p, b){
   const prog = b && b.progress && progresses(w);
   const planned = prog ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
@@ -2350,8 +2349,8 @@ const ACT = {
       if (id === old) return;
       const ex = exOf(id);
       if (isCardio(ex) !== isCardio(oldEx)) it.rows = [newRow(ex, curType())];
-      else if ((view.name === 'blockedit' || view.name === 'workout') && isTimed(ex) === isTimed(oldEx)){
-        const { p, b } = blockOfEdit(), wk = workoutById(view.name === 'workout' ? view.arg : view.arg.wid);
+      else if (view.name === 'blockedit' && isTimed(ex) === isTimed(oldEx)){
+        const { p, b } = blockOfEdit(), wk = workoutById(view.arg.wid);
         if (p && b && b.progress && wk && progresses(wk)){
           const mine = b.prog && b.prog[old], had = b.prog && b.prog[id];
           const elsewhere = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(Boolean).some(x => x.items.some(y => y !== it && y.exId === id));
@@ -2902,16 +2901,10 @@ function progWeeks(b, exId){
   return `<div class="pweeks">${Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false, b.weeks > 1, uni) : ''; }).join('')}</div>`;
 }
 const weeksOf = (b, exId) => Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, exId, w));
-/* The block whose progression the open editor shows: the calendar's entry, or for a saved workout opened from Plan,
-   the first progression block in the main plan that uses it. */
+/* The block of the session being edited from the calendar. A saved workout opened from Plan has none: week-by-week sets
+   belong to a workout once it is in a block, so they are edited only there. */
 function blockOfEdit(){
-  const a = view.arg;
-  if (view.name === 'workout'){
-    const w = workoutById(a), p = w && w !== draft && progresses(w) ? mainPlan() : null, mine = w && usesWorkout(w);
-    const b = p && p.blocks.find(x => x.progress && p.entries.some(e => e.blockId === x.id && mine(e)));
-    return b ? { p, b } : { p:null, b:null };
-  }
-  if (!a || !a.pid) return { p:null, b:null };
+  const a = view.arg; if (!a || !a.pid) return { p:null, b:null };
   const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid);
   return { p, b:e && p.blocks.find(x => x.id === e.blockId) };
 }

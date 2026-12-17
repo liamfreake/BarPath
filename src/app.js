@@ -563,9 +563,7 @@ const SCREENS = {
   workout(id){
     const w = workoutById(id);
     if (!w) return head('Workout deleted');
-    const { p, b } = blockOfEdit();
-    let h = head(w === draft ? 'Add workout' : w.name || 'New lift') + (b ? `<p class="mute">This workout is in ${esc(blockTitle(b, p.blocks.indexOf(b)))}. Working sets follow the block, the same as when you edit it on the calendar.</p>` : '');
-    h += workoutEditor(w, p, b);
+    let h = head(w === draft ? 'Add workout' : w.name || 'New lift') + workoutEditor(w);
     if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
@@ -668,8 +666,9 @@ function calcText(ex, r){
    `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
 let opened = new WeakSet();
 const growing = new WeakSet(), swapped = new WeakSet();       /* swapped: a card whose exercise was just swapped, to show the change */
-/* The one workout editor, used from Plan and from the calendar alike: name, type, and the exercise cards. In a block with
-   progression, each lift's working sets are that block's weeks, edited right there. */
+/* The one workout editor, used from Plan and from the calendar alike: name, type, and the exercise cards. A workout outside a
+   block has its own sets; once it is in a block with progression (edited from the calendar), each lift's working sets are
+   that block's weeks, edited right there. */
 function workoutEditor(w, p, b){
   const prog = b && b.progress && progresses(w);
   const planned = prog ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
@@ -821,8 +820,8 @@ const ACT = {
       if (id === old) return;
       const ex = exOf(id);
       if (isCardio(ex) !== isCardio(oldEx)) it.rows = [newRow(ex, curType())];
-      else if ((view.name === 'blockedit' || view.name === 'workout') && isTimed(ex) === isTimed(oldEx)){
-        const { p, b } = blockOfEdit(), wk = workoutById(view.name === 'workout' ? view.arg : view.arg.wid);
+      else if (view.name === 'blockedit' && isTimed(ex) === isTimed(oldEx)){
+        const { p, b } = blockOfEdit(), wk = workoutById(view.arg.wid);
         if (p && b && b.progress && wk && progresses(wk)){
           const mine = b.prog && b.prog[old], had = b.prog && b.prog[id];
           const elsewhere = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(Boolean).some(x => x.items.some(y => y !== it && y.exId === id));

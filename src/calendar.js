@@ -122,16 +122,10 @@ function progWeeks(b, exId){
   return `<div class="pweeks">${Array.from({ length:b.weeks }, (_, w) => { const rows = weekRows(S, b, exId, w); return rows ? setsHtml(w, rows, exId, at, false, b.weeks > 1, uni) : ''; }).join('')}</div>`;
 }
 const weeksOf = (b, exId) => Array.from({ length:b.weeks }, (_, w) => weekRows(S, b, exId, w));
-/* The block whose progression the open editor shows: the calendar's entry, or for a saved workout opened from Plan,
-   the first progression block in the main plan that uses it. */
+/* The block of the session being edited from the calendar. A saved workout opened from Plan has none: week-by-week sets
+   belong to a workout once it is in a block, so they are edited only there. */
 function blockOfEdit(){
-  const a = view.arg;
-  if (view.name === 'workout'){
-    const w = workoutById(a), p = w && w !== draft && progresses(w) ? mainPlan() : null, mine = w && usesWorkout(w);
-    const b = p && p.blocks.find(x => x.progress && p.entries.some(e => e.blockId === x.id && mine(e)));
-    return b ? { p, b } : { p:null, b:null };
-  }
-  if (!a || !a.pid) return { p:null, b:null };
+  const a = view.arg; if (!a || !a.pid) return { p:null, b:null };
   const p = planById(a.pid), e = p && p.entries.find(x => x.id === a.eid);
   return { p, b:e && p.blocks.find(x => x.id === e.blockId) };
 }
