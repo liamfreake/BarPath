@@ -115,12 +115,13 @@ body.has-live #update{top:calc(var(--bandh,0px) + 10px)}
 nav .brand{display:none}
 nav button{flex:1;max-width:124px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;border-radius:var(--r2);color:var(--on-rail);font-size:11.5px;font-weight:600;line-height:1.1}
 nav button svg{width:23px;height:23px;flex:none}
-nav{--raise:8px}
+nav{--raise:12px}
 nav .nthumb{position:absolute;left:0;top:0;border-radius:var(--r2) var(--r2) 0 0;background:var(--paper);border:2px solid var(--steel-deep);border-bottom:0;box-shadow:0 -2px 10px rgba(0,0,0,.28);pointer-events:none}
 nav .nthumb.slide{transition:transform .32s cubic-bezier(.4,0,.2,1),width .32s cubic-bezier(.4,0,.2,1),height .32s cubic-bezier(.4,0,.2,1)}
 nav button{position:relative;z-index:1;transition:color .2s}
-nav button[aria-current=page]{color:var(--steel-deep);font-size:12.5px;font-weight:800}
-nav button[aria-current=page] svg{width:27px;height:27px}
+/* The selected tab takes about twice the room; the others bunch up beside it (the squish is played from progress.js). */
+nav button[aria-current=page]{flex-grow:1.9;max-width:188px;color:var(--steel-deep);font-size:14px;font-weight:800}
+nav button[aria-current=page] svg{width:31px;height:31px}
 nav button:active{background:var(--rail-press)}
 nav button[aria-current=page]:active,nav button[aria-current=page]:hover{background:none}
 nav button:focus-visible{outline-color:var(--on-rail);outline-offset:-3px}
@@ -502,6 +503,7 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
 @media (max-width:339px){
   nav{gap:2px;padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
   nav button{font-size:11px}
+  nav button[aria-current=page]{flex-grow:1.6;font-size:12.5px}
   .set select{font-size:17px}
 }
 
@@ -511,8 +513,8 @@ body.modal-open,body.modal-open #scroll{overflow:hidden}
   nav button{min-height:44px;flex-direction:row;gap:8px;font-size:14px}
   nav{--raise:0px}
   nav .nthumb{box-shadow:none}
-  nav button[aria-current=page]{min-height:44px;font-size:14px}
-  nav button[aria-current=page] svg{width:22px;height:22px}
+  nav button[aria-current=page]{min-height:44px;font-size:15px}
+  nav button[aria-current=page] svg{width:25px;height:25px}
   nav button svg{width:22px;height:22px}
   #app{padding-top:calc(env(safe-area-inset-top) + 12px)}
 }
@@ -2164,7 +2166,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 73b7766</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version e20c23a</p>`;
   }
 });
 
@@ -4235,6 +4237,7 @@ function placeNavThumb(){
   const cs = getComputedStyle(nav), side = cs.flexDirection === 'column', raise = parseFloat(cs.getPropertyValue('--raise')) || 0;
   const to = side ? { x:0, y:on.offsetTop, w:nav.clientWidth, h:on.offsetHeight, side } : { x:on.offsetLeft, y:-raise, w:on.offsetWidth, h:nav.offsetHeight + raise, side };
   let th = nav.querySelector(':scope > .nthumb');
+  if (th && Date.now() < navBusy) return;               /* mid-squish: the sizes on screen are not the final ones */
   if (!th){
     th = document.createElement('span'); th.className = 'nthumb'; th.setAttribute('aria-hidden', 'true'); nav.prepend(th);
     const from = navPos && navPos.side === side ? navPos : null;
@@ -4242,7 +4245,41 @@ function placeNavThumb(){
     if (from && (from.x !== to.x || from.y !== to.y)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
     else thumbAt(th, to);
   } else { th.classList.add('slide'); thumbAt(th, to); }
-  navPos = to;
+  const key = on.dataset.k, was = navKey;
+  navPos = to; navKey = key;
+  if (!side && was && was !== key && !th.dataset.squished){ th.dataset.squished = '1'; squishTabs(nav, was, key, th, to); }
+}
+/* Switching tabs on the bottom bar: the widths move from the old tab to the new one, so the other tabs bunch up,
+   and their icons and labels squash and spring back while the new tab pops. Measured after the thumb, which aims at the final sizes. */
+let navKey = null, navBusy = 0;
+function squishTabs(nav, was, key, th, to){
+  if (!nav.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const btns = [...nav.querySelectorAll('button[data-k]')], on = btns.find(b => b.dataset.k === key), off = btns.find(b => b.dataset.k !== key);
+  if (!on || !off) return;
+  const big = getComputedStyle(on), small = getComputedStyle(off), ease = 'cubic-bezier(.4,0,.2,1)', T = 320;
+  const size = cs => ({ flexGrow:cs.flexGrow, maxWidth:cs.maxWidth });
+  const B = size(big), Sm = size(small);
+  navBusy = Date.now() + T + 40;
+  let lead = null;
+  btns.forEach(b => {
+    const k = b.dataset.k, from = k === was ? B : Sm, end = k === key ? B : Sm;
+    if (from.flexGrow !== end.flexGrow){ const a = b.animate([from, end], { duration:T, easing:ease }); if (k === key) lead = a; }
+    const kids = [...b.children];
+    if (k === key) kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(1.12)', offset:.55 }, { transform:'none' }], { duration:360, easing:'ease-out' }));
+    else kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(.8, 1.08)', offset:.4 }, { transform:'scale(1.05, .97)', offset:.75 }, { transform:'none' }], { duration:400, easing:'ease-in-out' }));
+  });
+  /* The block rides between the shrinking old tab and the growing new one, frame by frame, so it never runs ahead of either. */
+  const old = btns.find(b => b.dataset.k === was);
+  if (lead && old){
+    th.classList.remove('slide');
+    const step = () => {
+      const t = lead.effect.getComputedTiming().progress, q = t == null ? 1 : t, mix = (x, y) => x + (y - x) * q;
+      thumbAt(th, { x:mix(old.offsetLeft, on.offsetLeft), y:to.y, w:mix(old.offsetWidth, on.offsetWidth), h:to.h });
+      if (t != null) requestAnimationFrame(step); else thumbAt(th, to);
+    };
+    step();
+  }
+  setTimeout(() => { navBusy = 0; placeNavThumb(); }, T + 60);
 }
 if (typeof document !== 'undefined'){
   new MutationObserver(() => { placeThumbs(); placeNavThumb(); }).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });

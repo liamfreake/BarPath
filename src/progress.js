@@ -119,6 +119,7 @@ function placeNavThumb(){
   const cs = getComputedStyle(nav), side = cs.flexDirection === 'column', raise = parseFloat(cs.getPropertyValue('--raise')) || 0;
   const to = side ? { x:0, y:on.offsetTop, w:nav.clientWidth, h:on.offsetHeight, side } : { x:on.offsetLeft, y:-raise, w:on.offsetWidth, h:nav.offsetHeight + raise, side };
   let th = nav.querySelector(':scope > .nthumb');
+  if (th && Date.now() < navBusy) return;               /* mid-squish: the sizes on screen are not the final ones */
   if (!th){
     th = document.createElement('span'); th.className = 'nthumb'; th.setAttribute('aria-hidden', 'true'); nav.prepend(th);
     const from = navPos && navPos.side === side ? navPos : null;
@@ -126,7 +127,41 @@ function placeNavThumb(){
     if (from && (from.x !== to.x || from.y !== to.y)){ th.getBoundingClientRect(); th.classList.add('slide'); thumbAt(th, to); }
     else thumbAt(th, to);
   } else { th.classList.add('slide'); thumbAt(th, to); }
-  navPos = to;
+  const key = on.dataset.k, was = navKey;
+  navPos = to; navKey = key;
+  if (!side && was && was !== key && !th.dataset.squished){ th.dataset.squished = '1'; squishTabs(nav, was, key, th, to); }
+}
+/* Switching tabs on the bottom bar: the widths move from the old tab to the new one, so the other tabs bunch up,
+   and their icons and labels squash and spring back while the new tab pops. Measured after the thumb, which aims at the final sizes. */
+let navKey = null, navBusy = 0;
+function squishTabs(nav, was, key, th, to){
+  if (!nav.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const btns = [...nav.querySelectorAll('button[data-k]')], on = btns.find(b => b.dataset.k === key), off = btns.find(b => b.dataset.k !== key);
+  if (!on || !off) return;
+  const big = getComputedStyle(on), small = getComputedStyle(off), ease = 'cubic-bezier(.4,0,.2,1)', T = 320;
+  const size = cs => ({ flexGrow:cs.flexGrow, maxWidth:cs.maxWidth });
+  const B = size(big), Sm = size(small);
+  navBusy = Date.now() + T + 40;
+  let lead = null;
+  btns.forEach(b => {
+    const k = b.dataset.k, from = k === was ? B : Sm, end = k === key ? B : Sm;
+    if (from.flexGrow !== end.flexGrow){ const a = b.animate([from, end], { duration:T, easing:ease }); if (k === key) lead = a; }
+    const kids = [...b.children];
+    if (k === key) kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(1.12)', offset:.55 }, { transform:'none' }], { duration:360, easing:'ease-out' }));
+    else kids.forEach(el => el.animate([{ transform:'none' }, { transform:'scale(.8, 1.08)', offset:.4 }, { transform:'scale(1.05, .97)', offset:.75 }, { transform:'none' }], { duration:400, easing:'ease-in-out' }));
+  });
+  /* The block rides between the shrinking old tab and the growing new one, frame by frame, so it never runs ahead of either. */
+  const old = btns.find(b => b.dataset.k === was);
+  if (lead && old){
+    th.classList.remove('slide');
+    const step = () => {
+      const t = lead.effect.getComputedTiming().progress, q = t == null ? 1 : t, mix = (x, y) => x + (y - x) * q;
+      thumbAt(th, { x:mix(old.offsetLeft, on.offsetLeft), y:to.y, w:mix(old.offsetWidth, on.offsetWidth), h:to.h });
+      if (t != null) requestAnimationFrame(step); else thumbAt(th, to);
+    };
+    step();
+  }
+  setTimeout(() => { navBusy = 0; placeNavThumb(); }, T + 60);
 }
 if (typeof document !== 'undefined'){
   new MutationObserver(() => { placeThumbs(); placeNavThumb(); }).observe(document.getElementById('app') || document.body, { childList:true, subtree:true });
