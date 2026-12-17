@@ -647,7 +647,7 @@ body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .lv{display:flex;flex-direction:column;min-height:100dvh}
 .lvhead{position:sticky;top:0;z-index:6;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 0 2px}
 .lvtop{display:flex;align-items:center;gap:6px;min-height:44px}
-.lvtop h1{flex:1;min-width:0;font-size:32px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+.lvtop h1{flex:1;min-width:0;font-size:32px;color:var(--accent-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
 .lvtime{flex:none;font:700 30px/1 var(--num);font-variant-numeric:tabular-nums;color:var(--accent-ink);letter-spacing:.4px;padding:0 2px 0 6px}
 .lvicon{flex:none;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--ink);transition:background-color .15s,transform .15s}
 .lvicon:active{background:var(--paper);transform:scale(.92)}
