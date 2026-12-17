@@ -171,8 +171,6 @@ nav button[aria-current=page]:focus-visible{outline-color:var(--steel-deep)}
 .lifts.stack li span{display:block}
 .lifts.stack li span:first-child{font-weight:600}
 .lifts.stack li span:last-child{text-align:left;margin-top:1px}
-.bweeks{margin-top:8px}
-.bweeks>.mute{font-size:13.5px}
 .item .grow{flex:1;min-width:0}
 .item.lift{align-items:flex-start}
 .item .tag{flex:none;margin-top:1px;font-size:13px;white-space:nowrap}

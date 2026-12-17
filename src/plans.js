@@ -11,30 +11,6 @@ const workoutById = id => S.workouts.find(w => w.id === id) || (draft && draft.i
 const saved = () => S.workouts.filter(w => !w.planOnly);
 /* A block entry uses this saved workout, or the private copy a block makes when it is changed there (same name). */
 const usesWorkout = w => e => { const x = workoutById(e.workoutId); return !!x && (x.id === w.id || (!!x.planOnly && x.name === w.name)); };
-/* An opened saved-workout card: each exercise with its sets, like the calendar. A workout in a block takes its working sets
-   from the block, so those of its next date on the calendar are shown. */
-function workoutPreview(w){
-  const p = mainPlan(), now = today(), mine = usesWorkout(w);
-  const o = p ? occurrences(p).filter(x => x.date >= now && mine(x.entry) && !(x.override && x.override.skip) && !doneSession(p.id, x.entry.id, x.n)).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)[0] : null;
-  const items = o ? itemsOn(S, o) : w.items;
-  const when = o ? `<p class="mute">Sets for ${day(o.date, { weekday:'short', month:'short', day:'numeric' })}${o.block ? `, ${esc(blockTitle(o.block, p.blocks.indexOf(o.block)))}, week ${o.week + 1}` : ''}.</p>` : '';
-  return when + `<ul class="lifts">${items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it)) || 'No sets yet'}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
-    <div class="row"><button class="btn" data-act="workout" data-id="${w.id}">Edit workout</button></div>`;
-}
-/* In the saved-workout editor, an opened exercise also shows the working sets that each block using the workout gives it, week by week. */
-function blockSetsFor(w){
-  const p = mainPlan(), mine = usesWorkout(w);
-  if (!p || !progresses(w)) return null;
-  const uses = p.blocks.filter(b => b.progress && p.entries.some(e => e.blockId === b.id && mine(e)));
-  if (!uses.length) return null;
-  return exId => uses.filter(b => catIn(S, b, exId) !== 'own').map(b => {
-    const weeks = Array.from({ length:b.weeks }, (_, k) => weekRows(S, b, exId, k));
-    return `<div class="bweeks"><p class="mute">Working sets in ${esc(blockTitle(b, p.blocks.indexOf(b)))}, set by the block. Change them in the block on Plan.</p><ul class="lifts">${weeks.map((rows, k) => {
-      const work = rows && rows.filter(r => +r.sets > 0);
-      return `<li><span>Week ${k + 1}</span><span>${rows == null ? 'Its own sets, below' : work.length ? esc(rxText({ exId, rows:work })) : 'Not this week'}</span></li>`;
-    }).join('')}</ul></div>`;
-  }).join('');
-}
 const doneSession = (planId, entryId, n) => S.sessions.find(s => s.planRef && s.planRef.planId === planId && s.planRef.entryId === entryId && s.planRef.n === n);
 
 /* Plan-only workouts that nothing points to any more are thrown away. */
@@ -83,7 +59,7 @@ SCREENS.build = () => {
   h += '<button class="btn wide pri" data-act="addblock">Add block</button>';
   const loose = p.entries.filter(e => !p.blocks.some(b => b.id === e.blockId));
   if (loose.length) h += `<h2>Not in a block</h2><div class="list">${loose.map(e => `<button class="item" data-act="entry" data-e="${e.id}"><span class="grow"><b>${esc((workoutById(e.workoutId) || {}).name || 'Untitled workout')}</b><span class="mute">${entryText(p, e)}</span></span><span class="mute">Edit</span></button>`).join('')}</div>`;
-  h += `<h2>Saved workouts</h2>${saved().length ? `<div class="list split">${saved().map(w => xcard('w:' + w.id, `<span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span>`, workoutPreview(w))).join('')}</div>` : ''}
+  h += `<h2>Saved workouts</h2>${saved().length ? `<div class="list split">${saved().map(w => `<button class="item" data-act="workout" data-id="${w.id}"><span class="grow"><b>${esc(w.name || 'Untitled workout')}</b><span class="mute">${typeName(w.type)}, ${w.items.length} ${w.items.length === 1 ? 'exercise' : 'exercises'}</span></span></button>`).join('')}</div>` : ''}
     <button class="btn wide pri apart" data-act="newworkout">Add workout</button>`;
   const older = S.plans.filter(x => x !== p && (x.blocks.length || x.entries.length));
   if (older.length) h += `<h2>Earlier plans</h2><p class="mute">Made before there was a single plan. They are kept here and do not show on your Train screen.</p><div class="list">${older.map(x => `<div class="item"><span class="grow"><b>${esc(x.name || (x.blocks[0] ? blockTitle(x.blocks[0], 0) : 'Plan'))}</b><span class="mute">${x.blocks.length} ${x.blocks.length === 1 ? 'block' : 'blocks'}, ${x.entries.length} scheduled</span></span><button class="btn sm" data-act="useplan" data-id="${x.id}">Use</button><button class="btn sm bad" data-act="dropplan" data-id="${x.id}">Delete</button></div>`).join('')}</div>`;

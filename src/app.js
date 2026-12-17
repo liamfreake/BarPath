@@ -563,10 +563,9 @@ const SCREENS = {
   workout(id){
     const w = workoutById(id);
     if (!w) return head('Workout deleted');
-    let h = head(w === draft ? 'Add workout' : 'Edit workout') + `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
-      <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`;
-    h += editorItems(w.items, null, null, w === draft ? null : blockSetsFor(w));
-    h += `<div><button class="btn wide" data-act="additem">Add exercise</button></div>`;
+    const { p, b } = blockOfEdit();
+    let h = head(w === draft ? 'Add workout' : w.name || 'New lift') + (b ? `<p class="mute">This workout is in ${esc(blockTitle(b, p.blocks.indexOf(b)))}. Working sets follow the block, the same as when you edit it on the calendar.</p>` : '');
+    h += workoutEditor(w, p, b);
     if (w === draft) return h + '<div><button class="btn wide pri" data-act="savenew">Save</button></div>';
     if (w.planOnly) h += '<p class="mute" style="margin-top:12px">This workout belongs to its plan only.</p><button class="btn wide" data-act="keep">Save to my workouts</button>';
     return h + `<div class="endacts"><button class="btn wide pri" data-act="back">Save</button><button class="btn wide bad" data-act="delworkout">Delete workout</button></div>`;
@@ -586,12 +585,9 @@ const SCREENS = {
     if (!e || !w || e.workoutId !== w.id) return head('Changes removed');
     const b = p.blocks.find(x => x.id === e.blockId);
     const own = occurrences(p).filter(o => o.entry === e && o.override && o.override.items && !o.override.frozen && !doneSession(p.id, e.id, o.n));
-    const planned = b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
     return head(w.name || 'New lift') + `<p class="mute">${e.repeat === 'none' ? `This changes the session on ${day(a.date)}.` : 'This changes every week of this session in the block. Dates you have already trained stay as they were.'} Your saved workouts are not changed.</p>
-      ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}
-      <label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
-      <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
-      + editorItems(w.items, planned, b && b.progress && progresses(w) ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null) + '<button class="btn wide" data-act="additem">Add exercise</button>' + SAVE_CANCEL;
+      ${own.length ? `<p class="mute">${own.map(o => day(o.date, { month:'short', day:'numeric' })).join(', ')} ${own.length === 1 ? 'has its' : 'have their'} own changes and will keep them.</p>` : ''}`
+      + workoutEditor(w, p, b) + SAVE_CANCEL;
   },
 
   analyze(){ return head('Analyze'); },
@@ -672,6 +668,16 @@ function calcText(ex, r){
    `opened` is emptied each time an editor opens, and `growing` marks a card that was just opened so it grows rather than appears. */
 let opened = new WeakSet();
 const growing = new WeakSet(), swapped = new WeakSet();       /* swapped: a card whose exercise was just swapped, to show the change */
+/* The one workout editor, used from Plan and from the calendar alike: name, type, and the exercise cards. In a block with
+   progression, each lift's working sets are that block's weeks, edited right there. */
+function workoutEditor(w, p, b){
+  const prog = b && b.progress && progresses(w);
+  const planned = prog ? exId => catIn(S, b, exId) === 'own' ? '' : `Working sets follow this block's progression. Each week is a list of sets: change any set, or add and remove sets.${esc(secondText(p, b, exId))}` : null;
+  return `<label class="field"><span>Name</span><input data-w="name" value="${esc(w.name)}" placeholder="e.g. Lower A"></label>
+    <label class="field"><span>Type</span><select data-w="type">${options(TYPES, w.type)}</select></label>`
+    + editorItems(w.items, planned, prog ? exId => catIn(S, b, exId) === 'own' ? '' : progWeeks(b, exId) : null)
+    + '<div><button class="btn wide" data-act="additem">Add exercise</button></div>';
+}
 /* A card in a list that grows open in place to show more, and shuts again. Which ones are open lasts for the session (not saved),
    so a redraw keeps them open; the toggle changes the card in place so it can grow and shrink. */
 const xOpen = new Set();
@@ -680,8 +686,7 @@ function xcard(key, head, body){
   const open = xOpen.has(key);
   return `<div class="xcard ${open ? 'open' : ''}"><button class="item xhead" data-act="xtoggle" data-x="${esc(key)}" aria-expanded="${open}">${head}${CHEV}</button><div class="xpand"><div class="xin"><div class="xbody">${body}</div></div></div></div>`;
 }
-/* `extraFor`, when given, adds a read-only part under an opened exercise (a saved workout's sets in the blocks that use it). */
-function editorItems(items, planned, weeksFor, extraFor){
+function editorItems(items, planned, weeksFor){
   const tags = supersetLabels(items);
   const bar = items.length > 1 ? `<div class="row foldbar"><button class="btn sm" data-act="foldall" data-v="1">Collapse all</button><button class="btn sm" data-act="foldall" data-v="0">Expand all</button></div>` : '';
   return bar + items.map((it, i) => {
@@ -691,7 +696,6 @@ function editorItems(items, planned, weeksFor, extraFor){
     if (!cardio && byOf(ex)) it.rows = it.rows.map(r => retarget(r, byOf(ex)));          /* the lift's own way of working the weight */
     const note = planned && planned(it.exId);     /* set when the block decides the working sets */
     if (note && weeksFor) h += weeksFor(it.exId);
-    else if (extraFor) h += extraFor(it.exId);
     it.rows.forEach((r, j) => {
       if (note && !r.warm) return;
       const at = `data-i="${i}" data-j="${j}"`;
@@ -817,8 +821,8 @@ const ACT = {
       if (id === old) return;
       const ex = exOf(id);
       if (isCardio(ex) !== isCardio(oldEx)) it.rows = [newRow(ex, curType())];
-      else if (view.name === 'blockedit' && isTimed(ex) === isTimed(oldEx)){
-        const { p, b } = blockOfEdit(), wk = workoutById(view.arg.wid);
+      else if ((view.name === 'blockedit' || view.name === 'workout') && isTimed(ex) === isTimed(oldEx)){
+        const { p, b } = blockOfEdit(), wk = workoutById(view.name === 'workout' ? view.arg : view.arg.wid);
         if (p && b && b.progress && wk && progresses(wk)){
           const mine = b.prog && b.prog[old], had = b.prog && b.prog[id];
           const elsewhere = p.entries.filter(e => e.blockId === b.id).map(e => workoutById(e.workoutId)).filter(Boolean).some(x => x.items.some(y => y !== it && y.exId === id));
