@@ -1,0 +1,13 @@
+# Secret-scan rules for BarPath: gitleaks' built-in rules, plus one exception.
+
+[extend]
+useDefault = true
+
+# The Supabase publishable (anon) key is built into the app on purpose: it is
+# public, and row-level security stops it reading anyone's data without a
+# login. Only keys starting sb_publishable_ are allowed. The secret key
+# (sb_secret_...) and service_role keys must never be committed, and the scan
+# still fails on them.
+[[allowlists]]
+description = "Supabase publishable key (public by design)"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
