@@ -2065,7 +2065,7 @@ function setRows(item, i, sid){
     const box = (f, label, ph, mode) => `<input ${at} data-f="${f}" inputmode="${mode}" aria-label="${label}" value="${esc(x[f])}" placeholder="${esc(ph)}">`;
     return `<div class="set ${x.done ? 'done' : ''} ${x.warm ? 'warm' : ''} ${x.opt ? 'opt' : ''}">
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
-      ${cardio ? box('min', 'Minutes', t.min ?? '', 'decimal') + box('dist', 'Distance', t.dist ?? '', 'decimal') : box('w', 'Weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'Seconds' : 'Reps', g.rp ?? '', 'numeric')}
+      ${cardio ? box('min', 'Minutes', t.min ?? '', 'decimal') + box('dist', 'Distance', t.dist ?? '', 'decimal') : box('w', 'Weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'Seconds' : 'Reps', g.rp ?? '', 'decimal')}
       <select ${at} data-f="rpe" aria-label="${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
       <button class="clip" data-act="attach" aria-label="Attach form and bar speed analysis">${clip}</button>
       <button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Mark set done">✓</button>${t.mode === 'speed' && !x.warm ? `<label class="speed">Bar speed, m/s ${`<input ${at} data-f="v" inputmode="decimal" value="${esc(x.v ?? '')}" placeholder="${+t.speed || .75} or faster">`}</label>` : ''}</div>`;
@@ -2283,7 +2283,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version ee491bd</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 8fe6843</p>`;
   }
 });
 
@@ -2328,7 +2328,7 @@ function psetRow({ num, numAct, swipe, at, r, timed, calc, calcId, hm }){
   const own = hm && r.mode !== hm && r.mode !== 'none' ? `<span class="vbox" data-u="${esc(valHead(r.mode))}">${val}</span>` : val;     /* a warm-up worked out another way says how */
   return `<div class="swrow" ${swipe}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="pset swfront ${r.warm ? 'warm' : ''}">
     ${numAct ? `<button class="n" ${numAct} aria-pressed="${!!r.warm}" aria-label="${lab}: ${r.warm ? 'warm-up, tap for a working set' : 'tap to make it a warm-up'}" title="Tap: warm-up or working set">${num}</button>` : `<b class="n">${num}</b>`}
-    <input ${at('reps')} inputmode="numeric" aria-label="${lab}, ${timed ? 'seconds' : 'reps'}" value="${esc(r.reps ?? '')}">
+    <input ${at('reps')} inputmode="decimal" data-cap="r" aria-label="${lab}, ${timed ? 'seconds' : 'reps'}" value="${esc(r.reps ?? '')}">
     ${own}<span class="ld" ${calcId ? `id="${calcId}"` : ''}>${calc || '–'}</span>
     ${r.mode === 'speed' ? `<label class="spd">Slowest m/s <input ${at('speed')} inputmode="decimal" data-cap="v" value="${esc(r.speed ?? '')}"></label>` : ''}</div></div>`;
 }
@@ -2641,8 +2641,9 @@ function onEdit(el, committed){
 }
 /* Number boxes trimmed as you type, before the value is saved; a comma is read as the decimal point.
    Weights take at most 4 digits before the point and 2 after (9999.99): set weights, fixed weights in plans, a max typed by hand, bodyweight.
-   Bar speeds take 2 and 2 (99.99 m/s): the speed logged on a set and the slowest speed in a plan. */
-const CAPS = [['input[data-f="w"], input[data-cap="wt"], #mv, #b_weight', 4], ['input[data-f="v"], input[data-cap="v"]', 2]];
+   Bar speeds take 2 and 2 (99.99 m/s): the speed logged on a set and the slowest speed in a plan.
+   Reps (and the seconds of a timed hold, which share the box) take 3 and 2 (999.99), logged or planned. */
+const CAPS = [['input[data-f="w"], input[data-cap="wt"], #mv, #b_weight', 4], ['input[data-f="v"], input[data-cap="v"]', 2], ['input[data-f="r"], input[data-cap="r"]', 3]];
 function capNum(v, ints){
   let s = String(v).replace(/,/g, '.').replace(/[^0-9.]/g, '');
   const dot = s.indexOf('.');
@@ -4068,7 +4069,7 @@ function liveRows(it, i, arrive){
     const v = fast(x) ? `<input ${at} data-f="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, bar speed in metres per second, ${+t.speed || .75} or faster" value="${esc(x.v ?? '')}" placeholder="≥${+t.speed || .75}">` : speed ? '<span></span>' : '';
     return `<div class="swrow" data-del="rmset" ${at}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="lset swfront ${cls}" ${fl && fl.d ? `style="--d:${fl.d}ms"` : ''}>
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
-      ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'numeric')}
+      ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'decimal')}
       <select ${at} data-f="rpe" aria-label="Set ${num}, ${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
       ${v}<button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Set ${num} done">${lvIcon('tick', 3)}</button></div></div>`;
   }).join('')}</div>`;

@@ -225,7 +225,7 @@ function liveRows(it, i, arrive){
     const v = fast(x) ? `<input ${at} data-f="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, bar speed in metres per second, ${+t.speed || .75} or faster" value="${esc(x.v ?? '')}" placeholder="≥${+t.speed || .75}">` : speed ? '<span></span>' : '';
     return `<div class="swrow" data-del="rmset" ${at}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="lset swfront ${cls}" ${fl && fl.d ? `style="--d:${fl.d}ms"` : ''}>
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
-      ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'numeric')}
+      ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'decimal')}
       <select ${at} data-f="rpe" aria-label="Set ${num}, ${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
       ${v}<button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Set ${num} done">${lvIcon('tick', 3)}</button></div></div>`;
   }).join('')}</div>`;
