@@ -78,10 +78,56 @@ function liveTicked(i, j, on){
   clearTimeout(liveTimer); liveTimer = 0;
   if (!on) return;
   const mate = liveNext(i, true);
-  if (mate != null){ liveTimer = setTimeout(() => liveGo(mate, mate > i ? 1 : -1, true), 560); return; }
+  if (mate != null){ liveLater(() => liveGo(mate, mate > i ? 1 : -1, true), 560); return; }
   if (!itemOver(it)) return;
   const n = liveNext(i);
-  if (n != null) liveTimer = setTimeout(() => liveGo(n), 800);
+  if (n != null) liveLater(() => liveGo(n), 800);
+}
+/* An automatic move to come; remembered so a new-max pop-up can hold it until it is closed. */
+let liveLaterFn = null;
+function liveLater(fn, ms){ clearTimeout(liveTimer); liveLaterFn = fn; liveTimer = setTimeout(() => { liveTimer = 0; liveLaterFn = null; fn(); }, ms); }
+
+/* ---------- a new one-rep max ----------
+   The estimated max of each lift is taken before a set is ticked and again after; when it goes up (by at least a whole unit)
+   a pop-up celebrates it: a burst of confetti, a medal that pops in, and the number counting up from the old max to the new one. */
+function prSnap(ids){
+  cache = new Map();
+  const out = new Map();
+  ids.forEach(id => { const ex = exOf(id); if (!isCardio(ex) && !isTimed(ex) && !out.has(id)) out.set(id, maxOf(id)); });
+  return out;
+}
+function prCheck(before){
+  cache = new Map();
+  const ups = [...before].map(([id, old]) => ({ id, old, now:maxOf(id) })).filter(p => p.old != null && p.now != null && Math.round(p.now) > Math.round(p.old));
+  if (!ups.length) return;
+  const held = liveTimer ? liveLaterFn : null;            /* wait for the pop-up before moving on */
+  clearTimeout(liveTimer); liveTimer = 0; liveLaterFn = null;
+  if (navigator.vibrate) try { navigator.vibrate([18, 70, 18, 70, 40]); } catch (e) {}
+  const C = ['var(--accent)', 'var(--steel-soft)', 'var(--steel-deep)', 'var(--accent-hi)', '#E8C547'];
+  const bits = Array.from({ length:34 }, (_, k) => {
+    const a = (k / 34) * Math.PI * 2 + Math.random() * .3, r = 90 + Math.random() * 110;
+    return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r * .8 - 40)}px;--r:${Math.round(Math.random() * 720 - 360)}deg;--d:${Math.round(Math.random() * 120)}ms;--c:${C[k % C.length]};${k % 3 ? '' : 'border-radius:50%;'}"></i>`;
+  }).join('');
+  const one = ups.length === 1, p = ups[0];
+  const row = (q, k) => `<li style="--d:${520 + k * 90}ms"><span>${esc(exOf(q.id).name)}</span><b class="num"><span data-pr="${k}">${whole(q.old)}</span> ${u()}</b><em>+${whole(q.now) - whole(q.old)}</em></li>`;
+  sheet(`<div class="pr"><div class="prburst" aria-hidden="true">${bits}</div>
+    <div class="prmedal" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27"/><path class="st" d="M32 15l5.1 10.4 11.4 1.7-8.3 8.1 2 11.3L32 41.1l-10.2 5.4 2-11.3-8.3-8.1 11.4-1.7z"/></svg></div>
+    <span class="prkick">New one-rep max</span>
+    ${one ? `<h2>${esc(exOf(p.id).name)}</h2><p class="prbig num"><span data-pr="0">${whole(p.old)}</span><small>${u()}</small></p><p class="prup">+${whole(p.now) - whole(p.old)} ${u()} <span class="mute">from ${whole(p.old)} ${u()}</span></p>`
+      : `<h2>${ups.length} lifts went up</h2><ul class="prlist">${ups.map(row).join('')}</ul>`}
+    <button class="btn pri wide" data-act="close">Keep going</button></div>`, { onClose:held });
+  const shade = $('#sheet .shade'); if (shade) shade.classList.add('prshade');
+  const to = ups.map(q => Math.round(q.now)), from = ups.map(q => Math.round(q.old));
+  if (lvReduced.matches){ to.forEach((v, k) => { const el = $(`#sheet [data-pr="${k}"]`); if (el) el.textContent = v; }); return; }
+  const t0 = performance.now() + 380, len = 900;
+  const step = now => {
+    const f = Math.max(0, Math.min(1, (now - t0) / len)), e = 1 - Math.pow(1 - f, 3);
+    let live = false;
+    to.forEach((v, k) => { const el = $(`#sheet [data-pr="${k}"]`); if (el){ live = true; el.textContent = Math.round(from[k] + (v - from[k]) * e); } });
+    if (live && f < 1) requestAnimationFrame(step);
+    else if (live){ const b = $('#sheet .prbig, #sheet .prlist'); if (b){ b.classList.add('land'); } }
+  };
+  requestAnimationFrame(step);
 }
 /* Any other tap or typing stops an automatic move that is about to happen. */
 document.addEventListener('pointerdown', ev => { if (liveTimer && !(ev.target.closest && ev.target.closest('.lset .ok'))){ clearTimeout(liveTimer); liveTimer = 0; } }, true);
@@ -397,6 +443,7 @@ Object.assign(ACT, {
       }
     }
     let d = 0;
+    const before = prSnap(todo.map(n => items[n].exId));
     todo.forEach(n => {
       const it = items[n], open = it.sets.map(x => !x.done);
       it.skip = false; fillAllSets(it);
@@ -406,7 +453,8 @@ Object.assign(ACT, {
     save(); render();
     if (bw) toast('Add your weight under Progress, Measurements for a better max.');
     const nx = liveNext(i);
-    if (nx != null){ clearTimeout(liveTimer); liveTimer = setTimeout(() => liveGo(nx), 700 + d * 90); }
+    if (nx != null) liveLater(() => liveGo(nx), 700 + d * 90);
+    prCheck(before);
   },
   livemenu(){ liveMenu(); },
   livejump(d){ const i = +d.i; closeSheet(); if (i !== liveCur()) setTimeout(() => liveGo(i), 120); },

@@ -115,7 +115,9 @@ function sheet(html, ctx){
   $('#sheet').innerHTML = `<div class="shade${again ? ' still' : ''}" data-act="shade"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
 }
 function closeSheet(animate = true){
+  const after = animate && sheetCtx && sheetCtx.onClose;     /* a pop-up can hand back to what it paused, unless the app is locking */
   sheetCtx = null; clearTimeout(sheetTimer);
+  if (after) after();
   const sh = $('#sheet .shade');
   if (!sh || !animate) return $('#sheet').innerHTML = '';
   if (sh.classList.contains('leaving')) return;
@@ -887,13 +889,14 @@ const ACT = {
   addset(d){ const it = S.active.items[d.i], s = it.sets, p = s[s.length - 1]; s.push(blank(exOf(it.exId), { t: p && !p.warm && p.t ? { ...p.t } : undefined })); liveFlash = [{ k:liveKey(it), j:s.length - 1, cls:'arrive' }]; save(); render(); },
   done(d){
     const item = sessionOf(d.sid).items[d.i], x = item.sets[d.j], ex = exOf(item.exId);
+    const before = d.sid === 'active' && !x.done ? prSnap([item.exId]) : null;
     if (!x.done){
       const err = fillSet(item, +d.j, d.sid === 'active');      /* anything left empty counts as the prescribed value */
       if (err) return toast(err);
       if (!isCardio(ex) && ex.bw && !set_().bodyweight) toast('Add your weight under Progress, Measurements for a better max.');
     }
     x.done = !x.done; save();
-    if (d.sid === 'active' && view.name === 'live') return liveTicked(+d.i, +d.j, x.done);
+    if (d.sid === 'active' && view.name === 'live'){ liveTicked(+d.i, +d.j, x.done); if (before) prCheck(before); return; }
     render();
   },
   setmenu(d){

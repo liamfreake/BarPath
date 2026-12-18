@@ -852,3 +852,33 @@ button.n:active{transform:scale(.92)}
 .pset .vbox{position:relative;display:grid}
 .pset .vbox::after{content:attr(data-u);position:absolute;top:3px;right:6px;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--hint);pointer-events:none}
 .sheet .pset:not(.head),.sheet .cardrow{background:var(--bg)}
+
+/* New one-rep max pop-up: confetti bursts from the medal, the medal pops and its star draws, the number counts up and lands. */
+.pr{position:relative;text-align:center;padding:18px 4px 2px;overflow:visible}
+.pr h2{margin:4px 0 2px;color:var(--ink)}
+.prkick{display:block;font:800 12.5px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);animation:prfade .4s .25s backwards}
+.pr h2,.prup{animation:prfade .4s .32s backwards}
+.prmedal{width:84px;height:84px;margin:0 auto 6px;animation:prpop .6s cubic-bezier(.3,1.6,.5,1) .08s backwards}
+.prmedal svg{width:100%;height:100%;overflow:visible}
+.prmedal circle{fill:var(--accent);stroke:var(--steel-soft);stroke-width:4;transform-origin:32px 32px;animation:prring 1.6s ease-out .3s}
+.prmedal .st{fill:none;stroke:var(--on-accent);stroke-width:3.2;stroke-linejoin:round;stroke-dasharray:130;animation:prdraw .55s cubic-bezier(.4,0,.2,1) .35s backwards,prfill .3s .85s forwards}
+.prburst{position:absolute;left:50%;top:60px;width:0;height:0;pointer-events:none}
+.prburst i{position:absolute;left:-4px;top:-3px;width:8px;height:6px;background:var(--c);border-radius:1px;opacity:0;animation:prbit 1.15s cubic-bezier(.15,.7,.3,1) calc(.12s + var(--d)) forwards}
+.prbig{margin:6px 0 0;font:700 76px/1 var(--num);color:var(--ink);font-variant-numeric:tabular-nums;animation:prfade .35s .38s backwards}
+.prbig small{font-size:26px;margin-left:6px;color:var(--mute)}
+.prbig.land,.prlist.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
+.prup{margin:6px 0 18px;font-weight:700;color:var(--accent-ink)}
+.prup .mute{font-weight:500;margin-left:4px}
+.prlist{list-style:none;margin:12px 0 18px;padding:0;text-align:left}
+.prlist li{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:baseline;padding:9px 2px;border-bottom:1px solid var(--line);animation:prfade .35s var(--d) backwards}
+.prlist b{font:700 24px var(--num);display:inline-block}
+.prlist em{font-style:normal;font-weight:700;color:var(--accent-ink)}
+.prshade .sheet{overflow:visible}
+@keyframes prfade{from{opacity:0;transform:translateY(10px)}}
+@keyframes prpop{0%{opacity:0;transform:scale(.2) rotate(-25deg)}100%{opacity:1;transform:none}}
+@keyframes prring{0%{stroke-width:4}20%{stroke-width:9}100%{stroke-width:4}}
+@keyframes prdraw{from{stroke-dashoffset:130}to{stroke-dashoffset:0}}
+@keyframes prfill{to{fill:var(--on-accent)}}
+@keyframes prbit{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r)) scale(1)}}
+@keyframes prland{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.pr *,.pr{animation:none!important}.prburst{display:none}.prmedal .st{fill:var(--on-accent)}}
