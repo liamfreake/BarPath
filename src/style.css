@@ -892,3 +892,86 @@ button.n:active{transform:scale(.92)}
 .hsets .fx{min-width:62px;text-align:right;font:700 16px var(--num);font-variant-numeric:tabular-nums}
 .hsets .fx.up{color:var(--accent-ink)}
 .hsets .fx.down{color:var(--danger)}
+
+/* Analyze: bar speed from a video. The picture sits on a dark stage; the ring on the plate draws itself in; charts are one
+   series each (bars grow from the baseline, the path draws along its way up); the rep list is their table. */
+.azintro h3{margin:0 0 4px;font-size:22px}
+.azintro>p{margin:0 0 10px}
+.azpick{position:relative;overflow:hidden;cursor:pointer}
+.azpick input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0;padding:0}
+.aztips{margin-top:12px;font-size:14px}
+.aztips summary{cursor:pointer;font-weight:600;color:var(--accent-ink);padding:4px 0}
+.aztips ul{margin:6px 0 2px;padding-left:20px;color:var(--mute)}
+.aztips li{margin:4px 0}
+.aztarget{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--field);border:1px solid var(--line);border-radius:var(--r2);padding:6px 6px 6px 10px;margin:0 0 4px;font-size:14px;font-weight:600}
+.azerr{color:var(--danger);font-weight:600;margin:10px 0 0}
+.azhint{font-weight:600;margin:0 0 8px;min-height:1.35em}
+.azslot{margin:0 0 12px}
+.azstage{position:relative;display:flex;justify-content:center;align-items:center;min-height:160px;background:#0E1216;border-radius:var(--r3);overflow:hidden}
+.azframe{position:relative;line-height:0;cursor:crosshair;touch-action:manipulation}
+.azcan{display:block;max-width:100%;max-height:56vh;width:auto;height:auto}
+.azov{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.azov .azring-back{fill:none;stroke:rgba(0,0,0,.5);stroke-width:6;vector-effect:non-scaling-stroke}
+.azov .azring{fill:none;stroke:#5CB97E;stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:100;stroke-dashoffset:100;animation:azdraw .55s cubic-bezier(.4,0,.2,1) forwards}
+.azov .azdot{fill:#5CB97E;stroke:rgba(0,0,0,.5);stroke-width:2;vector-effect:non-scaling-stroke;animation:azpop .35s cubic-bezier(.3,1.6,.5,1) .3s backwards;transform-box:fill-box;transform-origin:center}
+@keyframes azdraw{to{stroke-dashoffset:0}}
+@keyframes azpop{from{transform:scale(0)}}
+.azvid{position:absolute;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.azrange{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 8px}
+.azrange label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.azrange label>span{display:flex;justify-content:space-between;align-items:baseline}
+.azrange b{color:var(--ink);font:700 16px var(--num);font-variant-numeric:tabular-nums}
+.azrange input[type=range]{display:block;width:100%;height:32px;min-height:32px;padding:0;margin:0;background:none;border:0;cursor:pointer;--p:0%}
+.azrange input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),var(--steel-soft) var(--p))}
+.azrange input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--steel-soft)}
+.azrange input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.azrange input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--bg);border:2px solid var(--accent-ink);box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .12s}
+.azrange input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--bg);border:2px solid var(--accent-ink)}
+.azrange input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+.azrange input[type=range]:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px;border-radius:4px}
+.azsize{margin:0 0 10px}
+.azsize .btn{min-width:44px;font-size:18px}
+.azset{margin-top:4px}
+.azex{justify-content:flex-start;margin-top:0}
+.azgo{min-height:56px;font-size:17px}
+.azprog{height:10px;border-radius:5px;background:var(--steel-soft);overflow:hidden;margin:0 0 8px}
+.azprog span{display:block;height:100%;width:0;background:var(--accent);border-radius:5px;transition:width .2s linear}
+.azmeta{margin:-4px 0 10px}
+.azmeta .link{font-size:inherit;padding:0;min-height:0}
+.azstats{grid-template-columns:repeat(3,1fr)}
+.azstats .card{animation:azrise .4s cubic-bezier(.2,.8,.2,1) backwards}
+.azstats .card:nth-child(2){animation-delay:.06s}.azstats .card:nth-child(3){animation-delay:.12s}
+.azstats b small{font-size:14px;color:var(--mute)}
+@keyframes azrise{from{opacity:0;transform:translateY(8px)}}
+.azchart{width:100%;max-width:560px;height:auto;display:block;overflow:visible}
+.azpath{max-width:440px}
+.azchart text{fill:var(--mute);font:600 12px var(--num)}
+.azchart .grid{stroke:var(--line);stroke-width:1}
+.azchart .base{stroke:var(--edge);stroke-width:1}
+.azchart .bar{fill:var(--accent);transform-box:fill-box;transform-origin:50% 100%;animation:azgrow .55s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i) * 70ms);transition:filter .15s}
+.azchart .bar.off{fill:var(--steel-soft)}
+.azchart .val{fill:var(--ink);font-size:13px}
+.azchart .tgt{stroke:var(--mute);stroke-width:1.5;stroke-dasharray:6 4}
+.azchart .hit{fill:transparent;cursor:pointer;outline:none}
+.azchart .hit:focus-visible{stroke:var(--accent-ink);stroke-width:2}
+.azchart g:hover .bar,.azchart g:focus-within .bar{filter:brightness(1.18)}
+@keyframes azgrow{from{transform:scaleY(0)}}
+.azpath .all{fill:none;stroke:var(--steel-deep);stroke-width:1.5;stroke-opacity:.45;stroke-linejoin:round;stroke-linecap:round}
+.azpath .up{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:azdraw .8s cubic-bezier(.4,0,.2,1) forwards;animation-delay:calc(.2s + var(--i) * 120ms)}
+.azkey{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--mute);margin:-4px 0 6px}
+.azkey i{display:inline-block;width:16px;border-top:2px solid var(--accent);vertical-align:middle;margin-right:6px}
+.azkey i.all{border-top:1.5px solid var(--steel-deep);opacity:.6}
+.azreps .item{cursor:pointer;gap:12px}
+.azreps .item.off .azv{color:var(--mute);text-decoration:line-through}
+.azv{font:700 20px var(--num);white-space:nowrap;font-variant-numeric:tabular-nums}
+.azv small{font-size:13px;color:var(--mute)}
+.azq{font-size:12.5px;font-weight:700;white-space:nowrap}
+.azq.good{color:var(--accent-ink)}.azq.check{color:#8A5300}.azq.poor{color:var(--danger)}
+@media (prefers-color-scheme:dark){.azq.check{color:#E5B45C}.azstage{background:#090D10}}
+.azfoot{margin:8px 0 0}
+.azwarn{margin-top:14px}.azwarn p{margin:4px 0}
+.azsaved{font-weight:600;color:var(--accent-ink);margin:14px 0 0}
+.aztip{position:fixed;z-index:70;pointer-events:none;background:var(--ink);color:var(--bg);font-size:13px;line-height:1.35;padding:6px 10px;border-radius:6px;box-shadow:var(--lift);max-width:230px;opacity:0;transition:opacity .12s}
+.aztip.on{opacity:1}
+.aztip b{display:block;font:700 17px var(--num)}
+@media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}

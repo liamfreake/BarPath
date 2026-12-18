@@ -288,7 +288,7 @@ function mergeList(a, b, base, key, remoteNewer){
   kb.forEach((y, k) => { if (!ka.has(k) && !had.has(k)) out.push(y); });
   return out;
 }
-const LISTS = { exercises:x => x.id, workouts:x => x.id, plans:x => x.id, sessions:x => x.id, body:x => x.id, maxes:x => x.exId + '|' + x.date };
+const LISTS = { exercises:x => x.id, workouts:x => x.id, plans:x => x.id, sessions:x => x.id, body:x => x.id, maxes:x => x.exId + '|' + x.date, analyses:x => x.id };
 const syncBase = state => Object.fromEntries(Object.entries(LISTS).map(([n, key]) => [n, (state[n] || []).map(key)]));
 function mergeStates(local, remote, base){
   const remoteNewer = (remote.modified || 0) > (local.modified || 0), win = remoteNewer ? remote : local, out = { ...win, settings:{ ...win.settings } };

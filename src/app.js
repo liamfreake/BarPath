@@ -74,12 +74,13 @@ function flush(){
 const seedExercises = () => SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m:{ ...m }, bw:!!bw }));
 function fresh(unit){
   return { v:2, settings:{ unit, effort:'rpe', bodyweight:null, bar: unit === 'kg' ? 20 : 45, lockMin:30, low:10, high:20, lastBackup:null },
-    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[], body:[] };
+    exercises: seedExercises(), workouts:[], plans:[], sessions:[], active:null, maxes:[], body:[], analyses:[] };
 }
 function adopt(state){
   S = upgrade(state, isoOf(new Date()));
   dropEmptyWorkouts(S);
   S.body = S.body || [];
+  S.analyses = S.analyses || [];
   S.plans.forEach(p => p.blocks.forEach(b => { if (b.name && !b.note && !b.emph.length) b.note = b.name; delete b.name; }));
   const have = new Set(S.exercises.map(e => e.id));
   seedExercises().forEach(e => { if (!have.has(e.id)) S.exercises.push(e); });
@@ -246,6 +247,7 @@ function render(){
   fitNav();
   setY(y);
   liveAfter();
+  azMount();
 }
 
 /* ---------- sign in ---------- */
@@ -442,7 +444,7 @@ function setRows(item, i, sid){
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
       ${cardio ? box('min', 'Minutes', t.min ?? '', 'decimal') + box('dist', 'Distance', t.dist ?? '', 'decimal') : box('w', 'Weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'Seconds' : 'Reps', g.rp ?? '', 'decimal')}
       <select ${at} data-f="rpe" aria-label="${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
-      <button class="clip" data-act="attach" aria-label="Attach form and bar speed analysis">${clip}</button>
+      <button class="clip" data-act="attach" ${at} aria-label="Bar speed from video">${clip}</button>
       <button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Mark set done">✓</button>${t.mode === 'speed' && !x.warm ? `<label class="speed">Bar speed, m/s ${`<input ${at} data-f="v" inputmode="decimal" value="${esc(x.v ?? '')}" placeholder="${+t.speed || .75} or faster">`}</label>` : ''}</div>`;
   }).join('')}</div>`;
 }
@@ -589,7 +591,7 @@ const SCREENS = {
       + workoutEditor(w, p, b) + SAVE_CANCEL;
   },
 
-  analyze(){ return head('Analyze'); },
+  analyze(){ return azScreen(); },
 
   exercises(){
     return head('Exercises', '<button class="btn pri" data-act="newex">New</button>') + `<input id="exq" placeholder="Search exercises" aria-label="Search exercises" autocomplete="off" value="${esc(view.q || '')}"><div class="list" id="exlist" style="margin-top:10px">${exList(view.q || '')}</div>`;
@@ -831,7 +833,7 @@ const ACT = {
   startw(d){ closeSheet(); const w = workoutById(d.id), go_ = () => startSession({ workout:w }); if (POP.has(view.name)) closeModal(go_); else go_(); },
   startempty(){ startSession({}); },
   streak(){ streakSheet(); },
-  attach(){ sheet('<h2>Form and bar speed analysis</h2><p class="mute">Not available yet.</p>'); },
+  attach(d){ closeSheet(false); azFor(d); },
   exlist(){ go('exercises'); },
   /* One card open at a time: tapping a card opens it while the open one folds shut, both at once. Tapping its name again folds it. */
   fold(d){
@@ -903,7 +905,7 @@ const ACT = {
   },
   setmenu(d){
     const x = sessionOf(d.sid).items[d.i].sets[d.j];
-    sheet(`<h2>Set options</h2><button class="btn wide" data-act="togglewarm" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">${x.warm ? 'Make it a working set' : 'Mark as warm-up'}</button>${d.sid === 'active' ? '<button class="btn wide" data-act="attach">Form and bar speed analysis</button>' : ''}<button class="btn wide bad" data-act="rmset" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">Delete set</button><button class="btn wide" data-act="close">Cancel</button>`);
+    sheet(`<h2>Set options</h2><button class="btn wide" data-act="togglewarm" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">${x.warm ? 'Make it a working set' : 'Mark as warm-up'}</button>${isCardio(exOf(sessionOf(d.sid).items[d.i].exId)) ? '' : `<button class="btn wide" data-act="attach" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">Bar speed from video</button>`}<button class="btn wide bad" data-act="rmset" data-sid="${d.sid}" data-i="${d.i}" data-j="${d.j}">Delete set</button><button class="btn wide" data-act="close">Cancel</button>`);
   },
   togglewarm(d){ const x = sessionOf(d.sid).items[d.i].sets[d.j]; x.warm = !x.warm; save(); closeSheet(); render(); },
   rmset(d){ sessionOf(d.sid).items[d.i].sets.splice(d.j, 1); save(); closeSheet(); render(); },
@@ -1032,7 +1034,9 @@ document.addEventListener('input', ev => {
 }, true);
 document.addEventListener('input', ev => { if (ev.target.type !== 'file') onEdit(ev.target, false); });
 document.addEventListener('change', ev => { if (ev.target.id === 'q' || ev.target.id === 'exq') return;   /* redrawing here would swallow the tap on a result */
-  if (ev.target.id === 'restore'){ const f = ev.target.files[0]; if (f) pickBackup(f); return; } onEdit(ev.target, true); });
+  if (ev.target.id === 'restore'){ const f = ev.target.files[0]; if (f) pickBackup(f); return; }
+  if (ev.target.id === 'azfile'){ const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) azOpen(f); return; }
+  onEdit(ev.target, true); });
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden){ hiddenAt = Date.now(); if (S) flush(); }
