@@ -732,7 +732,16 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 .lset.done .ok{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .lset.done .ok svg{opacity:1}
 .lset.done input,.lset.done select{border-color:var(--accent-ink);background:var(--steel-soft)}
-.lset .speed{grid-column:2/-1}
+/* Bar speed has its own column between effort and the tick, so a speed set stays on one row. */
+.lsets.sp .lset{grid-template-columns:36px minmax(0,1fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.95fr) 48px;gap:5px}
+.lsets.sp .lset input,.lsets.sp .lset select{font-size:20px}
+.lsets.sp .lset.head{font-size:11px;letter-spacing:.05em}
+/* Swipe a set left to remove it (the shared .swrow handler in calendar.js). */
+.lsets .swrow{margin-top:0}
+.lsets .swrow+.swrow{border-top:0;padding-top:0}
+.lsets .swbg{border-radius:var(--r3)}
+.lsets .swrow.swiping .lset{background:var(--bg)}
+.lsets .swrow.swiping .lset.now{background:var(--paper)}
 .lset.arrive{animation:rowin .4s cubic-bezier(.2,.8,.2,1)}
 @keyframes rowin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .lset.pop{animation:rowflash .9s ease-out var(--d,0ms) backwards}

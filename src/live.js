@@ -167,20 +167,21 @@ function liveRows(it, i, arrive){
   const ex = exOf(it.exId), cardio = isCardio(ex), timed = isTimed(ex), k = liveKey(it);
   const now = it.skip ? -1 : it.sets.findIndex(x => !x.done);
   let n = 0;
-  const head = `<div class="lset head" aria-hidden="true"><span>Set</span><span>${cardio ? 'Min' : timed ? '+' + u() : u()}</span><span>${cardio ? distUnit() : timed ? 'Sec' : 'Reps'}</span><span>${effortName()}</span><span></span></div>`;
-  return `<div class="lsets">${head}${it.sets.map((x, j) => {
+  const fast = x => !cardio && !x.warm && x.t && x.t.mode === 'speed', speed = it.sets.some(fast);     /* bar speed gets its own column */
+  const head = `<div class="lset head" aria-hidden="true"><span>Set</span><span>${cardio ? 'Min' : timed ? '+' + u() : u()}</span><span>${cardio ? distUnit() : timed ? 'Sec' : 'Reps'}</span><span>${effortName()}</span>${speed ? '<span>m/s</span>' : ''}<span></span></div>`;
+  return `<div class="lsets${speed ? ' sp' : ''}">${head}${it.sets.map((x, j) => {
     const g = cardio ? { w:'', rp:'' } : suggest(it, j), at = `data-sid="active" data-i="${i}" data-j="${j}"`, t = x.t || {};
     const num = x.warm ? 'W' : ++n;
     const rp = t.mode === 'rpe' && t.val !== '' && t.val != null ? effortRange(t) : '-';
     const box = (f, label, ph, mode) => `<input ${at} data-f="${f}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, ${label}" value="${esc(x[f])}" placeholder="${esc(ph)}">`;
     const fl = liveFlash.find(f => f.k === k && f.j === j);
     const cls = [x.done && 'done', j === now && 'now', j === now && arrive && 'arrive', x.warm && 'warm', fl && fl.cls].filter(Boolean).join(' ');
-    return `<div class="lset ${cls}" ${fl && fl.d ? `style="--d:${fl.d}ms"` : ''}>
+    const v = fast(x) ? `<input ${at} data-f="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, bar speed in metres per second, ${+t.speed || .75} or faster" value="${esc(x.v ?? '')}" placeholder="≥${+t.speed || .75}">` : speed ? '<span></span>' : '';
+    return `<div class="swrow" data-del="rmset" ${at}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="lset swfront ${cls}" ${fl && fl.d ? `style="--d:${fl.d}ms"` : ''}>
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
       ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'numeric')}
       <select ${at} data-f="rpe" aria-label="Set ${num}, ${effortName()}"><option value="">${rp}</option>${RPES.map(v => `<option value="${v}" ${x.rpe === v ? 'selected' : ''}>${effortLabel(v)}</option>`).join('')}</select>
-      <button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Set ${num} done">${lvIcon('tick', 3)}</button>
-      ${t.mode === 'speed' && !x.warm ? `<label class="speed">Bar speed, m/s <input ${at} data-f="v" inputmode="decimal" value="${esc(x.v ?? '')}" placeholder="${+t.speed || .75} or faster"></label>` : ''}</div>`;
+      ${v}<button class="ok" data-act="done" ${at} aria-pressed="${x.done}" aria-label="Set ${num} done">${lvIcon('tick', 3)}</button></div></div>`;
   }).join('')}</div>`;
 }
 /* One exercise's page: what it is, the set to do now, and its sets. */
@@ -294,13 +295,14 @@ document.addEventListener('pointerdown', ev => {
   const stage = ev.target.closest && ev.target.closest('.lvstage'); if (!stage || ev.target.closest('select')) return;
   if (ev.pointerType === 'mouse' && ev.target.closest('input,textarea,button,a,label')) return;
   const slide = stage.querySelector('.lvslide:not(.lvghost)'); if (!slide || slide.classList.contains('lvempty')) return;
-  lvDrag = { id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, slide, w:stage.offsetWidth, off:0, pts:[[ev.clientX, performance.now()]] };
+  lvDrag = { id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, slide, w:stage.offsetWidth, off:0, pts:[[ev.clientX, performance.now()]], row:!!ev.target.closest('.swrow') };
 });
 document.addEventListener('pointermove', ev => {
   const d = lvDrag; if (!d || ev.pointerId !== d.id) return;
   const dx = ev.clientX - d.x, dy = ev.clientY - d.y;
   if (!d.on){
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ lvDrag = null; return; }      /* scrolling */
+    if (d.row && dx < 0){ lvDrag = null; return; }       /* a left swipe on a set removes the set; a right swipe still goes back */
     if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
     d.on = true; d.prev = liveNeighbour(-1); d.next = liveNeighbour(1);
     clearTimeout(liveTimer); liveTimer = 0;
