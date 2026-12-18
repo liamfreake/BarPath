@@ -904,6 +904,11 @@ button.n:active{transform:scale(.92)}
 @keyframes prbit{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r)) scale(1)}}
 @keyframes prland{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.pr *,.pr{animation:none!important}.prburst{display:none}.prmedal .st{fill:var(--on-accent)}}
+
+/* Exercise history: one row per set, its date, and its change to the estimated max in a column of its own. */
+.hsets .fx{min-width:62px;text-align:right;font:700 16px var(--num);font-variant-numeric:tabular-nums}
+.hsets .fx.up{color:var(--accent-ink)}
+.hsets .fx.down{color:var(--danger)}
 </style>
 </head>
 <body>
@@ -1083,6 +1088,27 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
     points.push({ t:ev.t, max:cur, best, sid:ev.s.id, change:note[0] || null });
   }
   return { max:cur, points, lowStreak:lows.length, need:c.need };
+}
+
+/* What each finished set did to the estimated max: the max with the sets up to and including it, less the max just before it.
+   Sessions are replayed in order, one set at a time within a session. Every set of the session that gives a lift its first max gets null. */
+function setEffects(ex, sessions, manual, activeId){
+  const own = sessions.filter(s => s.type !== 'primer' && s.type !== 'mobility' && s.items.some(it => it.exId === ex.id && it.sets.some(x => x.done)))
+    .sort((a, b) => a.start - b.start);
+  const out = new Map();
+  own.forEach((s, k) => {
+    const earlier = own.slice(0, k), man = (manual || []).filter(m => m.exId === ex.id && m.date <= s.start);
+    const sets = s.items.filter(it => it.exId === ex.id).flatMap(it => it.sets).filter(x => x.done);
+    const upTo = n => {
+      let c = 0;
+      const cut = { ...s, items:s.items.map(it => it.exId !== ex.id ? it : { ...it, sets:it.sets.map(x => x.done && c++ < n ? x : { ...x, done:false }) }) };
+      return maxHistory(ex, [...earlier, cut], man, 'steady', activeId).max;
+    };
+    let before = upTo(0);
+    if (before == null){ const first = upTo(sets.length) != null; sets.forEach(x => out.set(x, first ? null : 0)); return; }     /* the session that sets the first max */
+    sets.forEach((x, i) => { const after = upTo(i + 1); out.set(x, after - before); before = after; });
+  });
+  return out;
 }
 
 function roundTo(x, inc){ return Math.round(x / inc) * inc; }
@@ -2208,7 +2234,11 @@ const SCREENS = {
     if (h0.max && !tm) h += `<h2>Weights off this max</h2><div class="list">${[[1,9],[3,8],[5,8],[8,8],[10,8]].map(([r, p]) => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'} at ${effortName()} ${effortLabel(p)}</span><span class="num">${fmt(prescribe(ex, { mode:'rpe', reps:r, val:p }, h0.max, set_().bodyweight, incOf(ex)))} ${u()}</span></div>`).join('')}</div>`;
     const reps = Object.keys(best).map(Number).sort((a, b) => a - b);
     if (reps.length && !tm) h += `<h2>Records</h2><div class="list">${reps.map(r => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'}</span><span class="mute">${dstr(best[r].t)}</span><span class="num">${fmt(best[r].w)} ${u()}</span></div>`).join('')}</div>`;
-    h += '<h2>History</h2>' + (sessions.length ? `<div class="list">${sessions.slice(0, 40).map(({ s, sets }) => `<div class="item"><span class="grow"><b>${dstr(s.start)}</b><span class="mute">${sets.map(x => `${tm ? `${+x.w ? fmt(+x.w) + ' ' + u() + ' for ' : ''}${esc(x.r)} s` : `${fmt(+x.w)}×${esc(x.r)}`}${x.rpe != null && x.rpe !== '' ? ' @' + effortLabel(+x.rpe) : ''}${x.warm ? ' (warm-up)' : ''}`).join(', ')}</span></span></div>`).join('')}</div>` : '<p class="mute">Nothing logged yet.</p>');
+    /* One row per set: what was lifted, the date, and what it did to the estimated max (0 when it moved it less than a whole unit). */
+    const fx = tm ? null : setEffects(ex, allSessions(), S.maxes, S.active && S.active.id);
+    const fxText = v => v === null ? '<span class="fx mute">First</span>' : Math.round(v) > 0 ? `<span class="fx up">+${Math.round(v)} ${u()}</span>` : Math.round(v) < 0 ? `<span class="fx down">−${-Math.round(v)} ${u()}</span>` : '<span class="fx mute">0</span>';
+    const rows = sessions.flatMap(({ s, sets }) => sets.map(x => ({ s, x }))).slice(0, 80);
+    h += '<h2>History</h2>' + (rows.length ? `${fx ? '<p class="mute">Each set, and how much it moved your estimated one-rep max.</p>' : ''}<div class="list hsets">${rows.map(({ s, x }) => `<div class="item"><span class="grow">${tm ? `${+x.w ? fmt(+x.w) + ' ' + u() + ' for ' : ''}${esc(x.r)} s` : `${fmt(+x.w)} × ${esc(x.r)}`}${x.rpe != null && x.rpe !== '' ? ' @' + effortLabel(+x.rpe) : ''}${x.warm ? ' <span class="mute">warm-up</span>' : ''}</span><span class="mute">${dstr(s.start)}</span>${fx ? fxText(fx.has(x) ? fx.get(x) : 0) : ''}</div>`).join('')}</div>` : '<p class="mute">Nothing logged yet.</p>');
     h += `<h2>How hard it works each muscle</h2><p class="mute">1 is a full set for that muscle, 0 is none. Change any that feel wrong to you.</p><div class="card"><div class="two">${MUSCLES.map(([k, l]) => `<label class="field"><span>${l}</span><select data-x="m" data-k="${k}" data-id="${esc(id)}">${options([[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']], ex.m[k] || 0)}</select></label>`).join('')}</div>
       ${isCardio(ex) || isTimed(ex) ? '' : `<div class="two"><label class="field"><span>Set the weight by</span><select data-x="by" data-id="${esc(id)}">${options([['', 'Automatic'], ...SET_BY()], ex.by || '')}</select></label><span class="mute small" style="align-self:end;margin-bottom:12px">Used in every plan and workout. Automatic follows the kind of lift.</span></div>`}
       <div class="two"><label class="field"><span>Equipment</span><select data-x="eq" data-id="${esc(id)}">${options([['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['timed','Time and weight'],['cardio','Cardio']], ex.eq)}</select></label><label class="field"><span>Smallest jump, ${u()}</span><input data-x="inc" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.inc || '')}" placeholder="${incOf(ex)}"></label></div>
@@ -2254,7 +2284,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 647facf</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version cbfb928</p>`;
   }
 });
 

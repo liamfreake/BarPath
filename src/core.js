@@ -169,6 +169,27 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
   return { max:cur, points, lowStreak:lows.length, need:c.need };
 }
 
+/* What each finished set did to the estimated max: the max with the sets up to and including it, less the max just before it.
+   Sessions are replayed in order, one set at a time within a session. Every set of the session that gives a lift its first max gets null. */
+function setEffects(ex, sessions, manual, activeId){
+  const own = sessions.filter(s => s.type !== 'primer' && s.type !== 'mobility' && s.items.some(it => it.exId === ex.id && it.sets.some(x => x.done)))
+    .sort((a, b) => a.start - b.start);
+  const out = new Map();
+  own.forEach((s, k) => {
+    const earlier = own.slice(0, k), man = (manual || []).filter(m => m.exId === ex.id && m.date <= s.start);
+    const sets = s.items.filter(it => it.exId === ex.id).flatMap(it => it.sets).filter(x => x.done);
+    const upTo = n => {
+      let c = 0;
+      const cut = { ...s, items:s.items.map(it => it.exId !== ex.id ? it : { ...it, sets:it.sets.map(x => x.done && c++ < n ? x : { ...x, done:false }) }) };
+      return maxHistory(ex, [...earlier, cut], man, 'steady', activeId).max;
+    };
+    let before = upTo(0);
+    if (before == null){ const first = upTo(sets.length) != null; sets.forEach(x => out.set(x, first ? null : 0)); return; }     /* the session that sets the first max */
+    sets.forEach((x, i) => { const after = upTo(i + 1); out.set(x, after - before); before = after; });
+  });
+  return out;
+}
+
 function roundTo(x, inc){ return Math.round(x / inc) * inc; }
 function clean(x){ return Math.round(x * 100) / 100; }
 
@@ -280,4 +301,4 @@ function mergeStates(local, remote, base){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };
+if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, setEffects, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };

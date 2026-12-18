@@ -882,3 +882,8 @@ button.n:active{transform:scale(.92)}
 @keyframes prbit{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 60px)) rotate(var(--r)) scale(1)}}
 @keyframes prland{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.pr *,.pr{animation:none!important}.prburst{display:none}.prmedal .st{fill:var(--on-accent)}}
+
+/* Exercise history: one row per set, its date, and its change to the estimated max in a column of its own. */
+.hsets .fx{min-width:62px;text-align:right;font:700 16px var(--num);font-variant-numeric:tabular-nums}
+.hsets .fx.up{color:var(--accent-ink)}
+.hsets .fx.down{color:var(--danger)}

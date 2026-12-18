@@ -73,3 +73,15 @@ console.log('core ok');
   assert.deepStrictEqual(f({ reps:5, mode:'none', val:'' }), { r:5 });
   assert.deepStrictEqual(f(undefined), {});
 }
+
+{ // setEffects: each set's change to the max; the first max has none; sets that move nothing give 0
+  const a = sess([s(315,5,8), s(200,5,6)]), b = sess([s(135,5,5,true), s(330,5,8), s(285,5,8)]);
+  const fx = c.setEffects(ex, [b, a], [], null);
+  assert.strictEqual(fx.get(a.items[0].sets[0]), null, 'first max');
+  assert.strictEqual(fx.get(a.items[0].sets[1]), null, 'first session');
+  assert.strictEqual(fx.get(b.items[0].sets[0]), 0, 'warm-up does nothing');
+  assert(fx.get(b.items[0].sets[1]) > 0, 'heavier set raises');
+  const total = [...b.items[0].sets].reduce((t, x) => t + fx.get(x), 0);
+  assert(Math.abs(total - (max([a, b]) - max([a]))) < 1e-9, 'effects add up to the session change');
+}
+console.log('setEffects ok');
