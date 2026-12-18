@@ -55,9 +55,7 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return xcard('h:' + s.id, `<span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span>`,
-      `<ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
-      <div class="row"><button class="btn" data-act="summary" data-id="${s.id}">Summary</button><button class="btn" data-act="session" data-id="${s.id}">Edit sets</button></div>`);
+    return `<button class="item" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button>`;
   }).join('')}</div>`;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
@@ -99,7 +97,17 @@ Object.assign(ACT, {
 
 Object.assign(ACT, {
   mode(d){ view.mode = d.k; render(); },
-  summary(d){ closeSheet(); go('summary', d.id); }
+  summary(d){ closeSheet(); go('summary', d.id); },
+  /* A past workout in Progress' History opens in a small pop-up: what was done per exercise, then Summary and Edit sets. */
+  hist(d){
+    const s = S.sessions.find(x => x.id === d.id);
+    if (!s) return;
+    const by = exMap();
+    sheet(`<h2>${esc(s.name)}</h2><p class="mute">${new Date(s.start).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}, ${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}</p>
+      <ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
+      <button class="btn pri wide" data-act="summary" data-id="${s.id}">Summary</button><button class="btn wide" data-act="histedit" data-id="${s.id}">Edit sets</button><button class="btn wide" data-act="close">Close</button>`);
+  },
+  histedit(d){ closeSheet(); go('session', d.id); }
 });
 
 /* The green selector of a segmented control (Progress tabs, Usage period) slides to the new choice.
