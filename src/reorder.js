@@ -1,6 +1,5 @@
 /* Dragging exercises into a new order, in a workout in progress and in the workout builder.
-   Grab the handle on a card and drop it above or below another one. The handle ignores scrolling (touch-action:none),
-   so a finger can drag it straight away; the rest of the card still scrolls as usual.
+   Take a card or row from anywhere that is not a control and drop it above or below another one (see grabbable below).
    The blocks on the Plan tab are dragged too (further down). */
 let reorder = null;
 const listFor = kind => kind === 'live' ? (S.active && S.active.items) : curWorkout().items;
@@ -48,13 +47,6 @@ function scrollWhileHeld(){
   if (edge){ nudgeY(edge); aim(reorder.x, reorder.y); }
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
 }
-document.addEventListener('pointerdown', ev => {
-  const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
-  if (!g || !S || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-  const card = g.closest('[data-ritem]'); if (!card) return;
-  ev.preventDefault();
-  beginReorder(card, g.dataset.grip, ev.clientX, ev.clientY, ev.pointerId, g);
-});
 document.addEventListener('pointermove', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
   ev.preventDefault();
@@ -65,13 +57,13 @@ document.addEventListener('pointerup', ev => {
   endReorder();
 });
 document.addEventListener('pointercancel', stopReorder);
-document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.grip')) ev.preventDefault(); });
 
 /* In the planner a card can be taken by any part that is not a control. A mouse drags after a few pixels of movement; a finger has to hold
    for a moment first, so that swiping still scrolls the page. */
 const grabbable = ev => {
   const t = ev.target;
-  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]:not(.mshade)')) return null;     /* the pop-up's own backdrop is not a control */
+  if (!t || !t.closest) return null;
+  if (!t.closest('[data-dragok]') && t.closest('input,select,textarea,button,a,label,[data-act]:not(.mshade)')) return null;     /* the pop-up's own backdrop is not a control; a row's own tap target (data-dragok) can be dragged */
   const card = t.closest('[data-ritem].dragany');
   return card || null;
 };
@@ -88,7 +80,7 @@ document.addEventListener('pointermove', ev => {
   if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
   const card = cpress.card; cpress = null;
   const sel = getSelection(); if (sel) sel.removeAllRanges();
-  beginReorder(card, 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
+  beginReorder(card, card.dataset.rkind || 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
 });
 document.addEventListener('pointerup', () => { cpress = null; });
 document.addEventListener('touchstart', ev => {
@@ -98,7 +90,7 @@ document.addEventListener('touchstart', ev => {
   const t = ev.touches[0], press = { card, x:t.clientX, y:t.clientY, held:false };
   press.timer = setTimeout(() => {
     if (tpress !== press) return;
-    press.held = true; beginReorder(card, 'edit', press.x, press.y, 'touch', null);
+    press.held = true; beginReorder(card, card.dataset.rkind || 'edit', press.x, press.y, 'touch', null);
     if (navigator.vibrate) navigator.vibrate(10);
   }, 300);
   tpress = press;
@@ -128,17 +120,19 @@ document.addEventListener('keydown', ev => {
   const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany .exname`); if (again) again.focus();
 });
 
-/* The same move from the keyboard: the arrow keys on a focused handle (workout in progress). */
+/* The same move from the keyboard: Shift and the up or down arrow on an exercise in the workout options (workout in progress). */
 document.addEventListener('keydown', ev => {
-  const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
-  if (!g || !S || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+  const g = ev.target.closest && ev.target.closest('[data-rkind="live"] [data-dragok]');
+  if (!g || !S || !ev.shiftKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
   ev.preventDefault();
-  const list = listFor(g.dataset.grip), i = +g.dataset.ri, up = ev.key === 'ArrowUp';
+  const list = listFor('live'), i = +g.closest('[data-ritem]').dataset.ritem, up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (g.dataset.grip === 'live' && sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
-  const again = document.querySelector(`.grip[data-grip="${g.dataset.grip}"][data-ri="${up ? i - 1 : i + 1}"]`);
+  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
+  const again = document.querySelector(`[data-rkind="live"][data-ritem="${up ? i - 1 : i + 1}"] [data-dragok]`);
   if (again) again.focus();
 });
+/* A drag that ends on a row's tap target does not also tap it. */
+document.addEventListener('click', ev => { if (Date.now() - lastReorder < 350 && ev.target.closest && ev.target.closest('[data-dragok]')){ ev.stopPropagation(); ev.preventDefault(); } }, true);
 
 /* ---------- blocks on the Plan tab ----------
    The blocks sit in one row that scrolls sideways. Drag a block to a gap between two others. A mouse drags straight away; a finger

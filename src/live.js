@@ -398,13 +398,13 @@ document.addEventListener('keydown', ev => {
 });
 setInterval(() => { const el = $('#livetime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
-/* The options at the top: every exercise (tap to go to it, drag the handle to reorder), add one, superset, remove, finish, cancel. */
+/* The options at the top: every exercise (tap to go to it, drag it from anywhere to reorder; a finger holds first), add one, superset, remove, finish, cancel. */
 function liveMenu(){
   const a = S.active; if (!a) return closeSheet();
   const items = a.items, cur = liveCur(), tags = supersetLabels(items), it = items[cur];
   const status = x => x.skip ? 'Skipped' : itemDone(x) ? 'Done' : `${x.sets.filter(s => s.done).length} of ${x.sets.length} sets`;
   sheet(`<h2>${esc(a.name)}</h2><p class="mute lvmeta">${clock(Date.now() - a.start)} so far${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>
-    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}">${grip('live', i, exOf(x.exId).name)}<button class="ovgo" data-act="livejump" data-i="${i}" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
+    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}" data-rkind="live"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" title="Tap to go there. Drag to move" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
     <button class="btn wide" data-act="addex">${lvIcon('plus')} Add exercise</button>
     ${it && cur > 0 ? `<button class="btn wide" data-act="livess">${it.ss ? `Break the superset with ${esc(exOf(items[cur - 1].exId).name)}` : `Superset with ${esc(exOf(items[cur - 1].exId).name)}`}</button>` : ''}
     ${it ? `<button class="btn wide bad" data-act="liverm">Remove ${esc(exOf(it.exId).name)}</button>` : ''}

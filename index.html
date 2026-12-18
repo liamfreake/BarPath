@@ -413,12 +413,12 @@ td.num{font-size:17px}
 .lifts li span:last-child{color:var(--mute);text-align:right}
 .dragany{cursor:grab}
 .dragany :is(button,label,select){cursor:pointer}
+.dragany [data-dragok]{cursor:grab}
 .dragany input{cursor:text}
 .dragany{-webkit-touch-callout:none}
 .dragany :not(input,textarea){-webkit-user-select:none;user-select:none}
 .dragany input,.dragany textarea{-webkit-user-select:text;user-select:text}
 body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
-.grip{background:none;border:0;color:var(--mute);font-size:20px;font-weight:700;letter-spacing:-3px;line-height:1;min-width:30px;min-height:var(--ctl);padding:0 6px 0 0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [data-ritem].drop-before{box-shadow:0 -4px 0 var(--accent-ink)}
 [data-ritem].drop-after{box-shadow:0 4px 0 var(--accent-ink)}
 .chev{color:var(--mute);font-weight:400;margin-left:2px}
@@ -463,7 +463,6 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .day:hover{border-color:var(--steel-deep)}
   nav button:not([aria-current=page]):hover{background:var(--rail-press)}
-  .grip:hover{color:var(--ink)}
 }
 
 /* ---------- touch screens: bigger targets ---------- */
@@ -676,6 +675,12 @@ body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .lvicon svg{width:24px;height:24px}
 .lvtop .lvicon:first-child{margin-left:-8px}
 .lvtop .lvicon:last-child{margin-right:-8px}
+/* The header icons look 40 px but take taps from a wider area: out to the screen edge, up into the space above,
+   and sideways over the timer or title. Not downwards, so taps on the progress bar still reach it. */
+.lvtop .lvicon{position:relative}
+.lvtop .lvicon::after{content:'';position:absolute;top:-14px;bottom:-2px;left:-14px;right:-14px;border-radius:12px}
+.lvtop .lvicon:last-child::after{right:-22px}
+.lvtop .lvicon:first-child::after{left:-22px}
 @media (hover:hover){.lvicon:hover{background:var(--paper)}}
 
 /* the progress bar: a slit where each group starts */
@@ -805,11 +810,11 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 /* the options sheet: every exercise, in order */
 .lvmeta{margin:-4px 0 10px}
 .ovlist{display:grid;gap:6px;margin-bottom:12px}
-.ovrow{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);padding-left:4px;transition:opacity .2s}
+.ovrow{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);transition:opacity .2s}
 .ovrow.ss{border-left:3px solid var(--steel-deep)}
 .ovrow.cur{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
 .ovrow.over:not(.cur){opacity:.7}
-.ovgo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 4px;border:0;background:none;text-align:left;color:var(--ink)}
+.ovgo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 14px;border:0;background:none;text-align:left;color:var(--ink)}
 .ovgo h3{flex:1;min-width:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovgo .tag{font-size:14px;color:var(--steel-deep);margin-right:6px}
 .ovgo .mute{flex:none;font-size:13px}
@@ -1756,6 +1761,7 @@ document.addEventListener('touchstart', ev => {
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
   if (!swipe) return;
+  if (reorder){ swipe = null; return; }          /* holding a row to drag it, not closing the pop-up */
   const dy = ev.touches[0].clientY - swipe.y;
   if (!swipe.on){
     if (dy < -6 || swipe.sh.scrollTop > 0 || Math.abs(ev.touches[0].clientX - swipe.x) > Math.abs(dy)){ swipe = null; return; }     /* scrolling or swiping sideways, not closing */
@@ -2052,8 +2058,6 @@ function suggest(item, j){
 const effortRange = t => +t.valHi > +t.val ? [effortLabel(+t.val), effortLabel(+t.valHi)].sort((a, b) => parseFloat(a) - parseFloat(b)).join('-') : effortLabel(+t.val);
 const RPES = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
 const clip = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.4a5.5 5.5 0 0 1-7.8-7.8l9-8.9a3.7 3.7 0 0 1 5.2 5.2l-9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.2"/></svg>';
-/* The handle for dragging an exercise to a new place (see reorder.js). Arrow keys move it too. */
-const grip = (list, i, name) => `<button class="grip" data-grip="${list}" data-ri="${i}" aria-label="Move ${esc(name)}: drag, or use the up and down arrow keys" title="Drag to move">⋮⋮</button>`;
 const distUnit = () => u() === 'kg' ? 'km' : 'mi';
 function setRows(item, i, sid){
   const live = sid === 'active', cardio = isCardio(exOf(item.exId)), timed = isTimed(exOf(item.exId));
@@ -2283,7 +2287,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version 8fe6843</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version e9b829b</p>`;
   }
 });
 
@@ -2424,7 +2428,6 @@ const ACT = {
   mshade(d, el, ev){ if (ev.target === el) ACT.back(); }, tab: d => leaving(() => tab(d.k), true),
   forgot(){ ask('Erase and start over?', 'The password cannot be recovered. This deletes the data on this device. If you have a backup whose password you remember, you can restore it afterwards.', 'Erase everything', async () => { await wipeBlob(); gate(); }); },
   lock: async () => { await flush(); gate(); },
-  erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
   win(d){ view.win = d.k; render(); },
@@ -3355,8 +3358,7 @@ document.addEventListener('pointerup', endRowSwipe);
 document.addEventListener('pointercancel', endRowSwipe);
 document.addEventListener('click', ev => { if (Date.now() < noClickUntil){ ev.stopPropagation(); ev.preventDefault(); } }, true);
 /* Dragging exercises into a new order, in a workout in progress and in the workout builder.
-   Grab the handle on a card and drop it above or below another one. The handle ignores scrolling (touch-action:none),
-   so a finger can drag it straight away; the rest of the card still scrolls as usual.
+   Take a card or row from anywhere that is not a control and drop it above or below another one (see grabbable below).
    The blocks on the Plan tab are dragged too (further down). */
 let reorder = null;
 const listFor = kind => kind === 'live' ? (S.active && S.active.items) : curWorkout().items;
@@ -3404,13 +3406,6 @@ function scrollWhileHeld(){
   if (edge){ nudgeY(edge); aim(reorder.x, reorder.y); }
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
 }
-document.addEventListener('pointerdown', ev => {
-  const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
-  if (!g || !S || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-  const card = g.closest('[data-ritem]'); if (!card) return;
-  ev.preventDefault();
-  beginReorder(card, g.dataset.grip, ev.clientX, ev.clientY, ev.pointerId, g);
-});
 document.addEventListener('pointermove', ev => {
   if (!reorder || ev.pointerId !== reorder.id) return;
   ev.preventDefault();
@@ -3421,13 +3416,13 @@ document.addEventListener('pointerup', ev => {
   endReorder();
 });
 document.addEventListener('pointercancel', stopReorder);
-document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.grip')) ev.preventDefault(); });
 
 /* In the planner a card can be taken by any part that is not a control. A mouse drags after a few pixels of movement; a finger has to hold
    for a moment first, so that swiping still scrolls the page. */
 const grabbable = ev => {
   const t = ev.target;
-  if (!t || !t.closest || t.closest('input,select,textarea,button,a,label,[data-act]:not(.mshade)')) return null;     /* the pop-up's own backdrop is not a control */
+  if (!t || !t.closest) return null;
+  if (!t.closest('[data-dragok]') && t.closest('input,select,textarea,button,a,label,[data-act]:not(.mshade)')) return null;     /* the pop-up's own backdrop is not a control; a row's own tap target (data-dragok) can be dragged */
   const card = t.closest('[data-ritem].dragany');
   return card || null;
 };
@@ -3444,7 +3439,7 @@ document.addEventListener('pointermove', ev => {
   if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
   const card = cpress.card; cpress = null;
   const sel = getSelection(); if (sel) sel.removeAllRanges();
-  beginReorder(card, 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
+  beginReorder(card, card.dataset.rkind || 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
 });
 document.addEventListener('pointerup', () => { cpress = null; });
 document.addEventListener('touchstart', ev => {
@@ -3454,7 +3449,7 @@ document.addEventListener('touchstart', ev => {
   const t = ev.touches[0], press = { card, x:t.clientX, y:t.clientY, held:false };
   press.timer = setTimeout(() => {
     if (tpress !== press) return;
-    press.held = true; beginReorder(card, 'edit', press.x, press.y, 'touch', null);
+    press.held = true; beginReorder(card, card.dataset.rkind || 'edit', press.x, press.y, 'touch', null);
     if (navigator.vibrate) navigator.vibrate(10);
   }, 300);
   tpress = press;
@@ -3484,17 +3479,19 @@ document.addEventListener('keydown', ev => {
   const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany .exname`); if (again) again.focus();
 });
 
-/* The same move from the keyboard: the arrow keys on a focused handle (workout in progress). */
+/* The same move from the keyboard: Shift and the up or down arrow on an exercise in the workout options (workout in progress). */
 document.addEventListener('keydown', ev => {
-  const g = ev.target.closest && ev.target.closest('.grip[data-grip]');
-  if (!g || !S || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+  const g = ev.target.closest && ev.target.closest('[data-rkind="live"] [data-dragok]');
+  if (!g || !S || !ev.shiftKey || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
   ev.preventDefault();
-  const list = listFor(g.dataset.grip), i = +g.dataset.ri, up = ev.key === 'ArrowUp';
+  const list = listFor('live'), i = +g.closest('[data-ritem]').dataset.ritem, up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (g.dataset.grip === 'live' && sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
-  const again = document.querySelector(`.grip[data-grip="${g.dataset.grip}"][data-ri="${up ? i - 1 : i + 1}"]`);
+  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
+  const again = document.querySelector(`[data-rkind="live"][data-ritem="${up ? i - 1 : i + 1}"] [data-dragok]`);
   if (again) again.focus();
 });
+/* A drag that ends on a row's tap target does not also tap it. */
+document.addEventListener('click', ev => { if (Date.now() - lastReorder < 350 && ev.target.closest && ev.target.closest('[data-dragok]')){ ev.stopPropagation(); ev.preventDefault(); } }, true);
 
 /* ---------- blocks on the Plan tab ----------
    The blocks sit in one row that scrolls sideways. Drag a block to a gap between two others. A mouse drags straight away; a finger
@@ -4242,13 +4239,13 @@ document.addEventListener('keydown', ev => {
 });
 setInterval(() => { const el = $('#livetime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
-/* The options at the top: every exercise (tap to go to it, drag the handle to reorder), add one, superset, remove, finish, cancel. */
+/* The options at the top: every exercise (tap to go to it, drag it from anywhere to reorder; a finger holds first), add one, superset, remove, finish, cancel. */
 function liveMenu(){
   const a = S.active; if (!a) return closeSheet();
   const items = a.items, cur = liveCur(), tags = supersetLabels(items), it = items[cur];
   const status = x => x.skip ? 'Skipped' : itemDone(x) ? 'Done' : `${x.sets.filter(s => s.done).length} of ${x.sets.length} sets`;
   sheet(`<h2>${esc(a.name)}</h2><p class="mute lvmeta">${clock(Date.now() - a.start)} so far${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>
-    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}">${grip('live', i, exOf(x.exId).name)}<button class="ovgo" data-act="livejump" data-i="${i}" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
+    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}" data-rkind="live"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" title="Tap to go there. Drag to move" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
     <button class="btn wide" data-act="addex">${lvIcon('plus')} Add exercise</button>
     ${it && cur > 0 ? `<button class="btn wide" data-act="livess">${it.ss ? `Break the superset with ${esc(exOf(items[cur - 1].exId).name)}` : `Superset with ${esc(exOf(items[cur - 1].exId).name)}`}</button>` : ''}
     ${it ? `<button class="btn wide bad" data-act="liverm">Remove ${esc(exOf(it.exId).name)}</button>` : ''}

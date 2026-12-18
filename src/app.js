@@ -132,6 +132,7 @@ document.addEventListener('touchstart', ev => {
 }, { passive:true });
 document.addEventListener('touchmove', ev => {
   if (!swipe) return;
+  if (reorder){ swipe = null; return; }          /* holding a row to drag it, not closing the pop-up */
   const dy = ev.touches[0].clientY - swipe.y;
   if (!swipe.on){
     if (dy < -6 || swipe.sh.scrollTop > 0 || Math.abs(ev.touches[0].clientX - swipe.x) > Math.abs(dy)){ swipe = null; return; }     /* scrolling or swiping sideways, not closing */
@@ -428,8 +429,6 @@ function suggest(item, j){
 const effortRange = t => +t.valHi > +t.val ? [effortLabel(+t.val), effortLabel(+t.valHi)].sort((a, b) => parseFloat(a) - parseFloat(b)).join('-') : effortLabel(+t.val);
 const RPES = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
 const clip = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.4a5.5 5.5 0 0 1-7.8-7.8l9-8.9a3.7 3.7 0 0 1 5.2 5.2l-9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.2"/></svg>';
-/* The handle for dragging an exercise to a new place (see reorder.js). Arrow keys move it too. */
-const grip = (list, i, name) => `<button class="grip" data-grip="${list}" data-ri="${i}" aria-label="Move ${esc(name)}: drag, or use the up and down arrow keys" title="Drag to move">⋮⋮</button>`;
 const distUnit = () => u() === 'kg' ? 'km' : 'mi';
 function setRows(item, i, sid){
   const live = sid === 'active', cardio = isCardio(exOf(item.exId)), timed = isTimed(exOf(item.exId));
@@ -659,7 +658,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><button class="btn wide bad" data-act="erase">Erase everything</button><p class="mute" style="text-align:center;margin-top:14px">Version __BUILD__</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version __BUILD__</p>`;
   }
 });
 
@@ -800,7 +799,6 @@ const ACT = {
   mshade(d, el, ev){ if (ev.target === el) ACT.back(); }, tab: d => leaving(() => tab(d.k), true),
   forgot(){ ask('Erase and start over?', 'The password cannot be recovered. This deletes the data on this device. If you have a backup whose password you remember, you can restore it afterwards.', 'Erase everything', async () => { await wipeBlob(); gate(); }); },
   lock: async () => { await flush(); gate(); },
-  erase(){ ask('Erase everything?', 'Every workout, plan and record on this device is deleted. This cannot be undone.', 'Erase everything', async () => { clearTimeout(timer); S = null; await chain; await wipeBlob(); gate(); }); },
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
   win(d){ view.win = d.k; render(); },

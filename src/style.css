@@ -391,12 +391,12 @@ td.num{font-size:17px}
 .lifts li span:last-child{color:var(--mute);text-align:right}
 .dragany{cursor:grab}
 .dragany :is(button,label,select){cursor:pointer}
+.dragany [data-dragok]{cursor:grab}
 .dragany input{cursor:text}
 .dragany{-webkit-touch-callout:none}
 .dragany :not(input,textarea){-webkit-user-select:none;user-select:none}
 .dragany input,.dragany textarea{-webkit-user-select:text;user-select:text}
 body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
-.grip{background:none;border:0;color:var(--mute);font-size:20px;font-weight:700;letter-spacing:-3px;line-height:1;min-width:30px;min-height:var(--ctl);padding:0 6px 0 0;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 [data-ritem].drop-before{box-shadow:0 -4px 0 var(--accent-ink)}
 [data-ritem].drop-after{box-shadow:0 4px 0 var(--accent-ink)}
 .chev{color:var(--mute);font-weight:400;margin-left:2px}
@@ -441,7 +441,6 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
   .chips button:not([aria-pressed=true]):hover{background:var(--steel-soft)}
   .day:hover{border-color:var(--steel-deep)}
   nav button:not([aria-current=page]):hover{background:var(--rail-press)}
-  .grip:hover{color:var(--ink)}
 }
 
 /* ---------- touch screens: bigger targets ---------- */
@@ -654,6 +653,12 @@ body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
 .lvicon svg{width:24px;height:24px}
 .lvtop .lvicon:first-child{margin-left:-8px}
 .lvtop .lvicon:last-child{margin-right:-8px}
+/* The header icons look 40 px but take taps from a wider area: out to the screen edge, up into the space above,
+   and sideways over the timer or title. Not downwards, so taps on the progress bar still reach it. */
+.lvtop .lvicon{position:relative}
+.lvtop .lvicon::after{content:'';position:absolute;top:-14px;bottom:-2px;left:-14px;right:-14px;border-radius:12px}
+.lvtop .lvicon:last-child::after{right:-22px}
+.lvtop .lvicon:first-child::after{left:-22px}
 @media (hover:hover){.lvicon:hover{background:var(--paper)}}
 
 /* the progress bar: a slit where each group starts */
@@ -783,11 +788,11 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 /* the options sheet: every exercise, in order */
 .lvmeta{margin:-4px 0 10px}
 .ovlist{display:grid;gap:6px;margin-bottom:12px}
-.ovrow{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);padding-left:4px;transition:opacity .2s}
+.ovrow{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:var(--r2);background:var(--paper);transition:opacity .2s}
 .ovrow.ss{border-left:3px solid var(--steel-deep)}
 .ovrow.cur{border-color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--accent-ink)}
 .ovrow.over:not(.cur){opacity:.7}
-.ovgo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 4px;border:0;background:none;text-align:left;color:var(--ink)}
+.ovgo{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 14px;border:0;background:none;text-align:left;color:var(--ink)}
 .ovgo h3{flex:1;min-width:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovgo .tag{font-size:14px;color:var(--steel-deep);margin-right:6px}
 .ovgo .mute{flex:none;font-size:13px}
