@@ -97,7 +97,7 @@ function pctFor(rtf){
 }
 
 const SENS = {
-  steady: { label:'Steady', raise:.015, gain:.75, warm:.06, drop:.05, need:3 }
+  steady: { label:'Steady', raise:.015, gain:.75, jump:.05, warm:.06, drop:.05, need:3 }
 };
 
 function loadOf(ex, set){ return (+set.w || 0) + (ex.bw ? (+set.bw || 0) : 0); }
@@ -144,12 +144,11 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
       cur = work.length ? Math.max(...work) : best;
     } else {
       const start = cur;
-      work.forEach(e => { if (e > cur * (1 + c.raise)) cur += (e - cur) * c.gain; });
-      other.forEach(o => {
-        const need = o.warm ? c.warm : c.raise;
-        if (o.e > cur * (1 + need)) cur += (o.e - cur) * c.gain;
-      });
-      cur = Math.min(cur, start * 1.10);   /* one typo can only move it 10% */
+      /* A set a little above the max moves it most of the way there; a big jump (5% or more past the line) moves it all the way.
+         There is no cap: a typo is fixed by fixing the set, since the max is replayed from history every time. */
+      const pull = (e, need) => { const over = e / cur - 1 - need; return over > 0 ? c.gain + (1 - c.gain) * Math.min(1, over / c.jump) : 0; };
+      work.forEach(e => { const g = pull(e, c.raise); if (g) cur += (e - cur) * g; });
+      other.forEach(o => { const g = pull(o.e, o.warm ? c.warm : c.raise); if (g) cur += (o.e - cur) * g; });
       if (cur > start) note.push('up');
       /* Lowering needs real working sets, and never happens on a deload. */
       const enough = work.length >= (ev.s.id === activeId ? 2 : 1);

@@ -17,7 +17,10 @@ assert(max([base, sess([s(285,5,8)]), sess([s(285,5,8)]), sess([s(285,5,8)])]) <
 assert.strictEqual(max([base, sess([s(285,5,8)],{deload:true}), sess([s(285,5,8)],{deload:true})]), m0);
 assert(max([base, sess([s(330,5,8)])]) > m0, 'raises');
 assert(max([base, sess([s(315,5,5,true)])]) > m0, 'an easy warm-up can raise');
-assert(max([base, sess([s(3150,5,8)])]) <= m0*1.1 + 1e-9, 'typo capped');
+{ const big = c.estimate(ex, s(365,5,8));             // a 50 lb jump: about 450 against 388
+  assert(Math.abs(max([base, sess([s(365,5,8)])]) - big) < 1e-9, 'a big jump is taken in full, no cap'); }
+{ const near = c.estimate(ex, s(325,5,8)), got = max([base, sess([s(325,5,8)])]);   // just past the line: most of the way, not all
+  assert(got > m0 && got < near, 'a small step moves it most of the way'); }
 
 assert.strictEqual(c.prescribe(ex, {mode:'pct', val:80, reps:5}, 400, 0, 5), 320);
 assert.strictEqual(c.prescribe(ex, {mode:'rpe', val:8, reps:5}, 400, 0, 5), 325);
