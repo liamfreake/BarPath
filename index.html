@@ -2015,7 +2015,7 @@ function findPlate(img, tx, ty, rMin, rMax, win){
   }
   peaks.sort((p, q) => q.s - p.s);
   const R = Math.ceil(rMax) + 2, cands = [];
-  for (const pk of peaks.slice(0, 12)){
+  for (const pk of peaks.slice(0, 20)){
     const hist = new Float32Array(R + 2), inPic = new Float32Array(R + 2);
     for (let e = 0; e < ex.length; e++){
       const dx = ex[e] - pk.x, dy = ey[e] - pk.y, d = Math.hypot(dx, dy);
@@ -2041,13 +2041,16 @@ function findPlate(img, tx, ty, rMin, rMax, win){
     let rr = 0;
     for (let r = Math.max(2, Math.ceil(rMin)); r < R; r++){
       const s = sup(r);
-      if (s >= .35 * top && s >= .2 && s >= sup(r - 1) && s >= sup(r + 1)) rr = r;
+      if (s >= .35 * top && s >= .3 && s >= sup(r - 1) && s >= sup(r + 1)) rr = r;
     }
-    if (rr && Math.hypot(tx - pk.x, ty - pk.y) < .9 * rr) cands.push({ cx:pk.x, cy:pk.y, r:rr, sup:sup(rr) });
+    if (rr && sup(rr) >= .3 && Math.hypot(tx - pk.x, ty - pk.y) < .9 * rr) cands.push({ cx:pk.x, cy:pk.y, r:rr, sup:sup(rr) });   /* under 30% of a rim is not a plate */
   }
   if (!cands.length) return null;
-  const most = Math.max(...cands.map(c => c.sup));
-  return cands.filter(c => c.sup >= .5 * most).sort((p, q) => q.r - p.r || q.sup - p.sup)[0];
+  /* the best-backed circle, unless a bigger one round the same centre is backed well too (the rim round the hub or a
+     ring on the face), or one far bigger elsewhere is (the plate round a grip hole that was tapped on) */
+  const top = cands.reduce((p, q) => q.sup > p.sup ? q : p);
+  const ok = c => c === top || (c.r > top.r && (Math.hypot(c.cx - top.cx, c.cy - top.cy) < .1 * c.r ? c.sup >= .5 * top.sup : c.r >= 1.5 * top.r && c.sup >= .7 * top.sup));
+  return cands.filter(ok).sort((p, q) => q.r - p.r || q.sup - p.sup)[0];
 }
 
 /* The rim from a circle found from a tap, fitted from its size and from a little smaller and bigger: from one start the
@@ -2173,12 +2176,60 @@ function cameraShift(img, anchors, r, prev){
      looks like the plate;
    - after the plate was lost (someone walked past): the places nearby that look most like it are fitted, searched
      further the longer it has been gone, and a fit must look like the plate as well as it usually does. */
-function trackStart(p){ return { cx:p.cx, cy:p.cy, a:p.a, b:p.b, vx:0, vy:0, t:null, lost:0, prof:null, base:.95 }; }
+/* The plate's picture, to find where it moved before its rim is fitted: a fast bar filmed at 30 fps moves a fifth of
+   the plate's size from one frame to the next, and is blurred, so a guess from its speed alone lags and the rim fit
+   then starts in the wrong place. The picture is a shrunken square over the plate and its rim (the dark disk against
+   whatever is behind is what stays, blur or not), matched by normalised correlation. */
+function shrink(img, s){
+  const w = Math.floor(img.w / s), h = Math.floor(img.h / s), g = new Float32Array(w * h), k = 1 / (s * s);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    let v = 0; for (let j = 0; j < s; j++){ const o = (y * s + j) * img.w + x * s; for (let i = 0; i < s; i++) v += img.g[o + i]; }
+    g[y * w + x] = v * k;
+  }
+  return { g, w, h, x0:img.x0, y0:img.y0, s };
+}
+const TPL_R = .92, TPL_R0 = .45;   /* the face without its middle: the sleeve end (and anything taped to it) sits nearer the phone and moves more */
+function plateTpl(img, cx, cy, R){
+  /* the plate's face (hub, holes, lettering): inside the rim only, since whatever is behind the plate stays put while
+     it moves, and a black plate against a dark shirt has hardly any rim to see */
+  const s = Math.max(1, Math.round(R / 14)), m = shrink(img, s), hr = Math.ceil(TPL_R * R / s), n = 2 * hr + 1;
+  const ox = Math.round((cx - m.x0) / s - .5) - hr, oy = Math.round((cy - m.y0) / s - .5) - hr;
+  if (ox < 0 || oy < 0 || ox + n > m.w || oy + n > m.h) return null;
+  const ccx = (cx - m.x0) / s - .5 - ox, ccy = (cy - m.y0) / s - .5 - oy, lim = (TPL_R * R / s) ** 2, idx = [], val = [];
+  const lim0 = (TPL_R0 * R / s) ** 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const q = (x - ccx) ** 2 + (y - ccy) ** 2; if (q > lim || q < lim0) continue; idx.push(y * 4096 + x); val.push(m.g[(oy + y) * m.w + ox + x]); }
+  const g = Float32Array.from(val), mu = g.reduce((p, q) => p + q, 0) / g.length; let ss = 0;
+  for (let i = 0; i < g.length; i++){ g[i] -= mu; ss += g[i] * g[i]; }
+  if (!(ss > 1e-6) || g.length < 30) return null;
+  const xs = Int32Array.from(idx.map(k => k % 4096)), ys = Int32Array.from(idx.map(k => Math.floor(k / 4096)));
+  return { g, xs, ys, n, s, ss, dx:cx - (m.x0 + (ox + .5) * s), dy:cy - (m.y0 + (oy + .5) * s) };
+}
+function tplFind(img, T, px, py, rad){
+  const m = shrink(img, T.s), n = T.n, r = Math.ceil(rad / T.s), N = T.g.length;
+  const bx = Math.round((px - T.dx - m.x0) / T.s - .5), by = Math.round((py - T.dy - m.y0) / T.s - .5);
+  const sc = new Float32Array((2 * r + 1) * (2 * r + 1)).fill(-2); let best = -2, bi = -99, bj = -99;
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++){
+    const ox = bx + i, oy = by + j; if (ox < 0 || oy < 0 || ox + n > m.w || oy + n > m.h) continue;
+    let s1 = 0, s2 = 0, st = 0;
+    for (let k = 0; k < N; k++){ const v = m.g[(oy + T.ys[k]) * m.w + ox + T.xs[k]]; s1 += v; s2 += v * v; st += v * T.g[k]; }
+    const vv = s2 - s1 * s1 / N, c = vv > 1e-6 ? st / Math.sqrt(vv * T.ss) : -1;
+    sc[(j + r) * (2 * r + 1) + i + r] = c;
+    if (c > best){ best = c; bi = i; bj = j; }
+  }
+  if (bi < -r) return null;
+  const at = (i, j) => Math.abs(i) <= r && Math.abs(j) <= r ? sc[(j + r) * (2 * r + 1) + i + r] : -2;
+  const sub = (l, c, rr) => { const d = l - 2 * c + rr; return l > -2 && rr > -2 && d < 0 ? Math.max(-.5, Math.min(.5, .5 * (l - rr) / d)) : 0; };
+  const fx = bi + sub(at(bi - 1, bj), best, at(bi + 1, bj)), fy = bj + sub(at(bi, bj - 1), best, at(bi, bj + 1));
+  return { cx:m.x0 + (bx + fx + .5) * T.s + T.dx, cy:m.y0 + (by + fy + .5) * T.s + T.dy, score:best };
+}
+function trackStart(p){ return { cx:p.cx, cy:p.cy, a:p.a, b:p.b, b0:p.b, vx:0, vy:0, t:null, lost:0, prof:null, base:.95 }; }
 function trackStep(tr, t, W, H, grab){
   const dt = tr.t == null ? 0 : t - tr.t;
   if (tr.t != null && dt <= 1e-6) return null;
-  const px = tr.cx + tr.vx * dt, py = tr.cy + tr.vy * dt, R = Math.max(tr.a, tr.b), reach = tr.lost ? Math.min(3, .8 + 4 * tr.lost) * R : 0;
-  const half = Math.ceil(R * 1.3 + 8 + reach + Math.hypot(tr.vx, tr.vy) * dt * .5);
+  let px = tr.cx + tr.vx * dt, py = tr.cy + tr.vy * dt;
+  const R = Math.max(tr.a, tr.b), reach = tr.lost ? Math.min(3, .8 + 4 * tr.lost) * R : 0;
+  const search = .3 * R + Math.hypot(tr.vx, tr.vy) * dt;                  /* how far the picture match looks around the guess */
+  const half = Math.ceil(R * 1.3 + 8 + Math.max(reach, search + .3 * R) + Math.hypot(tr.vx, tr.vy) * dt * .5);
   const x0 = Math.max(0, Math.floor(px - half)), y0 = Math.max(0, Math.floor(py - half));
   const w = Math.min(Math.ceil(W), Math.ceil(px + half)) - x0, h = Math.min(Math.ceil(H), Math.ceil(py + half)) - y0;
   let f = { ok:false, inl:0 }, sure = false;
@@ -2197,14 +2248,36 @@ function trackStep(tr, t, W, H, grab){
       else r.ok = near && r.look >= need;
       return r;
     };
-    if (!tr.lost){
+    /* first where the face moved to; the rim is then fitted from there, and must agree with it */
+    let m = null;
+    const inside = px > R && py > R && px < W - R && py < H - R;           /* near the frame's edge the picture does not fit */
+    if (tr.tpl && inside){ m = tplFind(img, tr.tpl, px, py, tr.lost ? Math.max(search, reach) : search); if (m && m.score >= (tr.lost ? .75 : .6)){ px = m.cx; py = m.cy; } else m = null; }
+    const agrees = r => !m || Math.hypot(r.cx - m.cx, r.cy - m.cy) <= .12 * R;
+    if (!tr.lost || m){
       f = fit(px, py, .12, false); if (!f.ok) f = fit(px, py, .3, false);
       /* the size can creep: a fast bar blurs the rim and the search, started from the last size, keeps finding edges
          near it (the rack, the far plate). So the rim is also looked for from a size a little smaller and a little
          bigger, and a fit that clearly explains more of the rim, and looks like the plate, puts the size right. */
       for (const s of [.93, 1.07]){
         const r = fit(px, py, .12, false, s);
-        if (r.ok && r.look >= need && r.inl >= (f.ok ? f.inl : 0) + .12) f = r;
+        if (r.ok && r.look >= need && r.inl >= (f.ok ? f.inl : 0) + .12 && agrees(r)) f = r;
+      }
+      /* a smaller fit may be a ring on the plate's face (bumpers have one at about nine tenths of the rim, crisp all
+         round, while the rim itself can be faint against a dark shirt): the size only shrinks when no rim is found at
+         the size it had */
+      if (f.ok && f.b < .96 * tr.b){
+        const o = fitRim(img, { cx:f.cx, cy:f.cy, a:tr.a, b:tr.b }, { band:.05, minInl:.22 });
+        if (o.ok && o.inl >= .6 * f.inl && Math.abs(o.b / tr.b - 1) < .04){ o.look = f.look; o.sure = f.sure; f = o; }
+      }
+      /* the size from the tap: the bar coming toward the phone makes the plate bigger by a tenth or so; the ring on a
+         bumper's face is a tenth smaller, so smaller is held tighter */
+      if (f.ok && tr.b0 && (f.b / tr.b0 < .91 || f.b / tr.b0 > 1.15)) f = { ok:false, inl:0 };
+      if (f.ok && !agrees(f)) f = { ok:false, inl:0 };
+      /* with the face found, it says where the plate is: the rim, which a dark shirt or hair behind the plate can pull
+         toward them, gives only the size, and only when it sits right on the face's place */
+      if (m && !tr.lost){
+        const on = f.ok && Math.hypot(f.cx - m.cx, f.cy - m.cy) <= .12 * R;
+        f = on ? { ...f, sure:!!f.sure } : { ok:true, cx:m.cx, cy:m.cy, a:tr.a, b:tr.b, inl:f.inl || 0, look:f.ok ? f.look : NaN, sure:false, byPic:true };   /* on the face's place, the rim's own centre is the finer */
       }
     }
     else {
@@ -2221,7 +2294,16 @@ function trackStep(tr, t, W, H, grab){
       const r = fitRim(img, { cx:f.cx, cy:f.cy, a:tr.a, b:tr.b }, { band:.08, minInl:.22, fixR:true });
       if (r.ok && Math.hypot(r.cx - f.cx, r.cy - f.cy) < .1 * R){ r.look = f.look; r.sure = f.sure; f = r; }
     }
-    if (f.ok && (f.sure || !tr.prof)){
+    /* a blurred frame whose rim cannot be fitted: where the picture matched well is where the plate is */
+    if (!f.ok && m && m.score >= .7) f = { ok:true, cx:m.cx, cy:m.cy, a:tr.a, b:tr.b, inl:0, look:NaN, byPic:true };
+    /* the face's picture is renewed (it turns, the light changes) only from a clear rim fit that agrees with it, so it
+       cannot slide onto something else */
+    /* the face's picture is renewed (it turns, the light changes) at where it was found, now and then or when it
+       matches less well, and never from a poor match, so it cannot slide onto something else */
+    const firm = f.ok && f.sure;
+    tr.age = (tr.age || 0) + 1;
+    if (!tr.tpl ? firm : m && !tr.lost && m.score >= .7 && (m.score < .9 || tr.age >= 15)){ const T = plateTpl(img, f.cx, f.cy, R); if (T){ tr.tpl = T; tr.age = 0; } }
+    if (f.ok && (firm || !tr.prof)){
       const now = ringProfile(img, f.cx, f.cy, f.a, f.b);
       if (!tr.prof) tr.prof = now;
       else if (f.look === f.look){
@@ -2240,7 +2322,151 @@ function trackStep(tr, t, W, H, grab){
     tr.cx = f.cx; tr.cy = f.cy; tr.a = .6 * tr.a + .4 * f.a; tr.b = .6 * tr.b + .4 * f.b; tr.lost = 0;
   } else { tr.cx = px; tr.cy = py; tr.lost += Math.max(dt, 1e-3); tr.vx *= .8; tr.vy *= .8; }       /* coasting slows, so a guess cannot fly off */
   tr.t = t;
-  return { ok:!!f.ok, cx:tr.cx, cy:tr.cy, a:f.ok ? f.a : tr.a, b:f.ok ? f.b : tr.b, inl:f.inl || 0, look:f.look };
+  return { ok:!!f.ok, cx:tr.cx, cy:tr.cy, a:f.ok ? f.a : tr.a, b:f.ok ? f.b : tr.b, inl:f.inl || 0, look:f.look, byPic:!!f.byPic, sure:!!f.sure };
+}
+
+/* ---------- contrast ----------
+   A black bumper in front of a dark shirt, filmed in HDR and toned down by the browser, has its rim in the deep
+   shadows, where little contrast is left. mode 1 stretches the frame to its full range and lifts the shadows; mode 2
+   rescales every pixel by the brightness and spread around it (about a plate's radius), so a dark rim on a dark shirt
+   stands out as well as one on a bright wall. In place. */
+function boost(g, w, h, mode, r){
+  const N = w * h;
+  if (mode === 1){
+    const s = []; for (let i = 0; i < N; i += 7) s.push(g[i]); s.sort((p, q) => p - q);
+    const lo = s[Math.floor(s.length * .01)], hi = s[Math.floor(s.length * .99)], d = Math.max(8, hi - lo);
+    for (let i = 0; i < N; i++){ const v = Math.max(0, Math.min(1, (g[i] - lo) / d)); g[i] = 255 * Math.pow(v, .6); }
+    return g;
+  }
+  const q = Math.max(4, Math.round(r || 16)), I = new Float64Array((w + 1) * (h + 1)), J = new Float64Array((w + 1) * (h + 1));
+  for (let y = 0; y < h; y++){ let a = 0, b = 0; for (let x = 0; x < w; x++){ const v = g[y * w + x]; a += v; b += v * v; const k = (y + 1) * (w + 1) + x + 1; I[k] = I[k - w - 1] + a; J[k] = J[k - w - 1] + b; } }
+  const out = new Float32Array(N);
+  for (let y = 0; y < h; y++){ const ya = Math.max(0, y - q), yb = Math.min(h, y + q + 1);
+    for (let x = 0; x < w; x++){ const xa = Math.max(0, x - q), xb = Math.min(w, x + q + 1), n = (xb - xa) * (yb - ya);
+      const k1 = yb * (w + 1) + xb, k2 = ya * (w + 1) + xb, k3 = yb * (w + 1) + xa, k4 = ya * (w + 1) + xa;
+      const m = (I[k1] - I[k2] - I[k3] + I[k4]) / n, v = Math.max(0, (J[k1] - J[k2] - J[k3] + J[k4]) / n - m * m);
+      out[y * w + x] = Math.max(0, Math.min(255, 128 + 64 * (g[y * w + x] - m) / (Math.sqrt(v) + 10))); } }
+  g.set(out); return g;
+}
+
+/* ---------- the whole set at once ----------
+   Following the plate from frame to frame carries any mistake forward: at 30 fps a fast bar is a blur for a few frames,
+   and a black bumper in front of a dark shirt has little rim, so a tracker can slip onto the shirt or the rack and stay
+   there. So each frame also lists every circle of about the plate's size in a band around where it was tapped (a
+   circle Hough transform at that size), the tracker's own answer among them, and at the end the one path through the
+   set that is most plate-like and moves the way a bar can is chosen (dynamic programming), across a few blurred frames
+   where need be. */
+function plateCands(full, o){
+  const sc = 1, img = o.local ? { ...full, g:boost(Float32Array.from(full.g), full.w, full.h, 2, o.b0) } : full;   /* the circle search sees local contrast */
+  const { g, w, h } = img, x0 = 0, y0 = 0, b0 = o.b0 / sc, asp = o.asp || 1, N = w * h;
+  const toFull = (x, y) => ({ x:full.x0 + x * sc, y:full.y0 + y * sc });
+  const rlo = Math.max(3, Math.floor(b0 * .84)), rhi = Math.ceil(b0 * 1.16);
+  const gx = new Float32Array(N), gy = new Float32Array(N), mg = new Float32Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){
+    const i = y * w + x;
+    const X = g[i - w + 1] + 2 * g[i + 1] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - 1] - g[i + w - 1];
+    const Y = g[i + w - 1] + 2 * g[i + w] + g[i + w + 1] - g[i - w - 1] - 2 * g[i - w] - g[i - w + 1];
+    gx[i] = X; gy[i] = Y; mg[i] = Math.sqrt(X * X + Y * Y);
+  }
+  const smp = []; for (let i = 0; i < N; i += 5) smp.push(mg[i]); smp.sort((p, q) => p - q);
+  const thr = Math.max(40, smp[Math.floor(smp.length * .85)] || 0), acc = new Float32Array(N), ex = [], ey = [], enx = [], eny = [];
+  for (let i = 0; i < N; i++){
+    if (mg[i] <= thr) continue;
+    const X = i % w, Y = (i / w) | 0, nx = gx[i] / mg[i], ny = gy[i] / mg[i];
+    ex.push(X); ey.push(Y); enx.push(nx); eny.push(ny);
+    for (let sg = -1; sg <= 1; sg += 2){ const ux = sg * nx * asp, uy = sg * ny;          /* every other radius: the 3 x 3 sum below fills in */
+      for (let r = rlo; r <= rhi; r += 2){
+        const cx = (X + ux * r + .5) | 0, cy = (Y + uy * r + .5) | 0;
+        if (cx >= 0 && cy >= 0 && cx < w && cy < h) acc[cy * w + cx] += 2;
+      } }
+  }
+  const S = new Float32Array(N);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++){ let s = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += acc[(y + j) * w + x + i]; S[y * w + x] = s; }
+  const I = new Float64Array((w + 1) * (h + 1)), q = Math.round(8 / sc), P = new Float32Array(N), nm = sc > 1 ? 2 : 3;
+  for (let y = 0; y < h; y++){ let row = 0; for (let x = 0; x < w; x++){ row += S[y * w + x]; I[(y + 1) * (w + 1) + x + 1] = I[y * (w + 1) + x + 1] + row; } }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    const xa = Math.max(0, x - q), xb = Math.min(w, x + q + 1), ya = Math.max(0, y - q), yb = Math.min(h, y + q + 1);
+    P[y * w + x] = S[y * w + x] - (I[yb * (w + 1) + xb] - I[ya * (w + 1) + xb] - I[yb * (w + 1) + xa] + I[ya * (w + 1) + xa]) / ((xb - xa) * (yb - ya));
+  }
+  const pk = [];
+  let pmax = 0; for (let i = 0; i < N; i++) if (P[i] > pmax) pmax = P[i];
+  for (let y = nm; y < h - nm; y++) for (let x = nm; x < w - nm; x++){
+    const s = P[y * w + x]; if (!(s > .2 * pmax)) continue;
+    let top = true;
+    for (let j = -nm; j <= nm && top; j++) for (let i = -nm; i <= nm; i++) if ((i || j) && P[(y + j) * w + x + i] > s){ top = false; break; }
+    if (top) pk.push({ x:x + .5, y:y + .5, s });
+  }
+  pk.sort((p, q2) => q2.s - p.s);
+  const list = pk.slice(0, 10);
+  if (o.extra) list.push({ x:(o.extra.cx - full.x0) / sc, y:(o.extra.cy - full.y0) / sc, src:1 });
+  const out = [];
+  for (const c of list){
+    /* the radius best backed by edges whose slope points along it */
+    const hist = new Float32Array(rhi + 3);
+    for (let e = 0; e < ex.length; e++){
+      const dy = ey[e] + .5 + y0 - c.y; if (dy > rhi + 1 || dy < -rhi - 1) continue;
+      const dx = (ex[e] + .5 + x0 - c.x) / asp; if (dx > rhi + 1 || dx < -rhi - 1) continue;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d < rlo - 1 || d > rhi + 1) continue;
+      if (Math.abs(dx * enx[e] + dy * eny[e]) / d > .9) hist[Math.round(d)]++;
+    }
+    let br = b0, bs = 0;
+    for (let r = rlo; r <= rhi; r++){ const s = (hist[r - 1] + hist[r] + hist[r + 1]) / (2 * Math.PI * r); if (s > bs){ bs = s; br = r; } }
+    if (c.src){ const e = o.extra; out.push({ x:e.cx, y:e.cy, a:e.a, b:e.b, s:bs, inl:e.inl || 0, src:e.sure ? 2 : 1 }); continue; }
+    const at = toFull(c.x, c.y), B = br * sc, f = fitRim(full, { cx:at.x, cy:at.y, a:B * asp, b:B }, { band:.1, minInl:.2 });
+    out.push(f.ok ? { x:f.cx, y:f.cy, a:f.a, b:f.b, s:bs, inl:f.inl } : { x:at.x, y:at.y, a:B * asp, b:B, s:bs, inl:0 });
+  }
+  return out;
+}
+/* frames: [{ t, c:[candidates] }]; start: where the plate was tapped; R: its size. Returns the chosen candidate for each
+   frame, or null where none fits (a gap of up to 4 frames may be crossed). */
+/* What does not move: the middle value of each pixel over frames spread through the set (shrunk by s). The rack, the
+   lights and the stored plates are in it; the plate, whenever it moves, is not. lows: [Uint8Array] of w x h. */
+function stillOf(lows, w, h){
+  const pick = lows.filter((_, i) => i % Math.max(1, Math.floor(lows.length / 41)) === 0), n = pick.length, B = new Uint8Array(w * h), col = new Uint8Array(n);
+  for (let i = 0; i < w * h; i++){ for (let j = 0; j < n; j++) col[j] = pick[j][i]; col.sort(); B[i] = col[n >> 1]; }
+  return B;
+}
+/* How much a circle at (x, y) of size b differs from what does not move, in that frame (0 to 1): its rim and face
+   sampled against the still picture. */
+function moving(low, B, w, h, s, x, y, b){
+  let d = 0, n = 0;
+  for (const f of [.35, .6, .85, 1]) for (let k = 0; k < 24; k++){
+    const X = Math.round((x + f * b * Math.cos(k * Math.PI / 12)) / s - .5), Y = Math.round((y + f * b * Math.sin(k * Math.PI / 12)) / s - .5);
+    if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    d += Math.abs(low[Y * w + X] - B[Y * w + X]); n++;
+  }
+  return n ? Math.min(1, d / n / 40) : 0;
+}
+
+function bestPath(frames, start, R){
+  const T = frames.length, cost = [], back = [], vmax = 12 * R, GAP = 4, SKIP = 1, BON2 = .4, BON1 = .1, MW = 2, SW = 4;   /* 12 plate radii a second is 2.7 m/s */
+  /* plate-like: edges all round at its size, a rim fit; the tracker's own answer counts for more when its rim and the
+     plate's face agreed (in a softer picture other round things can score as well as the plate) */
+  const emit = c => -(.5 * c.s + c.inl + (c.src === 2 ? BON2 : c.src ? BON1 : 0) + MW * (c.mv || 0)) + SW * Math.abs(Math.log(c.b / R));
+  for (let t = 0; t < T; t++){ const n = frames[t].c.length; cost.push(new Float64Array(n).fill(Infinity)); back.push(new Int32Array(n).fill(-1)); }
+  let first = -1;
+  for (let t = 0; t < T && first < 0; t++) frames[t].c.forEach((c, i) => { if (Math.hypot(c.x - start.x, c.y - start.y) < .3 * R){ cost[t][i] = emit(c) + SKIP * t; first = t; } });
+  if (first < 0) return frames.map(() => null);
+  for (let t = first + 1; t < T; t++) for (let i = 0; i < frames[t].c.length; i++){
+    const c = frames[t].c[i]; let bc = Infinity, bp = -1;
+    for (let gp = 1; gp <= GAP && t - gp >= first; gp++){
+      const dt = frames[t].t - frames[t - gp].t;
+      for (let j = 0; j < frames[t - gp].c.length; j++){
+        const pc = cost[t - gp][j]; if (pc === Infinity) continue;
+        const p = frames[t - gp].c[j], d = Math.hypot(c.x - p.x, c.y - p.y);
+        if (d > vmax * dt + .15 * R) continue;
+        const tc = pc + 2.5 * (d / R) ** 2 / gp + 8 * Math.abs(Math.log(c.b / p.b)) + SKIP * (gp - 1);
+        if (tc < bc){ bc = tc; bp = (t - gp) * 64 + j; }
+      }
+    }
+    if (bp >= 0 && c.b >= .91 * R){ cost[t][i] = bc + emit(c); back[t][i] = bp; }
+  }
+  let best = Infinity, at = -1;
+  for (let t = Math.max(first, T - GAP); t < T; t++) for (let i = 0; i < frames[t].c.length; i++){ const v = cost[t][i] + SKIP * (T - 1 - t); if (v < best){ best = v; at = t * 64 + i; } }
+  const pick = frames.map(() => null);
+  while (at >= 0){ const t = Math.floor(at / 64), i = at % 64; pick[t] = frames[t].c[i]; at = back[t][i]; }
+  return pick;
 }
 
 /* ---------- from the plate's path to reps ---------- */
@@ -2360,7 +2586,17 @@ function findReps(T, Y, V, X, o = {}){
     cands.push({ i0, i1, rise, lo:k > 0 ? ext[k - 1].i : 0, hi:k + 2 < ext.length ? ext[k + 2].i : T.length - 1 });
   }
   const med = median(cands.map(c => c.rise));
-  return cands.filter(c => c.rise >= .55 * med).map(c => repBounds(T, Y, V, c, o.raw, o.dt || (T.length > 1 ? (T[T.length - 1] - T[0]) / (T.length - 1) : .033)));
+  const dt = o.dt || (T.length > 1 ? (T[T.length - 1] - T[0]) / (T.length - 1) : .033);
+  /* a rep's start and end must lie within its own stretch of the path (a fit across a gap in the tracking can land
+     anywhere); otherwise the lowest and highest points of that stretch are used */
+  return cands.filter(c => c.rise >= .55 * med).map(c => {
+    const r = repBounds(T, Y, V, c, o.raw, dt), lo = T[c.lo] - dt, hi = T[c.hi] + dt;
+    const bad0 = !(r.t0 >= lo && r.t0 <= hi), bad1 = !(r.t1 >= lo && r.t1 <= hi && r.t1 > r.t0 + dt);
+    if (bad0 || bad1 || !(r.rom > 0) || !(r.mcv > 0)){
+      r.t0 = T[c.i0]; r.t1 = T[c.i1]; r.rom = Y[c.i1] - Y[c.i0]; r.mcv = r.rom / Math.max(dt, r.t1 - r.t0);
+    }
+    return r;
+  });
 }
 function medFilter(a, half){
   const out = new Float64Array(a.length);
@@ -2400,7 +2636,9 @@ function analyseTrack(frames, o){
   }
   const Y = ok.map((f, i) => (o.H / 2 - f.y + (camY ? camY[i] : 0)) * o.diam / (2 * sb[i])), X = ok.map((f, i) => (f.x - (camX ? camX[i] : 0) - o.W / 2) * o.diam / (2 * sa[i]));
   const h = Math.max(.05, 2.6 * dt), sy = loess(T, Y, h), sx = loess(T, X, h);
-  const reps = findReps(T, sy.y, sy.v, sx.y, { ...o, raw:Y, dt });
+  /* a rep rises about as far as the others: one under half the usual rise is a jolt or a slip of the tracking */
+  const reps0 = findReps(T, sy.y, sy.v, sx.y, { ...o, raw:Y, dt }), romMed = median(reps0.map(r => r.rom));
+  const reps = reps0.filter(r => r.rom >= .5 * romMed);
   /* how far off square the camera was, how much the plate's size changed, and how many frames lost the plate */
   const aspect = median(ok.map(f => Math.min(f.a, f.b) / Math.max(f.a, f.b))), angle = Math.acos(Math.min(1, aspect)) * 180 / Math.PI;
   /* the size's spread, leaving out its top and bottom 3% (a hand over the rim for a moment is not the bar moving) */
@@ -3097,7 +3335,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version b9d0a7d</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version bb8d620</p>`;
   }
 });
 
@@ -5785,18 +6023,35 @@ function azCam(src, rot, cw, ch, first){
 function azStep(src, t, tr, rot, cw, ch){
   if (AZ.stop) return;
   const k = AZ.k;
-  const f = trackStep(tr, t, AZ.W * k, AZ.H * k, (x0, y0, w, h) => {
-    if (!azCrop){ azCrop = document.createElement('canvas'); azCrop.width = 8; azCrop.height = 8; }
-    if (azCrop.width < w || azCrop.height < h){ azCrop.width = Math.max(azCrop.width, w); azCrop.height = Math.max(azCrop.height, h); }
-    const ctx = azCrop.getContext('2d', { willReadFrequently:true });
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-    ctx.setTransform(k, 0, 0, k, -x0, -y0); azRot(ctx, rot, cw, ch); ctx.drawImage(src, 0, 0, cw, ch);
-    return { g:grayOf(ctx.getImageData(0, 0, w, h).data, w, h), w, h, x0, y0 };
-  });
+  /* the frame is shrunk once to the working size, with the browser's best smoothing (a plain shrink to a third skips
+     pixels and leaves the rim jagged), and every part that is looked at is cut from that */
+  const Wk = Math.round(AZ.W * k), Hk = Math.round(AZ.H * k);
+  if (!azCrop) azCrop = document.createElement('canvas');
+  if (azCrop.width !== Wk || azCrop.height !== Hk){ azCrop.width = Wk; azCrop.height = Hk; }
+  const cx2 = azCrop.getContext('2d', { willReadFrequently:true });
+  cx2.imageSmoothingEnabled = true; cx2.imageSmoothingQuality = 'high';
+  cx2.setTransform(k, 0, 0, k, 0, 0); azRot(cx2, rot, cw, ch); cx2.drawImage(src, 0, 0, cw, ch);
+  const G = grayOf(cx2.getImageData(0, 0, Wk, Hk).data, Wk, Hk);
+  /* a half-size copy, to tell at the end what moves from what does not (stillOf, moving) */
+  const lw = Wk >> 1, lh = Hk >> 1, low = new Uint8Array(lw * lh);
+  for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++){ const i = 2 * y * Wk + 2 * x; low[y * lw + x] = (G[i] + G[i + 1] + G[i + Wk] + G[i + Wk + 1]) / 4; }
+  const grab = (x0, y0, w, h) => {
+    x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); w = Math.min(Wk - x0, w | 0); h = Math.min(Hk - y0, h | 0);
+    const o = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) o.set(G.subarray((y0 + j) * Wk + x0, (y0 + j) * Wk + x0 + w), j * w);
+    return { g:o, w, h, x0, y0 };
+  };
+  const f = trackStep(tr, t, AZ.W * k, AZ.H * k, grab);
   if (!f) return;
+  /* every circle of the plate's size in a band around it, for choosing the whole path at the end (azPath) */
+  const [bx0, bx1] = AZ.band, pl = AZ.plate;
+  /* the full search every 4th frame and whenever the tracker is unsure; in between its answer is the one candidate */
+  const n = AZ.frames.length, full = !f.ok || !f.sure || n % 4 === 0;
+  const c = full ? plateCands(grab(bx0, 0, bx1 - bx0, Hk), { b0:pl.b * k, asp:pl.a / pl.b, extra:f.ok ? f : null, local:true })
+    : [{ x:f.cx, y:f.cy, a:f.a, b:f.b, s:.5, inl:f.inl || 0, src:2 }];
   const cam = AZ.frames.length % 3 ? null : azCam(src, rot, cw, ch, !AZ.frames.length);   /* every third frame is plenty for a phone drifting */
-  AZ.frames.push({ t, x:f.cx / k, y:f.cy / k, a:f.a / k, b:f.b / k, ok:f.ok, inl:f.inl, cam });
-  if (tr.lost > .6){ AZ.stop = 'lost'; AZ.stopAt = t; }
+  AZ.frames.push({ t, x:f.cx / k, y:f.cy / k, a:f.a / k, b:f.b / k, ok:f.ok, sure:f.sure, inl:f.inl, cam, c, low });
+  if (tr.lost > 3){ AZ.stop = 'lost'; AZ.stopAt = t; }
   AZ.prog = Math.min(1, (t - AZ.t0) / Math.max(1e-3, AZ.t1 - AZ.t0));
   azRunPaint(src, rot, cw, ch);
 }
@@ -5816,10 +6071,28 @@ function azRunPaint(src, rot, cw, ch){
   const bar = $('#azbar'); if (bar){ bar.style.width = (AZ.prog * 100).toFixed(1) + '%'; bar.parentNode.setAttribute('aria-valuenow', Math.round(AZ.prog * 100)); }
   const tx = $('#azprogtxt'); if (tx) tx.textContent = azProgText();
 }
+/* The plate's path through the whole set, chosen from each frame's circles (bestPath); the frames then carry it. */
+function azPath(){
+  const k = AZ.k, pl = AZ.plate, fr = AZ.frames.filter(f => f.c);
+  if (fr.length < 3) return;
+  const lw = Math.round(AZ.W * k) >> 1, lh = Math.round(AZ.H * k) >> 1, B = stillOf(fr.map(f => f.low), lw, lh);
+  fr.forEach(f => f.c.forEach(c => { c.mv = moving(f.low, B, lw, lh, 2, c.x, c.y, c.b); }));
+  const pick = bestPath(fr, { x:pl.cx * k, y:pl.cy * k }, pl.b * k);
+  if (pick.filter(Boolean).length < .5 * fr.length) return;              /* too little found: keep what the tracker had */
+  fr.forEach((f, i) => {
+    const p = pick[i];
+    /* where the path agrees with the tracker, the tracker's own fit (finer) stands */
+    if (f.ok && (f.sure || (p && Math.hypot(p.x / k - f.x, p.y / k - f.y) < .1 * pl.b))){}   /* a sure tracker frame stands */
+    else if (p) Object.assign(f, { x:p.x / k, y:p.y / k, a:p.a / k, b:p.b / k, ok:true, inl:p.inl });
+    else f.ok = false;
+    delete f.c; delete f.low;
+  });
+}
 async function azRun(){
   const pl = AZ.plate;
   if (!pl || AZ.step !== 'setup') return;
   AZ.k = Math.min(1, Math.max(.12, AZ_PX / pl.b));
+  AZ.band = [Math.max(0, Math.floor((pl.cx - 4 * pl.b) * AZ.k)), Math.min(Math.round(AZ.W * AZ.k), Math.ceil((pl.cx + 4 * pl.b) * AZ.k))];
   Object.assign(AZ, { frames:[], stop:false, stopAt:null, prog:0, step:'run', readErr:false, expect:Math.max(1, Math.round((AZ.t1 - AZ.t0) * ((AZ.idx && AZ.idx.fps) || 30))) });
   render(); azOverlay();
   const fresh = () => trackStart({ cx:pl.cx * AZ.k, cy:pl.cy * AZ.k, a:pl.a * AZ.k, b:pl.b * AZ.k });
@@ -5839,6 +6112,7 @@ async function azRun(){
   if (AZ.step !== 'run') return;
   if (AZ.stop === 'user'){ AZ.step = 'setup'; render(); await azShow(AZ.t0); azOverlay(); return; }
   if (!AZ.frames.length){ AZ.step = 'home'; AZ.err = 'This video could not be read here. Try one recorded with the camera app.'; return render(); }
+  azPath();
   const r = analyseTrack(AZ.frames, { W:AZ.W, H:AZ.H, diam:azDiam() / 1000, capture:+AZ.slow || 0, fullPx:2 * pl.b });
   if (AZ.stopAt != null) r.warn.push('stopped');
   if (AZ.readErr) r.warn.push('read');
@@ -5851,13 +6125,13 @@ async function azRun(){
 
 /* ---------- saving ---------- */
 function azKeep(rec){ S.analyses = S.analyses || []; if (!S.analyses.includes(rec)) S.analyses.push(rec); }
-/* The set's m/s box gets the fastest counted rep (how speed is compared with load); every counted rep is kept with it. */
+/* The set's m/s box gets the average of the counted reps; every counted rep is kept with it. */
 function azPut(rec, ref, quiet){
   const s = azSession(ref.sid), x = s && s.items[ref.i] && s.items[ref.i].sets[ref.j];
   if (!x){ if (!quiet) toast('That set is no longer there.'); return false; }
   const on = azOn(rec);
   if (!on.length){ if (!quiet) toast('No counted reps to save.'); return false; }
-  const best = Math.max(...on.map(r => r.mcv));
+  const best = on.reduce((p, r) => p + r.mcv, 0) / on.length;           /* the set's speed: the average of its counted reps */
   x.v = +ms2(best); x.vr = on.map(r => +ms2(r.mcv)); x.az = rec.id;
   rec.set = { sid:s.id, i:+ref.i, j:+ref.j };
   if (AZ.target && AZ.target.sid === s.id && AZ.target.i === +ref.i && AZ.target.j === +ref.j) AZ.target = null;   /* done with it */
@@ -5869,8 +6143,8 @@ function azSets(rec){
   const rows = [], add = (s, when) => s.items.forEach((it, i) => { if (it.exId !== rec.exId) return; let n = 0; it.sets.forEach((x, j) => { if (!x.warm){ n++; rows.push({ sid:s.id, i, j, n, when, x }); } }); });
   if (S.active) add(S.active, 'Now');
   [...S.sessions].reverse().filter(s => s.items.some(it => it.exId === rec.exId)).slice(0, 6).forEach(s => add(s, dstr(s.start)));
-  const on = azOn(rec), best = on.length ? Math.max(...on.map(r => r.mcv)) : 0, name = exOf(rec.exId).name;
-  sheet(`<h2>Save to a set</h2><p class="mute">${esc(name)}. The set's bar speed becomes the fastest counted rep, ${ms2(best)} m/s.</p>`
+  const on = azOn(rec), best = on.length ? on.reduce((p, r) => p + r.mcv, 0) / on.length : 0, name = exOf(rec.exId).name;
+  sheet(`<h2>Save to a set</h2><p class="mute">${esc(name)}. The set's bar speed becomes the average of the counted reps, ${ms2(best)} m/s.</p>`
     + (rows.length ? `<div class="list">${rows.map(r => `<button class="item" data-act="azput" data-sid="${esc(r.sid)}" data-i="${r.i}" data-j="${r.j}"><span class="grow"><b>${r.when} · set ${r.n}</b><span class="mute">${esc(azSetText(r.x))}</span></span>${+r.x.v ? `<span class="mute">${ms2(+r.x.v)} m/s</span>` : ''}</button>`).join('')}</div>`
       : `<p class="mute">No ${esc(name)} sets logged yet. Log the set in a workout, then save to it from here or from Recent.</p>`)
     + '<button class="btn wide" data-act="close">Cancel</button>', { rec });

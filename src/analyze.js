@@ -362,18 +362,35 @@ function azCam(src, rot, cw, ch, first){
 function azStep(src, t, tr, rot, cw, ch){
   if (AZ.stop) return;
   const k = AZ.k;
-  const f = trackStep(tr, t, AZ.W * k, AZ.H * k, (x0, y0, w, h) => {
-    if (!azCrop){ azCrop = document.createElement('canvas'); azCrop.width = 8; azCrop.height = 8; }
-    if (azCrop.width < w || azCrop.height < h){ azCrop.width = Math.max(azCrop.width, w); azCrop.height = Math.max(azCrop.height, h); }
-    const ctx = azCrop.getContext('2d', { willReadFrequently:true });
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
-    ctx.setTransform(k, 0, 0, k, -x0, -y0); azRot(ctx, rot, cw, ch); ctx.drawImage(src, 0, 0, cw, ch);
-    return { g:grayOf(ctx.getImageData(0, 0, w, h).data, w, h), w, h, x0, y0 };
-  });
+  /* the frame is shrunk once to the working size, with the browser's best smoothing (a plain shrink to a third skips
+     pixels and leaves the rim jagged), and every part that is looked at is cut from that */
+  const Wk = Math.round(AZ.W * k), Hk = Math.round(AZ.H * k);
+  if (!azCrop) azCrop = document.createElement('canvas');
+  if (azCrop.width !== Wk || azCrop.height !== Hk){ azCrop.width = Wk; azCrop.height = Hk; }
+  const cx2 = azCrop.getContext('2d', { willReadFrequently:true });
+  cx2.imageSmoothingEnabled = true; cx2.imageSmoothingQuality = 'high';
+  cx2.setTransform(k, 0, 0, k, 0, 0); azRot(cx2, rot, cw, ch); cx2.drawImage(src, 0, 0, cw, ch);
+  const G = grayOf(cx2.getImageData(0, 0, Wk, Hk).data, Wk, Hk);
+  /* a half-size copy, to tell at the end what moves from what does not (stillOf, moving) */
+  const lw = Wk >> 1, lh = Hk >> 1, low = new Uint8Array(lw * lh);
+  for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++){ const i = 2 * y * Wk + 2 * x; low[y * lw + x] = (G[i] + G[i + 1] + G[i + Wk] + G[i + Wk + 1]) / 4; }
+  const grab = (x0, y0, w, h) => {
+    x0 = Math.max(0, x0 | 0); y0 = Math.max(0, y0 | 0); w = Math.min(Wk - x0, w | 0); h = Math.min(Hk - y0, h | 0);
+    const o = new Float32Array(w * h);
+    for (let j = 0; j < h; j++) o.set(G.subarray((y0 + j) * Wk + x0, (y0 + j) * Wk + x0 + w), j * w);
+    return { g:o, w, h, x0, y0 };
+  };
+  const f = trackStep(tr, t, AZ.W * k, AZ.H * k, grab);
   if (!f) return;
+  /* every circle of the plate's size in a band around it, for choosing the whole path at the end (azPath) */
+  const [bx0, bx1] = AZ.band, pl = AZ.plate;
+  /* the full search every 4th frame and whenever the tracker is unsure; in between its answer is the one candidate */
+  const n = AZ.frames.length, full = !f.ok || !f.sure || n % 4 === 0;
+  const c = full ? plateCands(grab(bx0, 0, bx1 - bx0, Hk), { b0:pl.b * k, asp:pl.a / pl.b, extra:f.ok ? f : null, local:true })
+    : [{ x:f.cx, y:f.cy, a:f.a, b:f.b, s:.5, inl:f.inl || 0, src:2 }];
   const cam = AZ.frames.length % 3 ? null : azCam(src, rot, cw, ch, !AZ.frames.length);   /* every third frame is plenty for a phone drifting */
-  AZ.frames.push({ t, x:f.cx / k, y:f.cy / k, a:f.a / k, b:f.b / k, ok:f.ok, inl:f.inl, cam });
-  if (tr.lost > .6){ AZ.stop = 'lost'; AZ.stopAt = t; }
+  AZ.frames.push({ t, x:f.cx / k, y:f.cy / k, a:f.a / k, b:f.b / k, ok:f.ok, sure:f.sure, inl:f.inl, cam, c, low });
+  if (tr.lost > 3){ AZ.stop = 'lost'; AZ.stopAt = t; }
   AZ.prog = Math.min(1, (t - AZ.t0) / Math.max(1e-3, AZ.t1 - AZ.t0));
   azRunPaint(src, rot, cw, ch);
 }
@@ -393,10 +410,28 @@ function azRunPaint(src, rot, cw, ch){
   const bar = $('#azbar'); if (bar){ bar.style.width = (AZ.prog * 100).toFixed(1) + '%'; bar.parentNode.setAttribute('aria-valuenow', Math.round(AZ.prog * 100)); }
   const tx = $('#azprogtxt'); if (tx) tx.textContent = azProgText();
 }
+/* The plate's path through the whole set, chosen from each frame's circles (bestPath); the frames then carry it. */
+function azPath(){
+  const k = AZ.k, pl = AZ.plate, fr = AZ.frames.filter(f => f.c);
+  if (fr.length < 3) return;
+  const lw = Math.round(AZ.W * k) >> 1, lh = Math.round(AZ.H * k) >> 1, B = stillOf(fr.map(f => f.low), lw, lh);
+  fr.forEach(f => f.c.forEach(c => { c.mv = moving(f.low, B, lw, lh, 2, c.x, c.y, c.b); }));
+  const pick = bestPath(fr, { x:pl.cx * k, y:pl.cy * k }, pl.b * k);
+  if (pick.filter(Boolean).length < .5 * fr.length) return;              /* too little found: keep what the tracker had */
+  fr.forEach((f, i) => {
+    const p = pick[i];
+    /* where the path agrees with the tracker, the tracker's own fit (finer) stands */
+    if (f.ok && (f.sure || (p && Math.hypot(p.x / k - f.x, p.y / k - f.y) < .1 * pl.b))){}   /* a sure tracker frame stands */
+    else if (p) Object.assign(f, { x:p.x / k, y:p.y / k, a:p.a / k, b:p.b / k, ok:true, inl:p.inl });
+    else f.ok = false;
+    delete f.c; delete f.low;
+  });
+}
 async function azRun(){
   const pl = AZ.plate;
   if (!pl || AZ.step !== 'setup') return;
   AZ.k = Math.min(1, Math.max(.12, AZ_PX / pl.b));
+  AZ.band = [Math.max(0, Math.floor((pl.cx - 4 * pl.b) * AZ.k)), Math.min(Math.round(AZ.W * AZ.k), Math.ceil((pl.cx + 4 * pl.b) * AZ.k))];
   Object.assign(AZ, { frames:[], stop:false, stopAt:null, prog:0, step:'run', readErr:false, expect:Math.max(1, Math.round((AZ.t1 - AZ.t0) * ((AZ.idx && AZ.idx.fps) || 30))) });
   render(); azOverlay();
   const fresh = () => trackStart({ cx:pl.cx * AZ.k, cy:pl.cy * AZ.k, a:pl.a * AZ.k, b:pl.b * AZ.k });
@@ -416,6 +451,7 @@ async function azRun(){
   if (AZ.step !== 'run') return;
   if (AZ.stop === 'user'){ AZ.step = 'setup'; render(); await azShow(AZ.t0); azOverlay(); return; }
   if (!AZ.frames.length){ AZ.step = 'home'; AZ.err = 'This video could not be read here. Try one recorded with the camera app.'; return render(); }
+  azPath();
   const r = analyseTrack(AZ.frames, { W:AZ.W, H:AZ.H, diam:azDiam() / 1000, capture:+AZ.slow || 0, fullPx:2 * pl.b });
   if (AZ.stopAt != null) r.warn.push('stopped');
   if (AZ.readErr) r.warn.push('read');
@@ -428,13 +464,13 @@ async function azRun(){
 
 /* ---------- saving ---------- */
 function azKeep(rec){ S.analyses = S.analyses || []; if (!S.analyses.includes(rec)) S.analyses.push(rec); }
-/* The set's m/s box gets the fastest counted rep (how speed is compared with load); every counted rep is kept with it. */
+/* The set's m/s box gets the average of the counted reps; every counted rep is kept with it. */
 function azPut(rec, ref, quiet){
   const s = azSession(ref.sid), x = s && s.items[ref.i] && s.items[ref.i].sets[ref.j];
   if (!x){ if (!quiet) toast('That set is no longer there.'); return false; }
   const on = azOn(rec);
   if (!on.length){ if (!quiet) toast('No counted reps to save.'); return false; }
-  const best = Math.max(...on.map(r => r.mcv));
+  const best = on.reduce((p, r) => p + r.mcv, 0) / on.length;           /* the set's speed: the average of its counted reps */
   x.v = +ms2(best); x.vr = on.map(r => +ms2(r.mcv)); x.az = rec.id;
   rec.set = { sid:s.id, i:+ref.i, j:+ref.j };
   if (AZ.target && AZ.target.sid === s.id && AZ.target.i === +ref.i && AZ.target.j === +ref.j) AZ.target = null;   /* done with it */
@@ -446,8 +482,8 @@ function azSets(rec){
   const rows = [], add = (s, when) => s.items.forEach((it, i) => { if (it.exId !== rec.exId) return; let n = 0; it.sets.forEach((x, j) => { if (!x.warm){ n++; rows.push({ sid:s.id, i, j, n, when, x }); } }); });
   if (S.active) add(S.active, 'Now');
   [...S.sessions].reverse().filter(s => s.items.some(it => it.exId === rec.exId)).slice(0, 6).forEach(s => add(s, dstr(s.start)));
-  const on = azOn(rec), best = on.length ? Math.max(...on.map(r => r.mcv)) : 0, name = exOf(rec.exId).name;
-  sheet(`<h2>Save to a set</h2><p class="mute">${esc(name)}. The set's bar speed becomes the fastest counted rep, ${ms2(best)} m/s.</p>`
+  const on = azOn(rec), best = on.length ? on.reduce((p, r) => p + r.mcv, 0) / on.length : 0, name = exOf(rec.exId).name;
+  sheet(`<h2>Save to a set</h2><p class="mute">${esc(name)}. The set's bar speed becomes the average of the counted reps, ${ms2(best)} m/s.</p>`
     + (rows.length ? `<div class="list">${rows.map(r => `<button class="item" data-act="azput" data-sid="${esc(r.sid)}" data-i="${r.i}" data-j="${r.j}"><span class="grow"><b>${r.when} · set ${r.n}</b><span class="mute">${esc(azSetText(r.x))}</span></span>${+r.x.v ? `<span class="mute">${ms2(+r.x.v)} m/s</span>` : ''}</button>`).join('')}</div>`
       : `<p class="mute">No ${esc(name)} sets logged yet. Log the set in a workout, then save to it from here or from Recent.</p>`)
     + '<button class="btn wide" data-act="close">Cancel</button>', { rec });
