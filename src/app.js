@@ -660,16 +660,16 @@ function usageNow(){
   });
   return out;
 }
-function usageGrow(was){
+function usageGrow(was){          /* without `was` (the tab was just opened) everything grows from zero */
   if (lvReduced.matches) return;
-  const len = 520, gap = 16, easing = 'cubic-bezier(.3,.9,.3,1)', nums = [];
+  const len = was ? 520 : 800, gap = was ? 16 : 28, easing = 'cubic-bezier(.3,.9,.3,1)', nums = [];
   document.querySelectorAll('.m[data-k]').forEach((b, i) => {
-    const o = was.get(b.dataset.k); if (!o) return;
+    const o = was ? was.get(b.dataset.k) : { fill:{ width:'0px' }, num:0 }; if (!o) return;
     const fill = b.querySelector('.fill'), zone = b.querySelector('.zone'), num = b.querySelector('.lab .num'), f = getComputedStyle(fill), z = getComputedStyle(zone);
     const to = parseFloat(num.textContent), delay = i * gap, opt = { duration:len, delay, easing, fill:'backwards' };
     const end = { width:f.width, backgroundColor:f.backgroundColor }, zend = { left:z.left, width:z.width };
-    fill.animate([o.fill, end], opt);
-    zone.animate([o.zone, zend], { duration:len, easing });                   /* the marks move together, as one scale */
+    fill.animate([{ ...end, ...o.fill }, end], opt);
+    if (o.zone) zone.animate([o.zone, zend], { duration:len, easing });                   /* the marks move together, as one scale */
     if (to !== o.num){ num.textContent = o.num.toFixed(1); nums.push({ num, from:o.num, to, delay }); }
   });
   const t0 = performance.now();

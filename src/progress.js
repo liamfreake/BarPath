@@ -97,7 +97,7 @@ Object.assign(ACT, {
 });
 
 Object.assign(ACT, {
-  mode(d){ view.mode = d.k; render(); },
+  mode(d){ const opened = view.mode !== d.k; view.mode = d.k; render(); if (opened && d.k === 'muscles') usageGrow(); },
   summary(d){ closeSheet(); go('summary', d.id); },
   /* A past workout in Progress' History opens in a small pop-up: what was done per exercise, then Summary and Edit sets. */
   hist(d){
