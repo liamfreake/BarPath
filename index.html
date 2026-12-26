@@ -1084,7 +1084,7 @@ button.n:active{transform:scale(.92)}
 #fin .fsplit .num{font-size:17px;line-height:1}
 .fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,253,243,.2);overflow:hidden}
 .fmus i b{display:block;height:100%;border-radius:4px;background:#A9C1D6;transform-origin:0 50%;animation:finbar .7s cubic-bezier(.2,.8,.3,1) var(--d) backwards}
-.fpie{display:block;width:min(100%,118px);margin:2px auto 10px}
+.fpie{display:block;overflow:visible;width:min(100%,118px);margin:2px auto 10px}
 .fpie circle{fill:none;stroke-width:50;animation:finpie var(--t) linear var(--d) backwards}
 .fpie path{stroke:#36774B;stroke-width:1.6}
 .fsplit ul{list-style:none;margin:0;padding:0}
@@ -3592,7 +3592,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 378ae46</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 973ef78</p>`;
   }
 });
 
@@ -6137,8 +6137,8 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
     <p class="fhero num${f.vol ? ' vol' : ''}" role="text" aria-label="${esc(hero)}" style="--em:${finWide(words, f.vol)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
     ${facts.length ? `<div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>` : ''}
-    ${finSplit(f, d += 130)}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
+    ${finSplit(f, d += 130)}
     <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
     <button class="btn ftop fback" data-act="finback" aria-label="Back to the lift" title="Back to the lift" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
   document.body.appendChild(el);
@@ -6320,6 +6320,10 @@ async function finCard(c){
   g.fillStyle = cream; g.textAlign = 'center'; let n = 72; font(n); n *= Math.min(1, 940 / g.measureText(c.name).width); font(n); g.fillText(c.name, W / 2, 752); g.textAlign = 'left';
   line(c.words, W / 2, 1000, 270, 110, c.words.length === 2 ? 860 : 940, c.words.length === 2 ? 2 : 0, pale); let y = 1000;
   if (c.facts.length) line(c.facts.flatMap(t => t.split(' ')), W / 2, y += 118, 92, 50, 940);
+  if (rows){
+    line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
+    c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
+  }
   if (c.muscles.length || c.moves.length){
     const t = y + 95; y += 400;
     if (c.muscles.length){
@@ -6332,10 +6336,6 @@ async function finCard(c){
       c.moves.forEach(([k, n], i) => { const b = a + n / all * 2 * Math.PI; g.fillStyle = MOVE_COLOR[k]; g.beginPath(); g.moveTo(px, py); g.arc(px, py, R, a, b); g.closePath(); g.fill(); if (c.moves.length > 1){ g.strokeStyle = '#3A7A50'; g.lineWidth = 5; g.stroke(); } a = b;
         const ly = t + 74 + i * 44; box(820, ly - 24, 24, 24, 6, MOVE_COLOR[k]); g.fillStyle = cream; font(36); g.fillText(`${k} ${n}`, 856, ly); });
     }
-  }
-  if (rows){
-    line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
-    c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
   }
   g.fillStyle = cream; g.textAlign = 'center'; font(64); g.fillText('BarPath', W / 2, H - 50);
   return new Promise(ok => cv.toBlob(ok, 'image/png'));

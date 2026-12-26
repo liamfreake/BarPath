@@ -1062,7 +1062,7 @@ button.n:active{transform:scale(.92)}
 #fin .fsplit .num{font-size:17px;line-height:1}
 .fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,253,243,.2);overflow:hidden}
 .fmus i b{display:block;height:100%;border-radius:4px;background:#A9C1D6;transform-origin:0 50%;animation:finbar .7s cubic-bezier(.2,.8,.3,1) var(--d) backwards}
-.fpie{display:block;width:min(100%,118px);margin:2px auto 10px}
+.fpie{display:block;overflow:visible;width:min(100%,118px);margin:2px auto 10px}
 .fpie circle{fill:none;stroke-width:50;animation:finpie var(--t) linear var(--d) backwards}
 .fpie path{stroke:#36774B;stroke-width:1.6}
 .fsplit ul{list-style:none;margin:0;padding:0}
