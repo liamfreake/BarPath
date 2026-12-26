@@ -638,7 +638,7 @@ const SCREENS = {
     if (reps.length && !tm) h += `<h2>Records</h2><div class="list">${reps.map(r => `<div class="item"><span class="grow">${r} ${r === 1 ? 'rep' : 'reps'}</span><span class="mute">${dstr(best[r].t)}</span><span class="num">${fmt(best[r].w)} ${u()}</span></div>`).join('')}</div>`;
     h += `<h2>Usage</h2><p class="mute">How hard it works each muscle: 1 is a full set for that muscle, 0 is none. Change any that feel wrong to you.</p><div class="card"><div class="two">${MUSCLES.map(([k, l]) => `<label class="field"><span>${l}</span><select data-x="m" data-k="${k}" data-id="${esc(id)}">${options([[0,'0'],[.25,'0.25'],[.5,'0.5'],[.75,'0.75'],[1,'1']], ex.m[k] || 0)}</select></label>`).join('')}</div></div>
       <h2>Setup</h2><div class="card"><label class="field"><span>Note, shown each time you do it</span><textarea data-x="note" data-id="${esc(id)}" rows="2" maxlength="400" placeholder="Seat 4, narrow grip">${esc(ex.note || '')}</textarea></label>
-      <div class="two"><label class="field"><span>Rest, seconds</span><input data-x="rest" data-id="${esc(id)}" inputmode="numeric" value="${esc(ex.rest || '')}" placeholder="Automatic"></label>${ex.eq === 'barbell' ? `<label class="field"><span>Bar, ${u()}</span><input data-x="bar" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.bar || '')}" placeholder="${esc(fmt(set_().bar))}"></label>` : ''}</div>
+      <div class="two">${restMode() === 'off' || isCardio(ex) ? '' : `<label class="field"><span>Rest, seconds</span><input data-x="rest" data-id="${esc(id)}" inputmode="numeric" value="${esc(ex.rest || '')}" placeholder="${esc(set_().restLen || 'Automatic')}"></label>`}${ex.eq === 'barbell' ? `<label class="field"><span>Bar, ${u()}</span><input data-x="bar" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.bar || '')}" placeholder="${esc(fmt(set_().bar))}"></label>` : ''}</div>
       ${isCardio(ex) || isTimed(ex) ? '' : `<div class="two"><label class="field"><span>Set the weight by</span><select data-x="by" data-id="${esc(id)}">${options([['', 'Automatic'], ...SET_BY(ex)], ex.by || '')}</select></label><span class="mute small" style="align-self:end;margin-bottom:12px">Used in every plan and workout. Automatic follows the kind of lift.</span></div>`}
       <div class="two"><label class="field"><span>Equipment</span><select data-x="eq" data-id="${esc(id)}">${options([['barbell','Barbell'],['dumbbell','Dumbbell'],['machine','Machine'],['cable','Cable'],['bodyweight','Bodyweight'],['timed','Time and weight'],['cardio','Cardio']], ex.eq)}</select></label><label class="field"><span>Smallest jump, ${u()}</span><input data-x="inc" data-id="${esc(id)}" inputmode="decimal" value="${esc(ex.inc || '')}" placeholder="${incOf(ex)}"></label></div>
       <label class="row"><input type="checkbox" data-x="bw" data-id="${esc(id)}" ${ex.bw ? 'checked' : ''}> My bodyweight is part of the load</label>
@@ -711,8 +711,9 @@ Object.assign(SCREENS, {
   settings(){
     const s = set_(), sens = SENS.steady;
     return head('Settings') + `<button class="btn wide gap-below" data-act="exlist">Exercises</button><div class="card"><div class="two"><label class="field"><span>Weight unit</span><select data-s="unit">${options([['lb','Pounds'],['kg','Kilograms']], s.unit)}</select></label><label class="field"><span>Rate effort as</span><select data-s="effort">${options([['rpe','RPE'],['rir','Reps in reserve']], s.effort)}</select></label>
-      <label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label><label class="field"><span>Rest timer</span><select data-s="rest">${options([['sound','Sound'],['quiet','Silent'],['off','Off']], restMode())}</select></label>
-      <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label></div>
+      <label class="field"><span>Weekly sets, low</span><input data-s="low" inputmode="numeric" value="${s.low}"></label><label class="field"><span>Weekly sets, high</span><input data-s="high" inputmode="numeric" value="${s.high}"></label>
+      <label class="field"><span>Rest timer</span><select data-s="rest">${options([['off','Off'],['sound','On, sound'],['quiet','On, silent']], restMode())}</select></label>${restMode() === 'off' ? '' : `<label class="field"><span>Rest, seconds</span><input data-s="restLen" inputmode="numeric" value="${esc(s.restLen || '')}" placeholder="Automatic"></label>`}
+      <label class="field"><span>Barbell weight, ${s.unit}</span><input data-s="bar" inputmode="decimal" value="${esc(s.bar)}"></label></div>
       <label class="field"><span>Lock after the app is in the background for</span><select data-s="lockMin">${options([[1,'1 minute'],[5,'5 minutes'],[30,'30 minutes'],[180,'3 hours']], s.lockMin)}</select></label></div>
       <div class="card"><h3>How your max moves</h3>
       <p class="mute">Goes up when a working set beats it by more than ${fmt(sens.raise * 100)}%. A warm-up or easy set has to beat it by ${fmt(sens.warm * 100)}% and never lowers it. It comes down after ${sens.need} sessions in a row with a best working set more than ${fmt(sens.drop * 100)}% under, and then only halfway. A working set is one rated RPE 6.5 or higher.</p></div>
@@ -1080,8 +1081,10 @@ function onEdit(el, committed){
     save();
   } else if (d.s && committed){
     const s = set_(), k = d.s;
+    if (k === 'rest' && S.active) S.active.rest = null;
     if (k === 'unit') convertUnit(el.value);
     else if (k === 'effort' || k === 'rest') s[k] = el.value;
+    else if (k === 'restLen'){ const n = toNum(el.value); if (n > 0) s.restLen = Math.min(1800, Math.max(5, Math.round(n))); else delete s.restLen; }
     else { const n = toNum(el.value); if (k === 'bodyweight') s.bodyweight = n > 0 ? n : null; else if (n !== '' && (n > 0 || k === 'low')) s[k] = n; if (s.high <= s.low) s.high = s.low + 1; }
     save(); render();
   }

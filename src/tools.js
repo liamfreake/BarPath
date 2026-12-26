@@ -1,18 +1,18 @@
 /* ---------- tools for the lift: rest timer, plates and warm-ups, exercise notes ----------
    and what comes after it: the month's recap and the spreadsheet of every set. */
 
-/* ---- resting ----
-   Ticking a set starts the rest by itself, as long as that kind of set needs (restSeconds in core.js, or the time set on the exercise).
+/* ---- resting: off until it is turned on in Settings ----
+   Ticking a set starts the rest by itself, as long as that kind of set needs (the time set on the exercise, else the one in Settings, else restSeconds in core.js).
    In a superset it starts once every partner has had its set. It lives on the workout, so locking or reloading does not lose it. */
 let restSeen = 0, restRang = 0, restCtx = null;
-const restMode = () => set_().rest || 'sound';
+const restMode = () => set_().rest || 'off';
 const restLeft = r => Math.ceil((r.at + r.len * 1000 - Date.now()) / 1000);
 const doneSets = it => it.sets.filter(x => x.done).length;
 function restStart(i){
   const a = S.active, items = a.items, g = liveGroups(items).find(q => q.includes(i));
   a.rest = null;
   if (restMode() === 'off' || items.every(itemOver) || g.some(m => !itemOver(items[m]) && doneSets(items[m]) < doneSets(items[i]))) return save();
-  const len = Math.max(...g.map(m => { const it = items[m], x = it.sets.filter(q => q.done).pop(); return x ? restSeconds(exOf(it.exId), x, isPower(exOf(it.exId))) : 0; }));
+  const len = Math.max(...g.map(m => { const it = items[m], x = it.sets.filter(q => q.done).pop(); const ex = exOf(it.exId), own = !+ex.rest && !isCardio(ex) && x && !x.warm && +set_().restLen; return x ? own || restSeconds(ex, x, isPower(ex)) : 0; }));
   if (len) a.rest = { at:Date.now(), len };
   if (restMode() === 'sound') try {              /* a phone only allows sound that a tap has set up, so it is readied on the tick; it plays over music rather than stopping it */
     if (navigator.audioSession) navigator.audioSession.type = 'ambient';
