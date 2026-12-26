@@ -16,7 +16,6 @@ function doneText(it){
 }
 const ROLE = c => c >= 1 ? 'primary' : c >= .5 ? 'secondary' : 'minor';
 
-let histBack = null;          /* a workout just brought back by Undo, so its card can slide in */
 SCREENS.summary = id => {
   const s = S.sessions.find(x => x.id === id);
   if (!s) return head('Workout deleted');
@@ -56,9 +55,8 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<div class="swrow ${s.id === histBack ? 'back' : ''}" data-del="delhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
+    return `<div class="swrow" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
   }).join('')}</div><p class="mute swhint">Swipe a workout left or right to delete it.</p>`;
-  histBack = null;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
 };
@@ -109,12 +107,14 @@ Object.assign(ACT, {
       <ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
       <button class="btn pri wide" data-act="summary" data-id="${s.id}">Summary</button><button class="btn wide" data-act="histedit" data-id="${s.id}">Edit sets</button><button class="btn wide" data-act="close">Close</button>`);
   },
-  /* Swiped away in History. The toast's Undo puts it back where it was. */
-  delhist(d){
-    const s = S.sessions.find(x => x.id === d.id); if (!s) return;
-    S.sessions = S.sessions.filter(x => x !== s); save(); render();
-    toast(`${s.name || 'Workout'} deleted.`, () => { if (!S || S.sessions.some(x => x.id === s.id)) return; S.sessions.push(s); S.sessions.sort((a, b) => a.start - b.start); histBack = s.id; save(); render(); });
+  /* Swiped far enough in History: the card stays open on its trash while this is asked, then goes or springs back. */
+  askhist(d, yes, no){
+    const s = S.sessions.find(x => x.id === d.id); if (!s) return no();
+    let gone = false;
+    ask('Delete this workout?', `${s.name || 'Workout'}, ${dstr(s.start)}. It is removed from your history and your maxes are recalculated. This cannot be undone.`, 'Delete workout', () => { gone = true; yes(); });
+    sheetCtx.onClose = () => setTimeout(() => { if (!gone) no(); });
   },
+  delhist(d){ S.sessions = S.sessions.filter(x => x.id !== d.id); save(); render(); },
   histedit(d){ closeSheet(); go('session', d.id); }
 });
 

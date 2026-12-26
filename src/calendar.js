@@ -400,18 +400,23 @@ const endRowSwipe = ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
   if (!s.on) return;
   noClickUntil = Date.now() + 60;
-  const { row, front, bg } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  const { row, front, bg, dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
   front.style.transition = bg.style.transition = T;
-  if (ev.type === 'pointerup' && -s.off >= s.th){
-    front.style.transform = `translateX(${s.dir * 105}%)`; bg.style.width = '100%';
+  const away = () => {
+    front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
     row.style.height = '0'; row.style.paddingTop = row.style.marginTop = row.style.marginBottom = '0'; row.style.opacity = '0';
     setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
-  } else {
+  };
+  const back = () => {
     front.style.transform = ''; bg.style.width = '0';
     setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
-  }
+  };
+  if (ev.type !== 'pointerup' || -s.off < th) return back();
+  if (!row.dataset.ask) return away();
+  front.style.transform = `translateX(${dir * th}px)`; bg.style.width = th + 'px';          /* held open while it asks */
+  ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);
 document.addEventListener('pointercancel', endRowSwipe);

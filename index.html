@@ -382,9 +382,6 @@ td.num{font-size:17px}
 .hswipe .swrow{margin:0 0 8px}.hswipe .swrow:last-child{margin-bottom:0}
 .hswipe .swrow+.swrow{border-top:0;padding-top:0}
 .hswipe .swfront{position:relative;width:100%}
-.hswipe .swrow.back .swfront{animation:histin .34s cubic-bezier(.2,.8,.3,1)}
-@keyframes histin{from{opacity:0;transform:translateX(60%)}}
-#toast button{margin:-6px -6px -6px 12px;padding:8px 10px;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
 .swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
 .hswipe .swbg{left:0;right:auto;justify-content:flex-start;border-radius:var(--r3)}
@@ -1012,9 +1009,10 @@ button.n:active{transform:scale(.92)}
 #fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .5s cubic-bezier(.3,.7,.2,1) backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
 .fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
-.fstage{position:relative;margin:26px 0 14px}
+.fstage{position:relative;margin:46px 0 0}
 .fstage svg{display:block;width:100%;overflow:visible}
-#fin .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:12px}
+#fin .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:12px}
+#fin.pulling,#fin.pulling .fbar{cursor:grabbing}
 #fin .fbar:focus-visible{outline:3px solid #E8C547;outline-offset:6px}
 .fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}.fstage .g{fill:#E8C547;stroke:#B8932A;stroke-width:1}.fstage .clip{fill:#8FD3A6}
 .fshaft{fill:none;stroke:#CBDAE8;stroke-width:5}
@@ -1023,30 +1021,39 @@ button.n:active{transform:scale(.92)}
 .fglow{position:absolute;inset:-70% -20%;background:radial-gradient(closest-side,rgba(143,211,166,.42),rgba(143,211,166,0));animation:finglow .6s cubic-bezier(.2,.8,.3,1) var(--after) backwards}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
-.fburst{position:absolute;left:50%;top:50%;width:0;height:0}
+.fburst{position:absolute;left:50%;top:18%;z-index:1;pointer-events:none;width:0;height:0}
 .fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
-#fin .fname{margin:14px 0 0;color:inherit;font-size:26px;line-height:1.15;overflow-wrap:anywhere;animation:prfade .4s calc(var(--after) + .45s) backwards}
+#fin .fname{margin:4px 0 0;color:inherit;font-size:26px;line-height:1.15;overflow-wrap:anywhere;animation:prfade .4s calc(var(--after) + .85s) backwards}
 #fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--after) backwards}
-.fhero b{display:flex;justify-content:center;font:700 min(96px,calc((100vw - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(116px,calc((100vw - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero b{display:flex;font:inherit}
+/* Figures are thickened and stand on a solid edge, so they read as cut from plate. */
+.fhero,#fin .num b{-webkit-text-stroke:.022em currentColor;text-shadow:0 .022em 0 #A9C1D6,0 .045em 0 #A9C1D6,0 .06em 0 #0E4322,0 .085em .05em rgba(6,38,18,.55)}
+#fin .num{font-family:var(--num);font-weight:700}
+#fin .num:not(.fhero) b{font:700 1.75em/1 var(--num)}
+#fin h2 .num b{font-size:1.4em}
 .reel{display:block;height:1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 90%,transparent);mask:linear-gradient(transparent,#000 12%,#000 90%,transparent)}
 .reel i{display:block;font-style:normal;transform:translateY(calc(var(--n)*-1em))}
 .reel u{display:block;height:1em;text-decoration:none;text-align:center}
 .fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
-.fhero>span{font-size:17px;font-weight:600;color:#CBDAE8}
-.ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;color:inherit;font-weight:600}
-.ffacts,.frecs,.frec,.fstreak,.fgo{animation:prfade .4s var(--d) backwards}
+.fhero>span{font-size:.42em;color:#CBDAE8;text-shadow:none}
+.ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin:16px 0 0}
+.ffacts>div{animation:finhit .45s cubic-bezier(.2,1.4,.4,1) var(--d) backwards}
+.ffacts .num{display:block;font-size:min(21px,5.2vw);white-space:nowrap}
+.ffacts small{display:block;margin-top:5px;font-size:13px;color:#CBDAE8}
+.frecs,.frec,.fgo{animation:prfade .4s var(--d) backwards}
 .frecs{margin-top:18px;text-align:left}
 #fin h2{margin:0 0 2px;color:#E8C547;font-size:24px}
 .frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(203,218,232,.35)}
 .frec small{display:block;font-size:13px;color:#CBDAE8}
-.frec b.num{font:700 24px var(--num);white-space:nowrap}
-.fstreak{margin:14px 0 0;color:inherit;font-weight:600}
-.fstreak.up{color:#E8C547}
+.frec .num{font-size:19px;white-space:nowrap}
 #fin .fgo{width:100%;margin-top:22px;min-height:52px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:17px}
-#fin .fgo:active{background:#CBDAE8}
+#fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
+@media (hover:hover){#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
+#fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
 #fin .fgo:focus-visible{outline:3px solid #E8C547;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin .fhero{margin-top:4px}.fhero b{font-size:min(66px,calc((100vw - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:8px;font-size:22px}}
+@media (max-height:700px){.fstage{max-width:290px;margin:36px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(76px,calc((100vw - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:4px;font-size:22px}}
 @keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
@@ -1063,6 +1070,7 @@ button.n:active{transform:scale(.92)}
 @media (max-width:359px){.stats.sum:not(.four){gap:6px}.stats.sum:not(.four) .card{padding:9px 7px}.stats.sum:not(.four) b{font-size:17px}.stats.sum:not(.four) .mute{font-size:11.5px;white-space:nowrap}}
 /* Done is always the largest button on its screen (set by the user). */
 .btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}
+#fin h2 .num b{text-shadow:0 .022em 0 #B8932A,0 .045em 0 #B8932A,0 .06em 0 #0E4322}
 </style>
 </head>
 <body>
@@ -2870,11 +2878,7 @@ const effortName = () => set_().effort === 'rir' ? 'RIR' : 'RPE';
 const effortLabel = rpe => set_().effort === 'rir' ? fmt(10 - rpe) : fmt(rpe);
 
 /* ---------- small UI helpers ---------- */
-function toast(msg, undo){          /* `undo` adds a button that takes it back, and leaves the message up longer */
-  const t = $('#toast'); t.textContent = msg; clearTimeout(t._t); t._undo = undo || null;
-  if (undo) t.insertAdjacentHTML('beforeend', '<button data-act="toastundo">Undo</button>');
-  t._t = setTimeout(() => { t.textContent = ''; t._undo = null; }, undo ? 7000 : 3200);
-}
+function toast(msg){ const t = $('#toast'); t.textContent = msg; clearTimeout(t._t); t._t = setTimeout(() => t.textContent = '', 3200); }
 let sheetCtx = null;
 let sheetTimer = 0;
 /* A pop-up rises and fades in, and fades out when it closes. Redrawing the one that is open does not replay the opening. */
@@ -3249,9 +3253,8 @@ function finish(){
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
-    const streak = weekStreak(S, mainPlan(), today()).current;
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a, streak);
+    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a);
   }, false);
 }
 
@@ -3471,7 +3474,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 1685116</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 57e75a4</p>`;
   }
 });
 
@@ -3764,7 +3767,6 @@ const ACT = {
     if (!e){ e = { id:'c_' + uid(), name, eq, m:eq === 'cardio' ? {} : m, bw:eq === 'bodyweight' }; S.exercises.push(e); cache.clear(); save(); }
     const f = sheetCtx.fn; closeSheet(); f(e.id);
   },
-  toastundo(){ const t = $('#toast'), f = t._undo; t.textContent = ''; t._undo = null; if (f) f(); },
   delsession(d){ ask('Delete this workout?', 'It is removed from your history and your maxes are recalculated. This cannot be undone.', 'Delete workout', () => { S.sessions = S.sessions.filter(s => s.id !== d.id); save(); back(); }); },
   setmax(d){
     sheet(`<h2>Set max</h2><p class="mute">The estimate restarts from this number and keeps adjusting from your next sets.</p><label class="field"><span>${exOf(d.id).bw ? 'Total load including bodyweight' : '1 rep max'}, ${u()}</span><input id="mv" inputmode="decimal"></label><button class="btn pri wide" data-act="savemax" data-id="${esc(d.id)}">Save max</button><button class="btn wide" data-act="close">Cancel</button>`);
@@ -4539,18 +4541,23 @@ const endRowSwipe = ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
   if (!s.on) return;
   noClickUntil = Date.now() + 60;
-  const { row, front, bg } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  const { row, front, bg, dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
   front.style.transition = bg.style.transition = T;
-  if (ev.type === 'pointerup' && -s.off >= s.th){
-    front.style.transform = `translateX(${s.dir * 105}%)`; bg.style.width = '100%';
+  const away = () => {
+    front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
     row.style.height = '0'; row.style.paddingTop = row.style.marginTop = row.style.marginBottom = '0'; row.style.opacity = '0';
     setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
-  } else {
+  };
+  const back = () => {
     front.style.transform = ''; bg.style.width = '0';
     setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
-  }
+  };
+  if (ev.type !== 'pointerup' || -s.off < th) return back();
+  if (!row.dataset.ask) return away();
+  front.style.transform = `translateX(${dir * th}px)`; bg.style.width = th + 'px';          /* held open while it asks */
+  ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);
 document.addEventListener('pointercancel', endRowSwipe);
@@ -5587,7 +5594,6 @@ function doneText(it){
 }
 const ROLE = c => c >= 1 ? 'primary' : c >= .5 ? 'secondary' : 'minor';
 
-let histBack = null;          /* a workout just brought back by Undo, so its card can slide in */
 SCREENS.summary = id => {
   const s = S.sessions.find(x => x.id === id);
   if (!s) return head('Workout deleted');
@@ -5627,9 +5633,8 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<div class="swrow ${s.id === histBack ? 'back' : ''}" data-del="delhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
+    return `<div class="swrow" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
   }).join('')}</div><p class="mute swhint">Swipe a workout left or right to delete it.</p>`;
-  histBack = null;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
 };
@@ -5680,12 +5685,14 @@ Object.assign(ACT, {
       <ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
       <button class="btn pri wide" data-act="summary" data-id="${s.id}">Summary</button><button class="btn wide" data-act="histedit" data-id="${s.id}">Edit sets</button><button class="btn wide" data-act="close">Close</button>`);
   },
-  /* Swiped away in History. The toast's Undo puts it back where it was. */
-  delhist(d){
-    const s = S.sessions.find(x => x.id === d.id); if (!s) return;
-    S.sessions = S.sessions.filter(x => x !== s); save(); render();
-    toast(`${s.name || 'Workout'} deleted.`, () => { if (!S || S.sessions.some(x => x.id === s.id)) return; S.sessions.push(s); S.sessions.sort((a, b) => a.start - b.start); histBack = s.id; save(); render(); });
+  /* Swiped far enough in History: the card stays open on its trash while this is asked, then goes or springs back. */
+  askhist(d, yes, no){
+    const s = S.sessions.find(x => x.id === d.id); if (!s) return no();
+    let gone = false;
+    ask('Delete this workout?', `${s.name || 'Workout'}, ${dstr(s.start)}. It is removed from your history and your maxes are recalculated. This cannot be undone.`, 'Delete workout', () => { gone = true; yes(); });
+    sheetCtx.onClose = () => setTimeout(() => { if (!gone) no(); });
   },
+  delhist(d){ S.sessions = S.sessions.filter(x => x.id !== d.id); save(); render(); },
   histedit(d){ closeSheet(); go('session', d.id); }
 });
 
@@ -5817,7 +5824,7 @@ if (typeof document !== 'undefined' && typeof matchMedia !== 'undefined'){
 }
 /* ---------- finishing a workout ----------
    The screen fills with green, a bar is loaded plate by plate, clipped, chalked and driven up to lockout, where confetti goes off.
-   Then what was done: volume counting up, records, the week streak. A tap skips to the end; the button lifts the green away from
+   Then what was done: volume counting up, time, sets, records. A tap skips to the end; the button lifts the green away from
    the summary, which is already open underneath.
    Easter egg: what is on the bar comes from the workout's volume (FIN_TIERS). More volume, more plates: the bar bends further and
    goes up slower, and the top one is gold. Nothing says so until you tap the bar, which does another rep and tells you. */
@@ -5833,36 +5840,37 @@ function finTier(vol, unit){
 }
 let finRun = null;
 
-/* The bar, moved by a small simulation: it is a spring that bends with what is on it and how hard it is being pushed, so it sags as
-   each plate lands, bows on the drive and whips at lockout. `at(t)` draws it `t` seconds in; `rest()` draws it held still. */
+/* The bar. It bends like a spring with what is on it and how hard it is being pushed, so it sags as each plate lands, bows on the
+   drive and whips at lockout. A moment after lockout it is let go and becomes a rigid body: it falls, bounces and settles on its
+   plates just above the workout's name. From then on it can be pulled (`grab`, `pull`, `drop`): the hand is a spring with a limited
+   reach, so a heavier bar comes up less and slower, and pulling away from the middle turns it about the plates still on the floor.
+   `at(t)` draws it `t` seconds in; `rest()` puts it down at once. Lengths are drawing units (the bar is 304 long), y points down. */
+const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64;
 function finBar(tier){
   const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
   const T0 = .42, plates = [];
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .1 });
-  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, LOW = 150, DEEP = 172;
+  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, LOW = 150, DEEP = 172, UP = -40, free = lock + .7;
+  const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
   const prog = p => { const f = Math.max(0, Math.min(1, p)) * 100, i = Math.min(99, Math.floor(f)); return (sum[i] + (sum[i + 1] - sum[i]) * (f - i)) / sum[100]; };
   const ease = p => p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p);
-  let kick = null;
-  const height = t => {
-    let y = t < dip ? LOW : t < drive ? LOW + (DEEP - LOW) * ease((t - dip) / .3) : t < lock ? DEEP * (1 - prog((t - drive) / D)) : -9 * Math.exp(-7 * (t - lock)) * Math.sin(15 * (t - lock));
-    if (kick != null && t > kick && t < kick + .62) y += 16 * Math.pow(Math.sin(Math.PI * (t - kick) / .62), 2);
-    return y;
-  };
-  const sag = (.5 + tier.k * .62) / n, dt = 1 / 240;
-  let el = null, now = 0, b = 0, v = 0;
+  const height = t => t < dip ? LOW : t < drive ? LOW + (DEEP - LOW) * ease((t - dip) / .3) : t < lock ? UP + (DEEP - UP) * (1 - prog((t - drive) / D)) : UP - 9 * Math.exp(-7 * (t - lock)) * Math.sin(15 * (t - lock));
+  const sag = (.5 + tier.k * .62) / n, dt = 1 / 960;
+  let el = null, now = 0, b = 0, v = 0, body = null, hand = null, hits = [{ t:lock, a:1.5 + tier.k * .6 }], onHit = null;
   const q = s => el.querySelector(s);
-  const html = `<svg viewBox="-160 -62 320 124"><circle class="fring" r="60"/>
+  const html = `<svg viewBox="-160 -58 320 112"><g transform="translate(0 ${UP})"><circle class="fring" r="60"/></g>
     <g class="fchalk" transform="translate(0 ${LOW})">${[-46, 46].map(gx => Array.from({ length:7 }, (_, k) => `<circle cx="${gx}" r="${3 + k % 3 * 1.6}" style="--x:${Math.round(Math.cos(k * .9) * (14 + k * 2))}px;--y:${-Math.round(8 + (k * 37 % 22))}px;--d:${Math.round(dip * 1000 - 190 + k * 14)}ms"/>`).join('')).join('')}</g>
     <g class="frig"><path class="fshaft"/>${[-1, 1].map(() => `<g class="fend"><rect class="shaft" x="-2" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="0" y="-4" width="76" height="8" rx="2"/>${plates.map(p => `<rect class="${p.c}" y="${-p.h / 2}" width="${p.w}" height="${p.h}" rx="${p.c === 'clip' ? 1.5 : 3}"/>`).join('')}</g>`).join('')}</g></svg>`;
   function draw(t){
     const c = b / 22500, yi = c * 76 * 76, deg = Math.atan(2 * c * 76) * 180 / Math.PI;        /* a parabola between the collars, straight sleeves outside */
-    const p = (t - drive) / D, shake = p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
-    q('.frig').setAttribute('transform', `translate(${shake.toFixed(2)} ${height(t).toFixed(2)})`);
+    const p = (t - drive) / D, at_ = body || { x:0, y:height(t), a:0 }, shake = p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
+    q('.frig').setAttribute('transform', `translate(${(shake + at_.x).toFixed(2)} ${at_.y.toFixed(2)}) rotate(${(at_.a * 180 / Math.PI).toFixed(3)})`);
     q('.fshaft').setAttribute('d', `M-77 ${yi.toFixed(2)}Q0 ${(-yi).toFixed(2)} 77 ${yi.toFixed(2)}`);
     el.querySelectorAll('.fend').forEach((g, side) => {
       g.setAttribute('transform', `${side ? '' : 'scale(-1 1) '}translate(76 ${yi.toFixed(2)}) rotate(${deg.toFixed(2)})`);
@@ -5872,60 +5880,91 @@ function finBar(tier){
         r.setAttribute('opacity', Math.max(0, Math.min(1, f * 4)).toFixed(2));
       });
     });
-    const s = q('svg'), jolt = t > lock ? (1.5 + tier.k * .6) * Math.exp(-9 * (t - lock)) * Math.cos((t - lock) * 60) : 0;
+    const s = q('svg'), jolt = hits.reduce((sum_, h) => sum_ + (t > h.t ? h.a * Math.exp(-9 * (t - h.t)) * Math.cos((t - h.t) * 60) : 0), 0);
     s.style.transform = Math.abs(jolt) > .05 ? `translateY(${jolt.toFixed(2)}px)` : '';
+  }
+  /* One step of the free bar: its weight, the hand if it is held, and the floor pushing up under each edge of the plates. */
+  function move(){
+    const o = body, sin = Math.sin(o.a), cos = Math.cos(o.a);
+    let fx = 0, fy = mass * FIN_G, tq = 0, down = 0;
+    o.lift = 0;
+    if (hand){
+      const px = hand.at * cos, py = hand.at * sin, hx = FIN_HAND * .5 * (hand.x - o.x - px) - 14 * (o.vx - o.w * py), hy = FIN_HAND * (hand.y - o.y - py) - 16 * (o.vy + o.w * px);
+      fx += hx; fy += hy; tq += px * hy - py * hx; o.lift = Math.max(0, -hy);
+    }
+    for (const side of [-1, 1]) for (const e of edge){
+      const px = side * e * cos - R * sin, py = side * e * sin + R * cos, deep = o.y + py - FIN_FLOOR;
+      if (deep <= 0) continue;
+      const vy = o.vy + o.w * px, vx = o.vx - o.w * py, N = Math.max(0, mass * (6000 * deep + 26 * vy)), rub = -.6 * N * Math.max(-1, Math.min(1, vx / 12));
+      fy -= N; fx += rub; tq += -px * N - py * rub; down++;
+      if (vy > 130 && now - o.hit > .12){ o.hit = now; const f = Math.min(1, vy / 420); hits = hits.filter(h => now - h.t < 1).concat({ t:now, a:f * (1.2 + tier.k * .7) }); v += f * (2 + tier.k * 1.6) * 9; if (onHit) onHit(f); }
+    }
+    o.vx += (fx / mass - o.vx * .6 - Math.max(0, Math.abs(o.x) - 34) * Math.sign(o.x) * 220) * dt; o.vy += fy / mass * dt; o.w += (tq / turn - o.w * 1.2) * dt;
+    o.x += o.vx * dt; o.y += o.vy * dt; o.a += o.w * dt; o.down = down;
   }
   function at(t){
     if (t - now > 6) now = t - .01;
     while (now < t){
-      const on = plates.slice(0, n).filter(m => now >= m.in + slide).length;
-      const acc = -(height(now + .008) - 2 * height(now) + height(now - .008)) / 6.4e-5;
-      const want = sag * on * (1 + Math.max(-4, Math.min(4.5, acc / 1100)));
+      let want;
+      if (now >= free && !body) body = { x:0, y:height(now), a:0, vx:0, vy:0, w:0, hit:-1, down:0, lift:0 };
+      if (body){ move(); want = sag * n * Math.min(2.2, body.lift / (mass * FIN_G)) * (hand ? 1 - Math.abs(hand.at) / 190 : 0); }      /* it only sags where it is held up */
+      else {
+        const on = plates.slice(0, n).filter(m => now >= m.in + slide).length;
+        const acc = -(height(now + .008) - 2 * height(now) + height(now - .008)) / 6.4e-5;
+        want = sag * on * (1 + Math.max(-4, Math.min(4.5, acc / 1100)));
+      }
       v += ((want - b) * 620 - v * 7.5) * dt; b += v * dt; now += dt;
     }
     draw(t);
   }
-  return { html, plates, lock, land:plates.map(m => m.in + slide), calm:lock + 1.8, mount(e){ el = e; at(0); }, at,
-    rest(){ now = lock + 30; b = sag * n; v = 0; kick = null; draw(now); return now; },
-    rep(){ kick = now; } };
+  return { html, plates, lock, land:plates.map(m => m.in + slide), mount(e, hit){ el = e; onHit = hit; at(0); }, at,
+    get time(){ return now; }, get body(){ return body; }, get held(){ return !!hand; },
+    still:() => !!body && !hand && now > lock + 1.8 && body.down > 1 && Math.abs(body.vy) + Math.abs(body.vx) + Math.abs(body.w) * 90 < 1.2 && Math.abs(b) + Math.abs(v) * .02 < .06,
+    rest(){ now = Math.max(now, lock + 30); b = v = 0; hand = null; hits = []; body = { x:0, y:home, a:0, vx:0, vy:0, w:0, hit:now, down:4, lift:0 }; draw(now); },
+    hop(){ if (body && !hand){ body.vy = -Math.sqrt(2 * FIN_G * (5 + 34 / mass)); body.hit = now; } },
+    /* Take hold where the pointer is; the hand then moves with the pointer, no further than its reach. */
+    grab(x, y){ if (!body) return false; const a = Math.max(-150, Math.min(150, (x - body.x) * Math.cos(body.a) + (y - body.y) * Math.sin(body.a))); hand = { at:a, x0:body.x + a * Math.cos(body.a), y0:body.y + a * Math.sin(body.a), px:x, py:y }; hand.x = hand.x0; hand.y = hand.y0; return true; },
+    pull(x, y){ if (!hand) return; const dx = x - hand.px, dy = y - hand.py, far = Math.hypot(dx, dy), k = far > FIN_REACH ? FIN_REACH / far : 1; hand.x = hand.x0 + dx * k; hand.y = hand.y0 + dy * k; },
+    drop(){ hand = null; } };
 }
 
 /* What the finish screen says. `prev` is the last time this same workout was done. */
-function finFacts(s, streakBefore){
+function finFacts(s){
   const by = exMap(), vol = Math.round(sessionVolume(by, s)), rank = { max:0, weight:1, reps:2 }, seen = new Set();
   const records = sessionRecords(by, S.sessions, s).sort((a, b) => rank[a.kind] - rank[b.kind]).filter(r => !seen.has(r.exId) && seen.add(r.exId));
   const prev = [...S.sessions].reverse().find(o => o.id !== s.id && o.start < s.start && (s.workoutId ? o.workoutId === s.workoutId : s.name !== 'Open workout' && o.name === s.name));
-  const more = prev && vol ? vol - Math.round(sessionVolume(by, prev)) : 0, streak = weekStreak(S, mainPlan(), today()).current;
-  return { vol, records, more, streak, up:streak > streakBefore };
+  const more = prev && vol ? vol - Math.round(sessionVolume(by, prev)) : 0;
+  return { vol, records, more };
 }
-function finShow(s, streakBefore){
+function finShow(s){
   finClose(false);
-  const f = finFacts(s, streakBefore), sets = sets_(s);
+  const f = finFacts(s), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const bits = Array.from({ length:30 + tier.k * 7 }, (_, k) => {
     const a = -Math.PI * (.08 + .84 * Math.random()), r = 130 + tier.k * 8 + Math.random() * 200;
     return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${Math.round(Math.random() * 900 - 450)}deg;--d:${after + Math.round(Math.random() * 90)}ms;--c:${C[k % C.length]};${k % 4 ? '' : 'border-radius:50%'}"></i>`;
   }).join('');
-  const hero = f.vol ? [f.vol, u() + ' lifted'] : [sets, sets === 1 ? 'set done' : 'sets done'];
+  const hero = f.vol ? [f.vol, u()] : [sets, sets === 1 ? 'set' : 'sets'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
-  const facts = [span_(minutes(s)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
+  const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
+  const secs = Math.max(0, Math.round((s.end - s.start) / 1000));
+  const facts = [[secs < 60 ? `${secs} sec` : span_(Math.floor(secs / 60)), 'Time'], f.vol ? [String(sets), sets === 1 ? 'Set' : 'Sets'] : null, f.more > 0 ? [`+${big(f.more)} ${u()}`, 'On last time'] : null].filter(Boolean);
   let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms`;
   el.innerHTML = `<div class="fin">
     <div class="fstage"><div class="fglow" aria-hidden="true"></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
-    <p class="fhero num"><b data-fin="${hero[0]}" role="text" aria-label="${big(hero[0])}" style="--len:${big(hero[0]).length}">${finReels(big(hero[0]))}</b><span>${esc(hero[1])}</span></p>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
-    <p class="ffacts" ${later()}>${facts.map(t => `<span>${esc(t)}</span>`).join('')}</p>
-    ${f.records.length ? `<div class="frecs" ${later()}><h2>${f.records.length} new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><b class="num">${whole(r.value)} ${u()}</b></div>`).join('')}</div>` : ''}
-    ${f.streak ? `<p class="fstreak ${f.up ? 'up' : ''}" ${later()}>${f.streak} week streak${f.up ? ', up one' : ''}</p>` : ''}
+    <p class="fhero num" role="text" aria-label="${big(hero[0])} ${esc(hero[1])}" style="--len:${big(hero[0]).length + .5 + hero[1].length * .42}"><b data-fin="${hero[0]}">${finReels(big(hero[0]))}</b><span aria-hidden="true">${esc(hero[1])}</span></p>
+    <div class="ffacts">${facts.map(([t, l]) => `<div ${later()}><span class="num">${thick(t)}</span><small>${l}</small></div>`).join('')}</div>
+    ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
   document.body.appendChild(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
   finRun = { el, bar, tier, timers:[], end:false, name:s.name };
-  bar.mount(el.querySelector('.fbar'));
+  bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
   bar.land.forEach((t, k) => at(t * 1000, () => buzz(k === bar.land.length - 1 ? 14 : 8)));
@@ -5934,7 +5973,7 @@ function finShow(s, streakBefore){
   /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
   reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
   at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.parentNode.classList.add('land'); buzz(16); });
-  finPlay(run, 0);
+  finPlay(run);
   at(d + 150, () => { run.end = true; });
 }
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
@@ -5942,34 +5981,52 @@ const finReels = t => { let k = 0; return [...t].map(c => {
   if (!/\d/.test(c)) return `<span aria-hidden="true">${esc(c)}</span>`;
   const n = 10 * (1 + Math.min(3, k++)) + +c; return `<span class="reel" aria-hidden="true"><i style="--n:${n}">${Array.from({ length:n + 1 }, (_, i) => `<u>${i % 10}</u>`).join('')}</i></span>`;
 }).join(''); };
-/* Runs the bar from `t` seconds until it has settled. */
-function finPlay(run, t){
-  const s0 = performance.now() - t * 1000, id = run.play = {}, till = Math.max(run.bar.calm, t + 2.2);
+/* Runs the bar until it has settled on the floor. Safe to call while it is already running. */
+function finPlay(run){
+  if (run.play) return;
+  const id = run.play = {}; let last = performance.now();
   const tick = now => {
     if (finRun !== run || run.play !== id) return;
-    const at = Math.max(t, (now - s0) / 1000); run.bar.at(at); run.t = at;
-    if (at < till) requestAnimationFrame(tick); else run.t = run.bar.rest();
+    run.bar.at(run.bar.time + Math.min(.05, Math.max(0, (now - last) / 1000))); last = now;
+    if (run.bar.still()) run.play = null; else requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
-/* The easter egg: tap the bar for another rep, and for what is on it. Tap again for the workout's name. */
+/* Pulling the bar, with the mouse or a finger. A press that does not move is a tap. */
+const finPoint = (r, ev) => { const q = r.el.querySelector('.fbar').getBoundingClientRect(), k = 320 / q.width; return [(ev.clientX - q.left) * k - 160, (ev.clientY - q.top) * k - 58]; };
+document.addEventListener('pointerdown', ev => {
+  const r = finRun; if (!r || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest('.fbar')) return;
+  r.pull = { id:ev.pointerId, x:ev.clientX, y:ev.clientY, from:finPoint(r, ev), on:false }; r.pulled = false;
+});
+document.addEventListener('pointermove', ev => {
+  const r = finRun, p = r && r.pull; if (!p || ev.pointerId !== p.id) return;
+  if (!p.on){
+    if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5 || !r.bar.grab(...p.from)) return;
+    p.on = r.pulled = true; r.el.classList.add('pulling');
+    try { r.el.querySelector('.fbar').setPointerCapture(p.id); } catch (e) {}
+  }
+  r.bar.pull(...finPoint(r, ev)); finPlay(r);
+});
+const finLetGo = ev => { const r = finRun; if (!r || !r.pull || ev.pointerId !== r.pull.id) return; r.pull = null; r.bar.drop(); r.el.classList.remove('pulling'); };
+document.addEventListener('pointerup', finLetGo);
+document.addEventListener('pointercancel', finLetGo);
+/* The easter egg: tap the bar and it hops, and says what is on it. Tap again for the workout's name. */
 function finTap(){
   const r = finRun; if (!r) return;
+  if (r.pulled){ r.pulled = false; return; }          /* the end of a pull, not a tap */
   if (!r.end) return finSkip();
   const el = r.el.querySelector('.fname'), t = r.tier; r.egg = !r.egg;
   el.textContent = !r.egg ? r.name : t.next ? `${t.load} ${u()} on the bar. ${t.next.load} at ${big(t.next.at)} ${u()}.` : `${t.load} ${u()} on the bar. Every plate in the gym.`;
   el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap');
   if (lvReduced.matches) return;
-  if (navigator.vibrate) try { navigator.vibrate([10, 260, 24]); } catch (e) {}
-  if (r.t == null) r.t = r.bar.rest();
-  r.bar.rep(); finPlay(r, r.t);
+  r.bar.hop(); finPlay(r);
 }
 /* Straight to the end: everything in place, nothing moving. */
 function finSkip(){
   const r = finRun; if (!r || r.end) return;
   r.end = true; r.timers.forEach(clearTimeout); r.el.classList.add('still');
   r.el.querySelectorAll('.reel i').forEach(x => x.getAnimations().forEach(y => y.cancel()));          /* the digits rest on the real number */
-  r.play = null; r.t = r.bar.rest();
+  r.play = null; r.bar.rest();
 }
 function finClose(animate = true){
   const r = finRun; if (!r) return;
