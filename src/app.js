@@ -481,10 +481,11 @@ function finish(){
   a.items.forEach(it => it.sets.forEach(x => x.done ? done++ : open++));
   if (!done) return ask('Nothing logged yet', 'No set is marked done, so there is nothing to save.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going');
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
+    const was = JSON.parse(JSON.stringify(a));          /* as it stood, so Back on the finish screen can reopen it */
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; render(); setY(0); finShow(a);          /* the summary opens from History only */
+    save(); trail = []; view = { name:'train' }; render(); setY(0); finShow(a, was);          /* the summary opens from History only */
   }, false);
 }
 

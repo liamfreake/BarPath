@@ -130,7 +130,7 @@ function finSplit(f, d){
 /* How wide the big line is, in its own font size, so it can be made as large as fits. A volume is centred without its unit, so the unit counts on both sides. */
 const finWide = (words, vol) => (vol ? words[0].replace(/\D/g, '').length * .48 + words[0].replace(/\d/g, '').length * .24 + 1.12
   : words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length * .5 + (k ? .3 : 0) : w.length * .21) + (k ? .1 : 0), 0)).toFixed(2);
-function finShow(s){
+function finShow(s, was){          /* `was`: the workout as it stood before it was finished */
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000), show = after + 1000;          /* lockout; the numbers come once the headline and the bar have shrunk into place */
@@ -156,12 +156,12 @@ function finShow(s){
     ${finSplit(f, d += 130)}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
-    <button class="btn ftop fback" data-act="finback" aria-label="Back" title="Back" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
+    <button class="btn ftop fback" data-act="finback" aria-label="Back to the lift" title="Back to the lift" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
   document.body.appendChild(el);
   finGround(el);
   if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
-  finRun = { el, bar, tier, timers:[], end:false, name:s.name, card:{ cheer, name:s.name, words, facts, muscles:f.muscles, moves:f.moves, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
+  finRun = { el, bar, tier, timers:[], end:false, name:s.name, id:s.id, was, card:{ cheer, name:s.name, words, facts, muscles:f.muscles, moves:f.moves, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
   bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
@@ -313,8 +313,13 @@ ACT.finbar = finTap;
 /* Share: the result as a picture, handed to the phone's share sheet, or saved where there is none. */
 const FIN_SHARE = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const FIN_BACK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
-/* Back and Done both leave for Train, which is waiting underneath. The workout is already saved. */
-ACT.finback = () => ACT.finclose();
+/* Back takes the workout out of history again and reopens the lift as it was, unticked sets and all. Finishing again saves it once.
+   Done leaves for Train, which is waiting underneath. */
+ACT.finback = () => {
+  const r = finRun; if (!r) return; if (!r.end) return finSkip();
+  if (r.was && !S.active){ S.sessions = S.sessions.filter(x => x.id !== r.id); S.active = r.was; save(); trail = []; view = { name:'train' }; go('live'); }
+  finClose();
+};
 async function finCard(c){
   const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
   try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
