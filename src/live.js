@@ -72,6 +72,7 @@ function liveGo(i, dir, small, from){
 function liveTicked(i, j, on){
   const items = S.active.items, it = items[i];
   if (on && it.skip){ it.skip = false; save(); }                  /* logging a set brings a skipped exercise back */
+  if (on) restStart(i); else S.active.rest = null;
   liveFlash = on ? [{ k:liveKey(it), j, cls:'pop' }] : [];
   if (on && navigator.vibrate) try { navigator.vibrate(itemOver(it) ? [10, 60, 14] : 10); } catch (e) {}     /* a light tap; a double one when the exercise is finished */
   render();
@@ -207,7 +208,8 @@ function liveNow(it, bump){
     else big = `${w !== '' && w != null ? `${fmt(+w)}<small>${u()}</small><i>×</i>` : ''}${r !== '' && r != null ? esc(r) : '-'}${w === '' || w == null ? '<small>reps</small>' : ''}`;
     if (!isTimed(ex)) how = howText(t).replace(/^ : /, '');
   }
-  return `<div class="lvnow ${bump ? 'bump' : ''}"><span class="k">${label}</span><b>${big}</b>${how ? `<span class="how">${esc(how)}</span>` : ''}</div>`;
+  const tap = weighed(it);              /* tapping the weight shows its plates and a warm-up */
+  return `<${tap ? 'button data-act="livewt" aria-haspopup="dialog"' : 'div'} class="lvnow ${bump ? 'bump' : ''}"><span class="k">${label}</span><b>${big}${tap ? '<span class="chev" aria-hidden="true">›</span>' : ''}</b>${how ? `<span class="how">${esc(how)}</span>` : ''}</${tap ? 'button' : 'div'}>`;
 }
 function liveRows(it, i, arrive){
   const ex = exOf(it.exId), cardio = isCardio(ex), timed = isTimed(ex), k = liveKey(it);
@@ -240,7 +242,7 @@ function liveSlide(i, bump){
   return `<div class="lvslide" data-k="${liveKey(it)}">
       <div class="lvkick"><span>${kick}</span><button class="lvnav" data-act="liveprev" aria-label="Previous exercise" ${gi < 1 ? 'disabled' : ''}>${lvIcon('left')}</button><button class="lvnav" data-act="livenext" aria-label="Next exercise" ${gi >= groups.length - 1 ? 'disabled' : ''}>${lvIcon('right')}</button></div>
       <button class="lvtitle" data-act="exercise" data-id="${esc(ex.id)}" aria-label="${esc(ex.name)}, view details">${esc(ex.name)}<span class="chev" aria-hidden="true">›</span></button>
-      ${mates}${rx ? `<p class="lvrx">${esc(rx)}</p>` : ''}${last ? `<p class="lvlast">${esc(last)}</p>` : ''}
+      ${mates}${rx ? `<p class="lvrx">${esc(rx)}</p>` : ''}${last ? `<p class="lvlast">${esc(last)}</p>` : ''}${ex.note ? `<button class="lvnote" data-act="note" data-id="${esc(ex.id)}" aria-label="Note: ${esc(ex.note)}. Edit">${esc(ex.note)}</button>` : ''}
       ${liveNow(it, bump)}
       <div class="lvsets">${liveRows(it, i, bump)}<button class="lvadd" data-act="addset" data-i="${i}">${lvIcon('plus')}<span>Add set</span></button></div>
     </div>`;
@@ -287,8 +289,8 @@ function liveScreen(){
     const groupOpen = g.some(m => !itemOver(items[m]));
     const prim = all ? 'finish' : groupOpen || it.skip ? 'all' : 'ahead', swap = prim !== primWas && !enter; primWas = prim;
     acts = all
-      ? `<div class="lvacts">${it.skip ? `<button class="lvbtn" data-act="liveskip">${lvIcon('undo')}<span>Unskip</span></button>` : ''}<button class="lvbtn pri fin ${swap ? 'swap' : ''}" data-act="finish">${lvIcon('flag')}<span>Finish workout</span></button></div>`
-      : `<div class="lvacts">
+      ? `<div class="lvacts">${restBar()}${it.skip ? `<button class="lvbtn" data-act="liveskip">${lvIcon('undo')}<span>Unskip</span></button>` : ''}<button class="lvbtn pri fin ${swap ? 'swap' : ''}" data-act="finish">${lvIcon('flag')}<span>Finish workout</span></button></div>`
+      : `<div class="lvacts">${restBar()}
         <button class="lvbtn" data-act="liveskip" ${itemDone(it) ? 'disabled' : ''}>${lvIcon(it.skip ? 'undo' : 'skip')}<span>${it.skip ? 'Unskip' : 'Skip'}</span></button>
         <button class="lvbtn" data-act="livereplace">${lvIcon('swap')}<span>Replace</span></button>
         ${prim === 'all' ? `<button class="lvbtn pri ${swap ? 'swap' : ''}" data-act="liveall">${lvIcon('all')}<span>Complete all sets</span></button>` : `<button class="lvbtn pri ${swap ? 'swap' : ''}" data-act="liveahead">${lvIcon('right')}<span>Next exercise</span></button>`}
@@ -302,7 +304,7 @@ function liveAfter(){
   const lv = $('#app .lv');
   /* The bottom tab bar slides away while lifting and back when leaving. The bar was just redrawn, so settle it where it was first. */
   if (!!lv !== document.body.classList.contains('on-live')){ const nav = $('nav'); if (nav) nav.getBoundingClientRect(); }
-  document.body.classList.toggle('on-live', !!lv);
+  document.body.classList.toggle('on-live', !!lv); wakeKeep();
   liveFlash = [];
   if (!lv){ liveShown = null; liveMove = null; liveWasAll = false; return; }
   const fills = lv.querySelectorAll('.lvbar i[data-to]');
@@ -416,7 +418,7 @@ function liveMenu(){
   sheet(`<h2>${esc(a.name)}</h2><p class="mute lvmeta">${clock(Date.now() - a.start)} so far${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>
     ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow swrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''} ${ovNew.includes(liveKey(x)) ? 'paired' : ''}" data-ritem="${i}" data-rkind="live" data-i="${i}" data-ask="ovask" data-del="ovrm"><div class="swbg" aria-hidden="true">${TRASH}</div>
       <div class="swfront"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" ${i === cur ? 'aria-current="true"' : ''}>${name(x, i)}<span class="mute">${status(x)}</span></button><button class="ovmore" data-act="ovmore" data-i="${i}" aria-expanded="false" aria-label="Options for ${esc(exOf(x.exId).name)}">${lvIcon('more')}</button></div>
-      <div class="ovopts" inert><div><div class="ovbtns">${items.length > 1 ? `<button class="btn" data-act="ovsuper" data-i="${i}">Superset</button>` : ''}${tags[i] ? `<button class="btn" data-act="ovleave" data-i="${i}">Break superset</button>` : ''}<button class="btn bad" data-act="ovdel" data-i="${i}">Remove</button></div></div></div></div>`).join('')}</div><p class="mute swhint ovhint">Swipe left to remove. Drag to move.</p>` : ''}
+      <div class="ovopts" inert><div><div class="ovbtns">${items.length > 1 ? `<button class="btn" data-act="ovsuper" data-i="${i}">Superset</button>` : ''}${tags[i] ? `<button class="btn" data-act="ovleave" data-i="${i}">Break superset</button>` : ''}<button class="btn" data-act="note" data-i="${i}">Note</button><button class="btn bad" data-act="ovdel" data-i="${i}">Remove</button></div></div></div></div>`).join('')}</div><p class="mute swhint ovhint">Swipe left to remove. Drag to move.</p>` : ''}
     <button class="btn wide" data-act="addex">${lvIcon('plus')} Add exercise</button>
     <div class="two lvend"><button class="btn bad" data-act="discard">Cancel workout</button><button class="btn pri" data-act="finish">Finish workout</button></div>`, { redraw:liveMenu });
   ovNew = [];
@@ -466,6 +468,7 @@ Object.assign(ACT, {
     }
     let d = 0;
     const before = prSnap(todo.map(n => items[n].exId));
+    S.active.rest = null;
     todo.forEach(n => {
       const it = items[n], open = it.sets.map(x => !x.done);
       it.skip = false; fillAllSets(it);
@@ -516,6 +519,7 @@ function bandLine(a){
   if (i < 0) return 'No exercises yet';
   if (items.every(itemOver)) return items.some(it => it.sets.some(x => x.done)) ? 'All done, ready to finish' : 'Everything skipped';
   const it = items[i], ex = exOf(it.exId), work = it.sets.filter(x => !x.warm), j = it.sets.findIndex(x => !x.done);
+  if (a.rest){ const left = restLeft(a.rest); return left > 0 ? `Rest ${clock(left * 1000)} · ${ex.name}` : `Next set · ${ex.name}`; }
   if (it.skip) return `${ex.name} · skipped`;
   if (j < 0) return `${ex.name} · done`;
   const x = it.sets[j];

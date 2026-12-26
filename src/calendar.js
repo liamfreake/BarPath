@@ -406,6 +406,7 @@ const endRowSwipe = ev => {
     row = r; front = r.querySelector('.swfront'); bg = r.querySelector('.swbg'); r.getBoundingClientRect(); front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
   };
   const away = () => {
+    set_().swiped = true; document.body.classList.add('knows');
     again();
     front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();

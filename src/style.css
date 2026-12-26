@@ -368,7 +368,7 @@ td.num{font-size:17px}
 .addrow{margin-top:8px}
 .addset{width:100%;display:flex;align-items:center;justify-content:center}
 .addset svg{width:20px;height:20px;display:block}
-.swhint{font-size:12px;margin:6px 0 0}
+.swhint{font-size:12px;margin:6px 0 0}.knows .swhint{display:none}
 .wkgrid .field{flex:0 1 96px;min-width:80px;margin-bottom:0}
 .wkgrid .field>span{white-space:nowrap}
 .wkgrid .setno{flex:0 0 40px;margin:0 0 12px;font-size:13px}
@@ -667,7 +667,7 @@ body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
    and sideways over the timer or title. Not downwards, so taps on the progress bar still reach it. */
 .lvtop .lvicon{position:relative}
 .lvtop .lvicon::after{content:'';position:absolute;top:-14px;bottom:-2px;left:-14px;right:-14px;border-radius:12px}
-.lvtop .lvicon:last-child::after{right:-22px}
+.lvtop .lvicon:last-child::after{right:-6px}          /* up to the screen edge and no further: past it the whole page could be pushed sideways */
 .lvtop .lvicon:first-child::after{left:-22px}
 @media (hover:hover){.lvicon:hover{background:var(--paper)}}
 
@@ -774,13 +774,13 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 .lvfirst svg{width:20px;height:20px}
 
 /* Skip, Replace, Complete all sets */
-.lvacts{position:sticky;bottom:0;z-index:6;display:flex;gap:8px;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);background:var(--bg)}
+.lvacts{position:sticky;bottom:0;z-index:6;display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 calc(env(safe-area-inset-bottom) + 12px);background:var(--bg)}
 .lvacts::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(to top,var(--bg),rgba(255,253,243,0));pointer-events:none}
 .lvbtn{flex:1 1 0;min-width:0;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 6px;border:1px solid var(--edge);border-radius:var(--r3);background:var(--paper);color:var(--ink);font-size:13.5px;font-weight:600;transition:transform .15s,background-color .2s,opacity .2s}
 .lvbtn svg{width:22px;height:22px}
 .lvbtn:active{transform:scale(.95)}
 .lvbtn:disabled{opacity:.4;cursor:default;transform:none}
-.lvbtn.pri{flex:2 1 0;flex-direction:row;gap:7px;background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent);font-size:15.5px;white-space:nowrap}
+.lvbtn.pri{flex:2.35 1 0;flex-direction:row;gap:6px;background:var(--accent);border-color:var(--accent-ink);color:var(--on-accent);font-size:15px;white-space:nowrap}
 .lvbtn.pri svg{width:20px;height:20px;flex:none}
 .lvbtn.pri:active{background:var(--accent-hi)}
 .lvbtn.fin{font-size:18px}
@@ -1107,3 +1107,50 @@ body:not(.signed-in) #app{overflow-x:clip}
 .gbar.pulling .fbar{cursor:grabbing}
 .gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
 .gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
+
+/* ---------- rest timer: sits on the buttons of the live lift and drains from right to left ---------- */
+.lvrest{position:relative;flex:1 0 100%;display:flex;align-items:center;gap:6px;height:58px;padding:0 6px 0 14px;border-radius:var(--r3);background:var(--paper);overflow:hidden;transition:height .28s cubic-bezier(.4,0,.2,1),opacity .2s,margin .28s,background-color .3s,color .3s}
+.lvrest i{position:absolute;inset:0;background:var(--steel-soft);transform-origin:0 50%;transition:transform .3s linear,opacity .3s}
+.lvrest>:not(i){position:relative}
+.lvrest .k{font-size:14px;font-weight:700;color:var(--mute)}
+.lvrest b{flex:1;font-size:34px;line-height:1;margin-left:4px}
+.lvrest button{min-width:50px;height:44px;border:0;border-radius:var(--r2);background:none;font-weight:700;font-size:15px;transition:transform .15s,background-color .15s}
+.lvrest button:active{transform:scale(.92);background:var(--field)}
+.lvrest.in{animation:restin .38s cubic-bezier(.2,.9,.2,1)}
+.lvrest.go{background:var(--accent);color:var(--on-accent)}.lvrest.go i{opacity:0}.lvrest.go .k{color:inherit}
+.lvrest.go b{animation:restgo .5s cubic-bezier(.3,1.5,.5,1)}
+.lvrest.go button{display:none}
+.lvrest.out{opacity:0;margin-bottom:-8px}
+@keyframes restin{from{height:0;opacity:0;margin-bottom:-8px}}
+@keyframes restgo{from{transform:scale(1.35)}}
+button.lvnow{display:block;width:100%;padding:0;border:0;background:none;text-align:left}
+.lvnow .chev{font-size:40px;font-weight:600;color:var(--hint);margin-left:10px;transition:transform .2s}
+button.lvnow:active .chev{transform:translateX(4px)}
+.lvnote{display:block;width:100%;margin-top:8px;padding:8px 12px;border:0;border-left:3px solid var(--accent);border-radius:var(--r1);background:var(--paper);text-align:left;font-size:15px;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
+textarea{width:100%;padding:10px 12px;border:1px solid var(--edge);border-radius:var(--r2);background:var(--field);resize:vertical;line-height:1.4}
+/* plates for one side of the bar */
+.wbar{display:flex;align-items:center;height:116px;margin:4px 0 2px;overflow:hidden}
+.wbar .shaft{flex:none;width:56px;height:12px;background:var(--steel-deep);border-right:8px solid var(--ink)}
+.wbar .tip{flex:1;max-width:70px;height:18px;border-radius:0 4px 4px 0;background:var(--steel-deep)}
+.wbar span{flex:0 1 38px;min-width:24px;margin-right:2px;display:grid;place-items:center;border-radius:5px;font:700 18px var(--num);animation:platein .36s cubic-bezier(.2,.9,.3,1) var(--d) backwards}
+.wbar .a{background:var(--accent);color:var(--on-accent)}.wbar .b{background:var(--steel-deep);color:var(--bg)}.wbar .c{background:var(--steel-soft);color:var(--ink)}
+@keyframes platein{from{transform:translateX(70px);opacity:0}}
+.wnote{margin-bottom:12px}.wlist{margin:6px 0 12px}.wlist .num{font-size:20px}
+.ovbtns{flex-wrap:wrap}
+.exf{margin-top:8px}.exf select{min-height:var(--ctl-sm)}
+.lsthead{padding:10px 14px 4px;font-size:13px;font-weight:700;color:var(--mute)}
+.item.rec{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.item.rec b{grid-column:1/-1}
+/* the month */
+.mcard{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;text-align:left;transition:transform .15s}
+.mcard:active{transform:scale(.985)}.mcard b{display:block;font:700 22px/1.15 var(--num)}.mcard .grow{flex:1;min-width:0}.mcard .grow .mute{display:block}.mcard svg{width:22px;height:22px;flex:none}
+.mnav{display:flex;align-items:center;gap:10px;margin-bottom:10px}.mnav span{flex:1;text-align:center;font-size:14px}.mnav .lvnav{width:44px;height:44px}
+.mshare{border:0;background:none;padding:6px;color:var(--accent-ink)}
+.stats.msum{grid-template-columns:1fr 1fr;margin-bottom:10px}.stats small{display:block;font-size:13.5px;font-weight:600;color:var(--mute)}.stats small.up{color:var(--accent-ink)}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.mcal>*{min-height:40px;display:grid;place-items:center;font-size:18px;border-radius:var(--r2)}.mcal .mute{min-height:24px;font-size:12.5px}
+.mcal .on{border:0;background:var(--accent);color:var(--on-accent);transition:transform .15s}.mcal .on:active{transform:scale(.9)}.mcal .today{box-shadow:inset 0 0 0 2px var(--steel-deep)}
+@media (prefers-reduced-motion:reduce){.lvrest,.lvrest *,.wbar span{animation:none!important;transition:none!important}}
+.item .fx.up{color:var(--accent-ink);font-weight:700}
+.top:has(.mshare) h1{font-size:clamp(32px,11vw,50px)}
+@media (max-width:350px){.lvbtn.pri{font-size:13.5px}.lvbtn.pri svg{display:none}}
+@media (max-width:380px){#app.live{--padx:max(12px,env(safe-area-inset-left))}}

@@ -338,7 +338,7 @@ async function finCard(c){
   line(c.words, W / 2, 1000, 270, 110, c.words.length === 2 ? 860 : 940, c.words.length === 2 ? 2 : 0, pale); let y = 1000;
   if (c.facts.length) line(c.facts.flatMap(t => t.split(' ')), W / 2, y += 118, 92, 50, 940);
   if (rows){
-    line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
+    line([String(c.count), 'new', (c.noun || 'record') + (c.count === 1 ? '' : c.noun ? 'es' : 's')], 90, y += 122, 92, 62, 900, -1);
     c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
   }
   if (c.muscles.length || c.moves.length){
@@ -362,12 +362,7 @@ ACT.finshare = async () => {
   const b = r.el.querySelector('.fshare'), say = (mark, t) => { b.innerHTML = mark; b.setAttribute('aria-label', t); setTimeout(() => { b.innerHTML = FIN_SHARE; b.setAttribute('aria-label', 'Share'); }, 2200); };          /* a tick when it was saved, a cross when it failed */
   const mark = d => FIN_SHARE.replace(/<path.*?>/, `<path d="${d}"/>`);
   try {
-    const file = new File([await finCard(r.card)], 'BarPath workout.png', { type:'image/png' });
-    if (navigator.canShare && navigator.canShare({ files:[file] })){
-      try { await navigator.share({ files:[file] }); return; } catch (e) { if (e.name === 'AbortError') return; }          /* if sharing fails, save it instead */
-    }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
-    say(mark('M5 12.5l4.5 4.5L19 7.5'), 'Saved');
+    if (await shareFile(new File([await finCard(r.card)], 'BarPath workout.png', { type:'image/png' })) === 'saved') say(mark('M5 12.5l4.5 4.5L19 7.5'), 'Saved');
   } catch (e) { say(mark('M6 6l12 12M18 6L6 18'), 'Sharing failed, try again'); }
   finally { r.sharing = false; }
 };

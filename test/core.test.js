@@ -97,3 +97,22 @@ console.log('setEffects ok');
   assert(c.SEED.every(([id]) => c.MOVES.includes(T[id])));
   console.log('moves ok');
 }
+
+/* rest, plates, warm-ups, totals and the spreadsheet */
+{
+  Object.assign(globalThis, c); const sessionVolume = globalThis.sessionVolume = require('../src/schedule.js').sessionVolume;
+  const E = Object.fromEntries(c.SEED.map(([id, name, eq, m, bw]) => [id, { id, name, eq, m, bw:!!bw }])), R = (id, x, p) => c.restSeconds(E[id], x, p);
+  assert.deepStrictEqual([R('squat', {r:5,rpe:8}), R('bench', {r:10,rpe:8}), R('bench', {r:10,rpe:9.5}), R('latraise', {r:12,rpe:9}), R('squat', {r:5,warm:true}), R('pclean', {r:3}, true), R('run', {})], [180,120,180,90,60,180,0]);
+  assert.strictEqual(c.restSeconds({ ...E.squat, rest:240 }, {r:5,warm:true}), 240);
+  assert.deepStrictEqual(c.plateSplit(260, 45, 'lb'), { side:[45,45,10,5,2.5], total:260, exact:true });
+  assert.deepStrictEqual(c.plateSplit(45, 45, 'lb'), { side:[], total:45, exact:true });
+  assert.deepStrictEqual(c.plateSplit(102.5, 20, 'kg'), { side:[25,15,1.25], total:102.5, exact:true });
+  assert.deepStrictEqual(c.plateSplit(148, 45, 'lb'), { side:[45,5], total:145, exact:false }); assert.strictEqual(c.plateSplit(30, 45, 'lb').exact, false);
+  const W = (id, w, bar = 45, inc = 5) => c.warmupSets(E[id], w, bar, inc).map(x => x.w + 'x' + x.r).join(' ');
+  assert.strictEqual(W('squat', 260), '45x8 130x5 180x3 220x1'); assert.strictEqual(W('ohp', 80), '45x5 60x3'); assert.strictEqual(W('ohp', 45), '');
+  assert.strictEqual(W('latraise', 25), '15x6'); assert.strictEqual(W('pullup', 25), ''); assert.strictEqual(W('legpress', 300), '150x5 225x3');
+  const T = new Date(2026, 11, 5, 9, 30).getTime(), S = [{ start:T, end:T + 36e5, name:'=Day, "1"', items:[{ exId:'squat', sets:[{w:45,r:8,warm:true,done:true},{w:100,r:5,rpe:8,done:true},{w:100,r:5,done:false}] }] }];
+  const p = c.periodStats(E, S, T - 1, T + 1); assert.deepStrictEqual([p.n, p.min, p.sets, p.vol], [1, 60, 1, sessionVolume(E, S[0])]); assert.strictEqual(c.periodStats(E, S, T + 1, T + 9).n, 0);
+  const csv = c.csvText(E, S, 'lb').split('\r\n'); assert.strictEqual(csv.length, 4); assert.strictEqual(csv[2], `2026-12-05,09:30,60,"'=Day, ""1""",Back squat,2,Working,100,5,,8,,,`);
+  console.log('tools ok');
+}

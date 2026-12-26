@@ -19,7 +19,7 @@ const ROLE = c => c >= 1 ? 'primary' : c >= .5 ? 'secondary' : 'minor';
 SCREENS.summary = id => {
   const s = S.sessions.find(x => x.id === id);
   if (!s) return head('Workout deleted');
-  const by = exMap(), records = sessionRecords(by, S.sessions, s), m = muscleScores(by, [s], 0, Infinity);
+  const by = exMap(), records = [...sessionRecords(by, S.sessions, s).reduce((m, r) => m.set(r.exId, [...(m.get(r.exId) || []), r]), new Map())], m = muscleScores(by, [s], 0, Infinity);
   const cardio = s.items.flatMap(i => i.sets).reduce((a, x) => a + (+x.min || 0), 0);
   const worked = MUSCLES.map(([k, l]) => ({ k, l, v:m.total[k] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), top_ = worked.length ? worked[0].v : 1;
   let h = head(s.name) + `<p class="mute">${new Date(s.start).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}</p>
@@ -27,7 +27,7 @@ SCREENS.summary = id => {
     <div class="card"><span class="mute">Total volume</span><b class="num">${big(sessionVolume(by, s))} ${u()}</b></div>
     <div class="card"><span class="mute">Sets</span><b class="num">${sets_(s)}</b></div>${cardio ? `<div class="card"><span class="mute">Cardio</span><b class="num">${fmt(cardio)} min</b></div>` : ''}</div>`;
   if (!s.planRef && s.items.length && !saved().some(w => w.id === s.workoutId || (!s.workoutId && w.name === s.name))) h += `<div class="card"><h3>Save as preset</h3><p class="mute">Keep this lift in Your lifts on the Train tab so you can start it again.</p><label class="field"><span>Name</span><input id="pn" value="${esc(s.name === 'Open workout' ? '' : s.name)}" placeholder="e.g. Upper body" autocomplete="off"></label><button class="btn wide" data-act="savepreset" data-id="${s.id}">Save as preset</button></div>`;
-  h += `<h2>Personal records</h2>` + (records.length ? `<div class="list">${records.map(r => `<div class="item"><span class="grow"><b>${esc(exOf(r.exId).name)}</b><span class="mute">${r.kind === 'weight' ? 'Heaviest weight' : r.kind === 'max' ? 'Best estimated max' : `Most weight for ${r.reps} reps`}</span></span><span class="num">${whole(r.value)} ${u()}</span></div>`).join('')}</div>` : '<p class="mute">No new records this time.</p>');
+  h += `<h2>Personal records</h2>` + (records.length ? `<div class="list">${records.map(([id, list]) => `<div class="item rec"><b>${esc(exOf(id).name)}</b>${list.map(r => `<span class="mute">${r.kind === 'weight' ? 'Heaviest weight' : r.kind === 'max' ? 'Best estimated max' : `Most weight for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}`}</span><span class="num">${whole(r.value)} ${u()}</span>`).join('')}</div>`).join('')}</div>` : '<p class="mute">No new records this time.</p>');
   h += `<h2>Muscles trained</h2><p class="mute">Hypertrophy sets: each set counts by effort and by how much the exercise recruits the muscle.</p>` + (worked.length ? `<div class="list">${worked.map(x => `<div class="m"><span class="lab"><span>${x.l}</span><span class="num">${x.v.toFixed(1)}</span></span>
     <span class="track" style="display:block"><span class="fill in" style="width:${x.v / top_ * 100}%"></span></span>
     <span class="mute" style="display:block;margin-top:4px">${Object.entries(m.by[x.k]).sort((a, b) => b[1] - a[1]).map(([e, v]) => `${esc(exOf(e).name)} ${v.toFixed(1)} (${ROLE(exOf(e).m[x.k])})`).join(', ')}</span></div>`).join('')}</div>` : '<p class="mute">No sets that count toward muscle growth.</p>');
@@ -53,7 +53,7 @@ SCREENS.progress = () => {
   if (mode === 'body') return h + bodyMetrics();
   if (!S.sessions.length) return h + '<p class="mute">Finish a workout and its duration, volume and muscles show up here.</p>';
   const by = exMap(), list = [...S.sessions].reverse();
-  h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
+  h += weekBars() + monthCard() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
     const out = swipedOut && swipedOut.id === s.id ? swipedOut.dir : 0;
     return `<div class="swrow${out ? ` swiping${out < 0 ? ' toleft' : ''}` : ''}" data-del="delhist" data-ask="askhist" data-id="${s.id}"><div class="swbg${out ? ' armed' : ''}"${out ? ' style="width:100%;--p:1"' : ''} aria-hidden="true">${TRASH}</div><button class="item swfront"${out ? ` style="transform:translateX(${out * 105}%)"` : ''} data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
@@ -68,7 +68,7 @@ const bodyRows = () => [...S.body].sort((a, b) => a.date < b.date ? 1 : -1);
 /* The newest weigh-in is the bodyweight used for pull-ups and dips. */
 function syncBodyweight(){ const last = bodyRows().find(e => +e.weight > 0); if (last) set_().bodyweight = +last.weight; }
 function bodyMetrics(){
-  const rows = bodyRows(), cols = METRICS(), weights = rows.filter(e => +e.weight > 0).reverse();
+  const rows = bodyRows(), cols = METRICS().filter(([k]) => rows.some(e => e[k] !== '' && e[k] != null)), weights = rows.filter(e => +e.weight > 0).reverse();
   let h = '<button class="btn pri wide" data-act="bodyform" style="margin:0 0 12px">Add measurement</button>';
   if (!rows.length) return h + '<p class="mute">Log your weight and measurements to see them change over time.</p>';
   if (weights.length > 1){

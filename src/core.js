@@ -170,11 +170,12 @@ function maxHistory(ex, sessions, manual, sensKey, activeId){
 
 /* What each finished set did to the estimated max: the max with the sets up to and including it, less the max just before it.
    Sessions are replayed in order, one set at a time within a session. Every set of the session that gives a lift its first max gets null. */
-function setEffects(ex, sessions, manual, activeId){
+function setEffects(ex, sessions, manual, activeId, only){          /* `only`: the sessions wanted, to save working out years of them */
   const own = sessions.filter(s => s.type !== 'primer' && s.type !== 'mobility' && s.items.some(it => it.exId === ex.id && it.sets.some(x => x.done)))
     .sort((a, b) => a.start - b.start);
   const out = new Map();
   own.forEach((s, k) => {
+    if (only && !only.has(s)) return;
     const earlier = own.slice(0, k), man = (manual || []).filter(m => m.exId === ex.id && m.date <= s.start);
     const sets = s.items.filter(it => it.exId === ex.id).flatMap(it => it.sets).filter(x => x.done);
     const upTo = n => {
@@ -317,4 +318,48 @@ function mergeStates(local, remote, base){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, MOVES, moveType, INC, SENS, pctFor, estimate, maxHistory, setEffects, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };
+/* How long to rest after a set, in seconds. Growth stops gaining from rest past about 90 s; heavy and fast sets need nearer 3 minutes to
+   keep their weight or speed (Singer et al. 2024 for growth). A time set on the exercise wins. */
+function restSeconds(ex, x, power){
+  if (+ex.rest > 0) return +ex.rest;
+  if (ex.eq === 'cardio') return 0;
+  if (x.warm || ex.eq === 'timed') return 60;
+  if (power) return 180;
+  if (['Isolation', 'Core', 'Other'].includes(moveType(ex))) return 90;
+  return (+x.r >= 1 && +x.r <= 6) || +x.rpe >= 9 ? 180 : 120;
+}
+/* The plates for one side of the bar, heaviest first, and the weight they really make (never above what was asked). */
+const PLATES = { lb:[45, 35, 25, 10, 5, 2.5], kg:[25, 20, 15, 10, 5, 2.5, 1.25] };
+function plateSplit(total, bar, unit){
+  let left = (total - bar) / 2 + 1e-6; const side = [];
+  if (left < 0) return { side, total:bar, exact:false };
+  PLATES[unit].forEach(p => { while (left >= p){ side.push(p); left -= p; } });
+  const made = clean(bar + 2 * side.reduce((a, b) => a + b, 0));
+  return { side, total:made, exact:Math.abs(made - total) < .01 };
+}
+/* Warm-up sets that climb to a working weight: few reps, so they prepare without tiring. */
+function warmupSets(ex, w, bar, inc){
+  if (!(w > 0) || ex.bw || ex.eq === 'timed' || ex.eq === 'cardio' || ex.eq === 'bodyweight') return [];
+  const floor = ex.eq === 'barbell' ? bar : 0, small = ['Isolation', 'Core', 'Other'].includes(moveType(ex));
+  const steps = small ? [[.6, 6]] : floor && w >= floor * 2.2 ? [[0, 8], [.5, 5], [.7, 3], [.85, 1]] : [[.5, 5], [.75, 3]], out = [];
+  steps.forEach(([p, r]) => { const v = clean(Math.max(floor, roundTo(w * p, inc))); if (v > 0 && v < w && (!out.length || v > out[out.length - 1].w)) out.push({ w:v, r }); });
+  return out;
+}
+/* Workouts, minutes, working sets and volume between two times. */
+function periodStats(exById, sessions, from, to){
+  const list = sessions.filter(s => s.start >= from && s.start < to);
+  return { list, n:list.length, min:Math.round(list.reduce((a, s) => a + Math.max(0, (s.end || s.start) - s.start), 0) / 60000),
+    sets:list.reduce((a, s) => a + s.items.reduce((b, it) => b + it.sets.filter(x => x.done && !x.warm).length, 0), 0), vol:list.reduce((a, s) => a + sessionVolume(exById, s), 0) };
+}
+/* Every logged set as a spreadsheet. A name that starts like a formula is kept as text. */
+function csvText(exById, sessions, unit){
+  const cell = v => { let t = v == null ? '' : String(v); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const two = n => String(n).padStart(2, '0'), rows = [['Date', 'Start', 'Minutes', 'Workout', 'Exercise', 'Set', 'Kind', `Weight (${unit})`, 'Reps', 'Seconds', 'RPE', 'Bar speed (m/s)', 'Cardio minutes', 'Distance']];
+  [...sessions].sort((a, b) => a.start - b.start).forEach(s => {
+    const d = new Date(s.start), at = [`${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, `${two(d.getHours())}:${two(d.getMinutes())}`, Math.max(0, Math.round(((s.end || s.start) - s.start) / 60000)), s.name || 'Workout'];
+    s.items.forEach(it => { const ex = exById[it.exId] || { name:'Removed exercise' }; it.sets.filter(x => x.done).forEach((x, k) => rows.push([...at, ex.name, k + 1, x.warm ? 'Warm-up' : 'Working', x.w, ex.eq === 'timed' ? '' : x.r, ex.eq === 'timed' ? x.r : '', x.rpe, x.v, x.min, x.dist])); });
+  });
+  return '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+
+if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, MOVES, moveType, loadOf, restSeconds, plateSplit, warmupSets, periodStats, csvText, INC, SENS, pctFor, estimate, maxHistory, setEffects, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };
