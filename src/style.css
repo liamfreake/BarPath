@@ -1029,3 +1029,12 @@ button.n:active{transform:scale(.92)}
 @keyframes finglow{from{opacity:0;transform:scale(.3)}}
 @keyframes finpop{from{opacity:0;transform:scale(.5)}}
 @keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
+/* A workout's summary: duration, volume and sets side by side at every width (two by two when there is cardio too). */
+.stats.sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats.sum.four{grid-template-columns:1fr 1fr}
+@media (min-width:600px){.stats.sum.four{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:599px){.stats.sum:not(.four) .card{padding:10px}.stats.sum:not(.four) b{font-size:20px;white-space:nowrap}.stats.sum:not(.four) .mute{font-size:13px}}
+.stats.sum{margin-bottom:12px}
+@media (max-width:359px){.stats.sum:not(.four){gap:6px}.stats.sum:not(.four) .card{padding:9px 7px}.stats.sum:not(.four) b{font-size:17px}.stats.sum:not(.four) .mute{font-size:11.5px;white-space:nowrap}}
+/* Done is always the largest button on its screen (set by the user). */
+.btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}

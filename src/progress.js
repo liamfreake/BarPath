@@ -24,7 +24,7 @@ SCREENS.summary = id => {
   const cardio = s.items.flatMap(i => i.sets).reduce((a, x) => a + (+x.min || 0), 0);
   const worked = MUSCLES.map(([k, l]) => ({ k, l, v:m.total[k] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), top_ = worked.length ? worked[0].v : 1;
   let h = head(s.name) + `<p class="mute">${new Date(s.start).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}</p>
-    <div class="stats"><div class="card"><span class="mute">Duration</span><b class="num">${span_(minutes(s))}</b></div>
+    <div class="stats sum${cardio ? ' four' : ''}"><div class="card"><span class="mute">Duration</span><b class="num">${span_(minutes(s))}</b></div>
     <div class="card"><span class="mute">Total volume</span><b class="num">${big(sessionVolume(by, s))} ${u()}</b></div>
     <div class="card"><span class="mute">Sets</span><b class="num">${sets_(s)}</b></div>${cardio ? `<div class="card"><span class="mute">Cardio</span><b class="num">${fmt(cardio)} min</b></div>` : ''}</div>`;
   if (!s.planRef && s.items.length && !saved().some(w => w.id === s.workoutId || (!s.workoutId && w.name === s.name))) h += `<div class="card"><h3>Save as preset</h3><p class="mute">Keep this lift in Your lifts on the Train tab so you can start it again.</p><label class="field"><span>Name</span><input id="pn" value="${esc(s.name === 'Open workout' ? '' : s.name)}" placeholder="e.g. Upper body" autocomplete="off"></label><button class="btn wide" data-act="savepreset" data-id="${s.id}">Save as preset</button></div>`;
@@ -32,7 +32,7 @@ SCREENS.summary = id => {
   h += `<h2>Muscles trained</h2><p class="mute">Hypertrophy sets: each set counts by effort and by how much the exercise recruits the muscle.</p>` + (worked.length ? `<div class="list">${worked.map(x => `<div class="m"><span class="lab"><span>${x.l}</span><span class="num">${x.v.toFixed(1)}</span></span>
     <span class="track" style="display:block"><span class="fill in" style="width:${x.v / top_ * 100}%"></span></span>
     <span class="mute" style="display:block;margin-top:4px">${Object.entries(m.by[x.k]).sort((a, b) => b[1] - a[1]).map(([e, v]) => `${esc(exOf(e).name)} ${v.toFixed(1)} (${ROLE(exOf(e).m[x.k])})`).join(', ')}</span></div>`).join('')}</div>` : '<p class="mute">No sets that count toward muscle growth.</p>');
-  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri" data-act="tab" data-k="train">Done</button>`;
+  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri donebtn" data-act="tab" data-k="train">Done</button>`;
 };
 
 function weekBars(){
