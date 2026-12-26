@@ -1,6 +1,6 @@
 /* ---------- finishing a workout ----------
-   The screen fills with green, a bar is loaded (a pair of plates for each exercise, up to five), driven up to lockout, and gets
-   three white lights, the way a good lift is judged. Then what was done: volume counting up, records, the week streak.
+   The screen fills with green, a bar is loaded (a pair of plates for each exercise, up to five), and driven up to lockout,
+   where confetti goes off. Then what was done: volume counting up, records, the week streak.
    A tap skips to the end; the button lifts the green away from the summary, which is already open underneath. */
 const FIN_PLATES = [[12, 100], [12, 100], [11, 82], [10, 64], [9, 48]];
 const FIN = { load:420, gap:130 };          /* ms: when the first plates slide on, and the time between pairs */
@@ -18,7 +18,7 @@ function finShow(s, streakBefore){
   finClose(false);
   const f = finFacts(s, streakBefore), sets = sets_(s), lift = !['cardio', 'mobility', 'primer'].includes(s.type || 'workout');
   const n = Math.min(FIN_PLATES.length, Math.max(2, new Set(s.items.map(i => i.exId)).size));
-  const drive = FIN.load + n * FIN.gap + 330, light = drive + 640, after = light + 3 * 170;
+  const drive = FIN.load + n * FIN.gap + 330, after = drive + 600;          /* the bar locks out about 0.6 s into the drive */
   let x = 80;
   const plates = FIN_PLATES.slice(0, n).map(([w, h], k) => { const p = `<rect class="${k % 2 ? 'b' : 'a'}" style="--d:${FIN.load + k * FIN.gap}ms" x="${x}" y="${-h / 2}" width="${w}" height="${h}" rx="3"/>`; x += w + 2; return p; }).join('');
   const half = side => `<g transform="scale(${side} 1)"><g class="fhalf"><rect class="shaft" x="-4" y="-2.5" width="80" height="5"/><rect class="shaft" x="74" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="78" y="-4" width="74" height="8" rx="2"/>${plates}</g></g>`;
@@ -33,9 +33,8 @@ function finShow(s, streakBefore){
   let d = after + 420; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
-  el.style.cssText = `--drive:${drive}ms;--light:${light}ms;--after:${after}ms;--load:${FIN.load}ms;--n:${n}`;
+  el.style.cssText = `--drive:${drive}ms;--after:${after}ms;--load:${FIN.load}ms;--n:${n}`;
   el.innerHTML = `<div class="fin">
-    <div class="flights" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="fstage" aria-hidden="true"><div class="fburst">${bits}</div><svg viewBox="-160 -62 320 124"><g class="frise"><g class="fshake">${half(-1)}${half(1)}</g></g></svg></div>
     <h1 id="fint">${lift ? 'Good lift!' : 'Nice work!'}</h1><p class="fname">${esc(s.name)}</p>
     <p class="fhero num"><b data-fin="${hero[0]}" aria-label="${big(hero[0])}">0</b><span>${esc(hero[1])}</span></p>
@@ -49,8 +48,7 @@ function finShow(s, streakBefore){
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
   for (let k = 0; k < n; k++) at(FIN.load + k * FIN.gap + 230, () => buzz(8));
-  at(drive + 420, () => buzz(30));
-  at(light, () => buzz([14, 156, 14, 156, 50]));
+  at(after, () => buzz([40, 60, 20]));
   const run = finRun, num = el.querySelector('[data-fin]'), t0 = performance.now() + after + 120, len = 1000;
   const step = now => {
     if (run.end || finRun !== run) return;
