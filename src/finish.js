@@ -21,7 +21,9 @@ let finRun = null;
    plates just above the workout's name. From then on it can be pulled (`grab`, `pull`, `drop`): the hand is a spring with a limited
    reach, so a heavier bar comes up less and slower, and pulling away from the middle turns it about the plates still on the floor.
    `at(t)` draws it `t` seconds in; `rest()` puts it down at once. Lengths are drawing units (the bar is 304 long), y points down. */
-const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64;
+const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64, FIN_EVEN = 64;
+/* Where a hold pulls from. Anywhere within FIN_EVEN of the middle counts as a balanced grip; further out it eases into a one-sided one. */
+const finGrip = a => a * .04 + Math.sign(a) * Math.max(0, Math.abs(a) - FIN_EVEN) * .9;
 function finBar(tier, rise){          /* `rise`: start on the floor and go up this far, for a bar that stands on its own */
   const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
   const T0 = .42, plates = [];
@@ -42,12 +44,16 @@ function finBar(tier, rise){          /* `rise`: start on the floor and go up th
   const q = s => el.querySelector(s);
   const html = `<svg viewBox="-160 -58 320 112"><g transform="translate(0 ${UP})"><circle class="fring" r="60"/></g>
     <g class="fchalk" transform="translate(0 ${LOW})">${[-46, 46].map(gx => Array.from({ length:7 }, (_, k) => `<circle cx="${gx}" r="${3 + k % 3 * 1.6}" style="--x:${Math.round(Math.cos(k * .9) * (14 + k * 2))}px;--y:${-Math.round(8 + (k * 37 % 22))}px;--d:${Math.round(dip * 1000 - 190 + k * 14)}ms"/>`).join('')).join('')}</g>
-    <g class="frig"><path class="fshaft"/>${[-1, 1].map(() => `<g class="fend"><rect class="shaft" x="-2" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="0" y="-4" width="76" height="8" rx="2"/>${plates.map(p => `<rect class="${p.c}" y="${-p.h / 2}" width="${p.w}" height="${p.h}" rx="${p.c === 'clip' ? 1.5 : 3}"/>`).join('')}</g>`).join('')}</g></svg>`;
+    <defs>${[['a', '#D9DCD2', '#FFFDF3', '#8FA08F'], ['b', '#8AA5BD', '#CBDAE8', '#4E6A83'], ['g', '#D9B136', '#FFF0A8', '#8F6D14'], ['clip', '#6FBF8B', '#C4F0D2', '#2F7A4A'], ['shaft', '#A9BCCD', '#FFFFFF', '#5F7990']].map(([c, top, lit, low]) => `<linearGradient id="fg-${c}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".28" stop-color="${lit}"/><stop offset="1" stop-color="${low}"/></linearGradient>`).join('')}</defs>
+    <ellipse class="fshade" cy="${FIN_FLOOR + 1}" rx="146" ry="5"/>
+    <g class="frig"><path class="fshaft"/><path class="fshaft lit"/>${[-1, 1].map(() => `<g class="fend"><rect class="shaft" x="-2" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="0" y="-4" width="76" height="8" rx="2"/>${plates.map(p => `<rect class="${p.c}" y="${-p.h / 2}" width="${p.w}" height="${p.h}" rx="${p.c === 'clip' ? 1.5 : 3}"/>`).join('')}</g>`).join('')}</g></svg>`;
   function draw(t){
     const c = b / 22500, yi = c * 76 * 76, deg = Math.atan(2 * c * 76) * 180 / Math.PI;        /* a parabola between the collars, straight sleeves outside */
     const p = (t - drive) / D, at_ = body || { x:0, y:height(t), a:0 }, shake = p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
     q('.frig').setAttribute('transform', `translate(${(shake + at_.x).toFixed(2)} ${at_.y.toFixed(2)}) rotate(${(at_.a * 180 / Math.PI).toFixed(3)})`);
-    q('.fshaft').setAttribute('d', `M-77 ${yi.toFixed(2)}Q0 ${(-yi).toFixed(2)} 77 ${yi.toFixed(2)}`);
+    el.querySelectorAll('.fshaft').forEach((g, k) => { const y = yi - k * 1.1; g.setAttribute('d', `M-77 ${y.toFixed(2)}Q0 ${(y - 2 * yi).toFixed(2)} 77 ${y.toFixed(2)}`); });
+    const near = Math.max(0, 1 - Math.abs(home - at_.y) / 130);          /* the shadow on the floor gathers as the bar comes down */
+    q('.fshade').setAttribute('transform', `translate(${at_.x.toFixed(2)} 0) scale(${(.55 + .45 * near).toFixed(3)} 1)`); q('.fshade').setAttribute('opacity', (body ? near * .5 : 0).toFixed(3));
     el.querySelectorAll('.fend').forEach((g, side) => {
       g.setAttribute('transform', `${side ? '' : 'scale(-1 1) '}translate(76 ${yi.toFixed(2)}) rotate(${deg.toFixed(2)})`);
       g.querySelectorAll('rect:not(.shaft)').forEach((r, k) => {
@@ -59,14 +65,14 @@ function finBar(tier, rise){          /* `rise`: start on the floor and go up th
     const s = q('svg'), jolt = hits.reduce((sum_, h) => sum_ + (t > h.t ? h.a * Math.exp(-9 * (t - h.t)) * Math.cos((t - h.t) * 60) : 0), 0);
     s.style.transform = Math.abs(jolt) > .05 ? `translateY(${jolt.toFixed(2)}px)` : '';
   }
-  /* One step of the free bar: its weight, the hand if it is held, and the floor pushing up under each edge of the plates. */
+  /* One step of the free bar: its weight, the hand if it is held (which also steadies it against tipping), and the floor pushing up under each edge of the plates. */
   function move(){
     const o = body, sin = Math.sin(o.a), cos = Math.cos(o.a);
     let fx = 0, fy = mass * FIN_G, tq = 0, down = 0;
     o.lift = 0;
     if (hand){
       const px = hand.at * cos, py = hand.at * sin, hx = FIN_HAND * .5 * (hand.x - o.x - px) - 14 * (o.vx - o.w * py), hy = FIN_HAND * (hand.y - o.y - py) - 16 * (o.vy + o.w * px);
-      fx += hx; fy += hy; tq += px * hy - py * hx; o.lift = Math.max(0, -hy);
+      fx += hx; fy += hy; tq += px * hy - py * hx - turn * (60 * o.a + 6 * o.w); o.lift = Math.max(0, -hy);
     }
     for (const side of [-1, 1]) for (const e of edge){
       const px = side * e * cos - R * sin, py = side * e * sin + R * cos, deep = o.y + py - FIN_FLOOR;
@@ -99,7 +105,7 @@ function finBar(tier, rise){          /* `rise`: start on the floor and go up th
     rest(){ now = Math.max(now, lock + 30); b = v = 0; hand = null; hits = []; body = { x:0, y:home, a:0, vx:0, vy:0, w:0, hit:now, down:4, lift:0 }; draw(now); },
     hop(){ if (body && !hand){ body.vy = -Math.sqrt(2 * FIN_G * (5 + 34 / mass)); body.hit = now; } },
     /* Take hold where the pointer is; the hand then moves with the pointer, no further than its reach. */
-    grab(x, y){ if (!body) return false; const a = Math.max(-150, Math.min(150, (x - body.x) * Math.cos(body.a) + (y - body.y) * Math.sin(body.a))); hand = { at:a, x0:body.x + a * Math.cos(body.a), y0:body.y + a * Math.sin(body.a), px:x, py:y }; hand.x = hand.x0; hand.y = hand.y0; return true; },
+    grab(x, y){ if (!body) return false; const a = finGrip(Math.max(-150, Math.min(150, (x - body.x) * Math.cos(body.a) + (y - body.y) * Math.sin(body.a)))); hand = { at:a, x0:body.x + a * Math.cos(body.a), y0:body.y + a * Math.sin(body.a), px:x, py:y }; hand.x = hand.x0; hand.y = hand.y0; return true; },
     pull(x, y){ if (!hand) return; const dx = x - hand.px, dy = y - hand.py, far = Math.hypot(dx, dy), k = far > FIN_REACH ? FIN_REACH / far : 1; hand.x = hand.x0 + dx * k; hand.y = hand.y0 + dy * k; },
     drop(){ hand = null; } };
 }
@@ -125,16 +131,18 @@ function finShow(s){
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
   const secs = Math.max(0, Math.round((s.end - s.start) / 1000));
-  const facts = [[secs < 60 ? `${secs} sec` : span_(Math.floor(secs / 60)), 'Time'], f.vol ? [String(sets), sets === 1 ? 'Set' : 'Sets'] : null, f.more > 0 ? [`+${big(f.more)} ${u()}`, 'On last time'] : null].filter(Boolean);
+  const facts = [secs < 60 ? `${secs} sec` : span_(Math.floor(secs / 60)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
   let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms`;
+  const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
   el.innerHTML = `<div class="fin">
+    <p class="fcheer">${cheer}</p>
     <div class="fstage"><div class="fglow" aria-hidden="true"></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
     <p class="fhero num" role="text" aria-label="${big(hero[0])} ${esc(hero[1])}" style="--len:${big(hero[0]).length + .5 + hero[1].length * .42}"><b data-fin="${hero[0]}">${finReels(big(hero[0]))}</b><span aria-hidden="true">${esc(hero[1])}</span></p>
-    <div class="ffacts">${facts.map(([t, l]) => `<div ${later()}><span class="num">${thick(t)}</span><small>${l}</small></div>`).join('')}</div>
+    <div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
   document.body.appendChild(el);
