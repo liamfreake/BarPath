@@ -150,7 +150,7 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; sh.style.setProperty('--from', 'translateY(100%)'); setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => closeSheet(false), 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; sh.style.setProperty('--from', 'translateY(100%)'); setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => { const after = sheetCtx && sheetCtx.onClose; closeSheet(false); if (after) after(); }, 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
@@ -264,7 +264,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(false); finClose(false); toast(''); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = swipedOut = null; closeSheet(false); finClose(false); toast(''); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}

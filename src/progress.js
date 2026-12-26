@@ -55,7 +55,8 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<div class="swrow" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
+    const out = swipedOut && swipedOut.id === s.id ? swipedOut.dir : 0;
+    return `<div class="swrow${out ? ` swiping${out < 0 ? ' toleft' : ''}` : ''}" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg${out ? ' armed' : ''}"${out ? ' style="width:100%;--p:1"' : ''} aria-hidden="true">${TRASH}</div><button class="item swfront"${out ? ` style="transform:translateX(${out * 105}%)"` : ''} data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
   }).join('')}</div><p class="mute swhint">Swipe a workout left or right to delete it.</p>`;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;

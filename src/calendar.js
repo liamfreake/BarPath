@@ -371,7 +371,7 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
 /* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
    the line takes the set out with the row closing up; short of the line it springs back.
    A row with data-dir="both" (a workout in History) goes either way. */
-let rowSwipe = null, noClickUntil = 0;
+let rowSwipe = null, noClickUntil = 0, swipedOut = null;          /* swipedOut: the History card that is out while its delete is asked, so a redraw (a sync) keeps it out */
 document.addEventListener('pointerdown', ev => {
   if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
@@ -400,9 +400,15 @@ const endRowSwipe = ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
   if (!s.on) return;
   noClickUntil = Date.now() + 60;
-  const { row, front, bg, dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  let { row, front, bg } = s; const { dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
   front.style.transition = bg.style.transition = T;
+  const again = () => {          /* the screen was redrawn while it asked: carry on with the new copy of the card */
+    swipedOut = null; if (row.isConnected) return;
+    const r = [...document.querySelectorAll('.hswipe .swrow')].find(x => x.dataset.id === row.dataset.id); if (!r) return;
+    row = r; front = r.querySelector('.swfront'); bg = r.querySelector('.swbg'); r.getBoundingClientRect(); front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
+  };
   const away = () => {
+    again();
     front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
@@ -410,6 +416,7 @@ const endRowSwipe = ev => {
     setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
   };
   const back = () => {
+    again();
     front.style.transform = ''; bg.style.width = '0';
     setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 320);
   };
@@ -417,6 +424,7 @@ const endRowSwipe = ev => {
   if (!row.dataset.ask) return away();
   front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
   front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';          /* all the way out, and it stays out while it asks */
+  swipedOut = { id:row.dataset.id, dir };
   ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);

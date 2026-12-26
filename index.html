@@ -2940,7 +2940,7 @@ const swipeEnd = ev => {
   if (!on) return;
   const fast = dy / Math.max(1, Date.now() - t) > .35;
   sh.style.transition = 'transform .18s ease-out';
-  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; sh.style.setProperty('--from', 'translateY(100%)'); setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => closeSheet(false), 170); }
+  if (ev.type !== 'touchcancel' && (dy > sh.offsetHeight * .3 || (dy > 40 && fast))){ sh.style.transform = 'translateY(100%)'; sh.style.setProperty('--from', 'translateY(100%)'); setTimeout(sh.classList.contains('mpanel') ? () => leaving(back) : () => { const after = sheetCtx && sheetCtx.onClose; closeSheet(false); if (after) after(); }, 170); }
   else sh.style.transform = '';
 };
 document.addEventListener('touchend', swipeEnd);
@@ -3054,7 +3054,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(false); finClose(false); toast(''); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = swipedOut = null; closeSheet(false); finClose(false); toast(''); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -3494,7 +3494,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 120aeeb</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version e497ca5</p>`;
   }
 });
 
@@ -4532,7 +4532,7 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
 /* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
    the line takes the set out with the row closing up; short of the line it springs back.
    A row with data-dir="both" (a workout in History) goes either way. */
-let rowSwipe = null, noClickUntil = 0;
+let rowSwipe = null, noClickUntil = 0, swipedOut = null;          /* swipedOut: the History card that is out while its delete is asked, so a redraw (a sync) keeps it out */
 document.addEventListener('pointerdown', ev => {
   if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
@@ -4561,9 +4561,15 @@ const endRowSwipe = ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return; rowSwipe = null;
   if (!s.on) return;
   noClickUntil = Date.now() + 60;
-  const { row, front, bg, dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
+  let { row, front, bg } = s; const { dir, th } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
   front.style.transition = bg.style.transition = T;
+  const again = () => {          /* the screen was redrawn while it asked: carry on with the new copy of the card */
+    swipedOut = null; if (row.isConnected) return;
+    const r = [...document.querySelectorAll('.hswipe .swrow')].find(x => x.dataset.id === row.dataset.id); if (!r) return;
+    row = r; front = r.querySelector('.swfront'); bg = r.querySelector('.swbg'); r.getBoundingClientRect(); front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
+  };
   const away = () => {
+    again();
     front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
@@ -4571,6 +4577,7 @@ const endRowSwipe = ev => {
     setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
   };
   const back = () => {
+    again();
     front.style.transform = ''; bg.style.width = '0';
     setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 320);
   };
@@ -4578,6 +4585,7 @@ const endRowSwipe = ev => {
   if (!row.dataset.ask) return away();
   front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
   front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';          /* all the way out, and it stays out while it asks */
+  swipedOut = { id:row.dataset.id, dir };
   ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);
@@ -5654,7 +5662,8 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<div class="swrow" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
+    const out = swipedOut && swipedOut.id === s.id ? swipedOut.dir : 0;
+    return `<div class="swrow${out ? ` swiping${out < 0 ? ' toleft' : ''}` : ''}" data-del="delhist" data-ask="askhist" data-dir="both" data-id="${s.id}"><div class="swbg${out ? ' armed' : ''}"${out ? ' style="width:100%;--p:1"' : ''} aria-hidden="true">${TRASH}</div><button class="item swfront"${out ? ` style="transform:translateX(${out * 105}%)"` : ''} data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
   }).join('')}</div><p class="mute swhint">Swipe a workout left or right to delete it.</p>`;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
