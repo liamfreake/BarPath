@@ -30,9 +30,9 @@ function finBar(tier, stand){          /* `stand`: it is loaded where it stands 
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .04 });
-  const slide = .14, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + .7;
+  const slide = .14, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + 1.25;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
-  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 150, DEEP = 172, UP = -40;
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 70, DEEP = 88, UP = -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
@@ -117,7 +117,7 @@ function finFacts(s){
 function finShow(s){
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
-  const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
+  const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000), show = after + 1000;          /* lockout; the numbers come once the headline and the bar have shrunk into place */
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
@@ -126,23 +126,25 @@ function finShow(s){
   /* The big line is the volume; with no weight on the bar it is the sets and the time, side by side. */
   const hero = f.vol ? `${big(f.vol)} ${u()}` : `${did} ${time}`, words = hero.split(' ');
   const facts = f.vol ? [time, did, f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean) : [];
-  let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
+  let d = show + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
-  el.style.cssText = `--after:${after}ms`;
+  el.style.cssText = `--after:${after}ms;--show:${show}ms`;
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
   el.innerHTML = `<div class="fground" aria-hidden="true"></div><canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
-    <p class="fcheer">${cheer}</p>
+    <p class="fcheer" style="--cl:${cheer === 'Great Lift!' ? 3.75 : 4.5}">${cheer.split(' ').map((w, k) => `<span style="--k:${k}">${w}</span>`).join(' ')}</p>
     <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
-    <p class="fhero num" role="text" aria-label="${esc(hero)}" style="--len:${words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
+    <p class="fhero num${f.vol ? ' vol' : ''}" role="text" aria-label="${esc(hero)}" style="--len:${f.vol ? words[0].length + 1.4 : words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1).toFixed(2)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
     ${facts.length ? `<div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>` : ''}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
-    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
+    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>
+    <button class="btn ftop fback" data-act="finback" ${later()}>${FIN_BACK}<span>Back</span></button><button class="btn ftop fshare" data-act="finshare" ${later()}>${FIN_SHARE}<span>Share</span></button>`;
   document.body.appendChild(el);
   finGround(el);
+  if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
-  finRun = { el, bar, tier, timers:[], end:false, name:s.name };
+  finRun = { el, bar, tier, timers:[], end:false, name:s.name, card:{ cheer, name:s.name, words, facts, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
   bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
@@ -150,8 +152,8 @@ function finShow(s){
   at(after, () => buzz([40, 60, 20]));
   const run = finRun, num = el.querySelector('.fhero'), reels = [...num.querySelectorAll('.reel i')];
   /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
-  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
-  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.classList.add('land'); buzz(16); });
+  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:show, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
+  at(show + 800 + (reels.length - 1) * 130 - 120, () => { num.classList.add('land'); buzz(16); });
   finPlay(run);
   /* Confetti: a little drifts down while the bar is loaded, then it all goes off at lockout, again as the number lands, and in gold on a record. */
   const conf = run.conf = finConfetti(el.querySelector('.fconf'), C), mid = q => { const b = el.querySelector(q).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -160,8 +162,8 @@ function finShow(s){
   const guns = n => { conf.burst(-10, H * .8, n, UPW + .42, .5, H * 1.9); conf.burst(W + 10, H * .8, n, UPW - .42, .5, H * 1.9); };
   at(after, () => { conf.burst(...mid('.fstage'), Math.round(80 * more), UPW, 2.6, 1500); guns(Math.round(34 * more)); conf.rain(Math.round(W / 7), 3.2); });
   at(after + 420, () => guns(Math.round(22 * more)));
-  at(after + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
-  if (f.records.length) at(after + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
+  at(show + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
+  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
   at(d + 150, () => { run.end = true; });
 }
 /* Paper confetti on one canvas behind the text: discs, slips that tumble as they fall, and a few streamers. */
@@ -193,11 +195,23 @@ function finConfetti(cv, colors){
     stop(){ bits = []; },
   };
 }
+/* The opening: the headline and the bar fill the screen until lockout, then shrink into their places (finshrink in the stylesheet).
+   This works out how far each one is from its place. On a tall screen the two words stand one above the other. */
+const finSpot = (x, el) => { let l = 0, t = 0; const w = x.offsetWidth, h = x.offsetHeight; for (; x && x !== el; x = x.offsetParent){ l += x.offsetLeft; t += x.offsetTop; } return { x:l + w / 2, y:t + h / 2, w, h }; };
+function finOpen(el){
+  const W = el.clientWidth, H = el.clientHeight, spans = [...el.querySelectorAll('.fcheer span')], words = spans.map(x => finSpot(x, el)), stage = el.querySelector('.fstage'), b = finSpot(stage, el);
+  const put = (x, from, cx, cy, k) => { x.style.setProperty('--bx', (cx - from.x).toFixed(1) + 'px'); x.style.setProperty('--by', (cy - from.y).toFixed(1) + 'px'); x.style.setProperty('--bs', k.toFixed(3)); };
+  const tall = W < H * .8, h = words[0].h, left = words[0].x - words[0].w / 2, right = words[1].x + words[1].w / 2, top = H * .05;
+  const k = tall ? Math.min(W * .9 / Math.max(...words.map(q => q.w)), H * .24 / h) : Math.min(W * .88 / (right - left), H * .38 / h);
+  words.forEach((q, i) => tall ? put(spans[i], q, W / 2, top + h * k * (.5 + i * .92), k) : put(spans[i], q, W / 2 + (q.x - (left + right) / 2) * k, top + h * k / 2, k));
+  const from = top + h * k * (tall ? 1.92 : 1), low = H * .97, unit = b.w / 320, z = Math.min(W * 1.06 / (304 * unit), (low - from) / (232 * unit));
+  put(stage, b, W / 2, low - 142 * unit * z, z);          /* the plates reach 92 units above the middle at lockout and 140 below it while loading */
+}
 /* The background runs from green to cream. It stays green down to the last line of text, which is all cream, and eases to cream below it. */
 function finGround(el){
   const top = x => { let y = 0; for (; x && x !== el; x = x.offsetParent) y += x.offsetTop; return y; };
   const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.ffacts') || el.querySelector('.fhero');
-  g.style.height = '100%'; g.style.height = el.scrollHeight + 'px';
+  g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
   g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs') ? 50 : 0) + 'px');          /* small print needs the deeper green */
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
@@ -273,11 +287,59 @@ function finClose(animate = true){
   if (!animate || lvReduced.matches) return r.el.remove();
   r.el.classList.add('leaving'); setTimeout(() => r.el.remove(), 460);
 }
-document.addEventListener('pointerdown', ev => { if (finRun && !finRun.end && finRun.el.contains(ev.target) && !ev.target.closest('.fgo, .fbar')) finSkip(); });
+document.addEventListener('pointerdown', ev => { if (finRun && !finRun.end && finRun.el.contains(ev.target) && !ev.target.closest('.btn, .fbar')) finSkip(); });
 document.addEventListener('keydown', ev => {
   if (!finRun) return;
   if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); finClose(); }
-  else if (ev.key === 'Tab'){ ev.preventDefault(); finRun.el.querySelector('.fgo').focus(); }          /* the only control */
+  else if (ev.key === 'Tab'){ ev.preventDefault(); const all = [...finRun.el.querySelectorAll('.btn')]; all[(all.indexOf(document.activeElement) + (ev.shiftKey ? all.length - 1 : 1)) % all.length].focus(); }          /* only this screen's buttons */
 }, true);
 ACT.finclose = () => finRun && !finRun.end ? finSkip() : finClose();          /* before the button has come in, a tap there skips too */
 ACT.finbar = finTap;
+/* Share: the result as a picture, handed to the phone's share sheet, or saved where there is none. */
+const FIN_SHARE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const FIN_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
+/* Back: past the summary, to Train. The workout is already saved. */
+ACT.finback = () => { if (!finRun) return; if (!finRun.end) return finSkip(); tab('train'); finClose(); };
+async function finCard(c){
+  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
+  try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
+  const font = z => { g.font = `700 ${z}px ${F}`; };
+  /* A line of words, figures large on a light blue edge and their units small, centred on x or against one side. */
+  const line = (words, x, y, z, unit, max, side = 0, tint = cream) => {          /* `side` 2 centres the figure alone, its unit hanging to the right */
+    const size = w => /^[+\d]/.test(w) ? z : unit, wide = () => words.reduce((n, w, i) => { font(size(w)); return n + g.measureText(w).width + (i ? (/^[+\d]/.test(w) && words[i - 1] !== 'h' ? z * .32 : unit * .22) : 0); }, 0);
+    const k = Math.min(1, max / wide()); z *= k; unit *= k; let at = side === 2 ? (font(z), x - g.measureText(words[0]).width / 2) : side > 0 ? x - wide() : side < 0 ? x : x - wide() / 2;
+    words.forEach((w, i) => { const num = /^[+\d]/.test(w); if (i) at += num && words[i - 1] !== 'h' ? z * .32 : unit * .22; font(num ? z : unit); if (num){ g.fillStyle = blue; for (let j = 5; j; j--) g.fillText(w, at, y + z * .012 * j); } g.fillStyle = num ? cream : tint; g.fillText(w, at, y); at += g.measureText(w).width; });
+  };
+  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + 150), end = H - 270;
+  cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [end * .5 / H, '#246C3C'], [end / H, '#3E7E55'], [(end + 90) / H, '#7BA48A'], [(end + 190) / H, '#CBDACB'], [1, cream]].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
+  for (let j = 8; j; j--){ g.fillStyle = blue; g.fillText(c.cheer, W / 2, 285 + j * 2); } g.fillStyle = cream; g.fillText(c.cheer, W / 2, 285); g.textAlign = 'left';
+  g.save(); g.translate(W / 2, 510); g.scale(2.75, 2.75);
+  const box = (x, y, w, h, q, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, q) : g.rect(x, y, w, h); g.fill(); };
+  box(-77, -2.5, 154, 5, 0, pale);
+  [-1, 1].forEach(m => { g.save(); g.scale(m, 1); g.translate(76, 0); box(-2, -7, 5, 14, 1.5, pale); box(0, -4, 76, 8, 2, pale); c.plates.forEach(q => box(q.x, -q.h / 2, q.w, q.h, q.c === 'clip' ? 1.5 : 3, { a:cream, b:blue, g:'#E8C547', clip:'#8FD3A6' }[q.c])); g.restore(); });
+  g.restore();
+  g.fillStyle = cream; g.textAlign = 'center'; let n = 72; font(n); n *= Math.min(1, 940 / g.measureText(c.name).width); font(n); g.fillText(c.name, W / 2, 752); g.textAlign = 'left';
+  line(c.words, W / 2, 1000, 270, 110, c.words.length === 2 ? 860 : 940, c.words.length === 2 ? 2 : 0, pale); let y = 1000;
+  if (c.facts.length) line(c.facts.flatMap(t => t.split(' ')), W / 2, y += 118, 92, 50, 940);
+  if (rows){
+    line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
+    c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
+  }
+  g.fillStyle = '#196432'; g.textAlign = 'center'; font(76); g.fillText('BarPath', W / 2, H - 50);
+  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+}
+ACT.finshare = async () => {
+  const r = finRun; if (!r || r.sharing) return; if (!r.end) return finSkip(); r.sharing = true;
+  const say = t => { const b = r.el.querySelector('.fshare span'); if (b) b.textContent = t; };
+  try {
+    const file = new File([await finCard(r.card)], 'BarPath workout.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){
+      try { await navigator.share({ files:[file] }); return; } catch (e) { if (e.name === 'AbortError') return; }          /* if sharing fails, save it instead */
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+    say('Saved'); setTimeout(() => say('Share'), 2200);
+  } catch (e) { say('Try again'); setTimeout(() => say('Share'), 2200); }
+  finally { r.sharing = false; }
+};

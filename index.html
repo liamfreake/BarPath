@@ -1008,12 +1008,13 @@ button.n:active{transform:scale(.92)}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
 /* Finishing a workout: the screen fades in green, the bar is loaded and driven up, then the numbers. */
-#fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
+#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 50%,#FFFDF3 50%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
 .fin{margin:auto;width:100%;max-width:560px;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 54px);text-align:center}
-.fstage{position:relative;max-width:420px;margin:44px auto 0;animation:finrise .6s cubic-bezier(.2,.8,.3,1) .12s backwards}
-/* The headline slams in at lockout and stands on a deep solid edge. */
-#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(96px,21vw)/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6;animation:fincheer .62s cubic-bezier(.2,.9,.3,1) var(--after) backwards}
+.fstage{position:relative;max-width:420px;margin:44px auto 0;animation:finfade .5s .15s backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
+/* The headline opens the screen at full size with the bar, then both shrink into place after lockout (finOpen). */
+#fin .fcheer span{display:inline-block;animation:finpop .45s cubic-bezier(.2,1.3,.4,1) calc(var(--k)*.13s + .05s) backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
+#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(136px,calc((min(100vw,660px) - 36px)/var(--cl)))/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6}
 .fstage svg{display:block;width:100%;overflow:visible}
 #fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
@@ -1027,16 +1028,18 @@ button.n:active{transform:scale(.92)}
 .fin{position:relative}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
-#fin .fname{margin:4px 0 0;color:inherit;font-size:min(36px,8.6vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--after) + .85s) backwards}
-#fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--after) backwards}
-.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(136px,calc((min(100vw,560px) - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+#fin .fname{margin:4px 0 0;color:inherit;font-size:min(36px,8.6vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--show) + .5s) backwards}
+#fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--show) backwards}
+.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(180px,calc((min(100vw,660px) - 48px)/(var(--len)*.43)))/1 var(--num);font-variant-numeric:tabular-nums}
 .fhero b{display:flex;font:inherit}.fhero span+b{margin-left:.3em}
+/* The volume's figure is centred by itself; its unit hangs to the right and takes no room. */
+.fhero.vol{gap:0}.fhero.vol>span{width:0;margin:0 -.24em 0 .24em;white-space:nowrap}
 /* Figures are thickened and stand on a solid edge, so they read as cut from plate. */
 .fhero,#fin .num b{-webkit-text-stroke:.022em currentColor;text-shadow:0 .022em 0 #A9C1D6,0 .045em 0 #A9C1D6,0 .06em 0 #A9C1D6}
 #fin .num{font-family:var(--num);font-weight:700}
-#fin .num:not(.fhero) b{font:700 1.75em/1 var(--num)}
-#fin h2 .num b{font-size:1.4em}
-.reel{display:block;height:1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 90%,transparent);mask:linear-gradient(transparent,#000 12%,#000 90%,transparent)}
+#fin .num:not(.fhero) b{font:700 2.05em/1 var(--num)}
+#fin h2 .num b{font-size:1.75em}
+.reel{display:block;height:1.1em;margin-bottom:-.1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 11%);mask:linear-gradient(transparent,#000 11%)}
 .reel i{display:block;font-style:normal;transform:translateY(calc(var(--n)*-1em))}
 .reel u{display:block;height:1em;text-decoration:none;text-align:center}
 .fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
@@ -1051,20 +1054,29 @@ button.n:active{transform:scale(.92)}
 .frecs h2+.frec{border-top:0}
 .frec>span>b{font-size:22px;line-height:1.2}.frec small{display:block;font-size:17px}
 .frec .num{font-size:26px;white-space:nowrap}
-#fin .fgo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 16px);width:100%;margin-top:24px;min-height:62px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:22px}
+/* Back at the top left, Share at the top right. */
+#fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);z-index:2;display:flex;align-items:center;gap:6px;width:auto;min-height:46px;margin:0;padding:0 16px;background:rgba(255,253,243,.14);border:0;border-radius:23px;color:#FFFDF3;font-size:18px;animation:finfade .4s var(--d) backwards}
+#fin .fback{left:calc(env(safe-area-inset-left) + 12px);padding-left:10px}#fin .fshare{right:calc(env(safe-area-inset-right) + 12px)}
+#fin .ftop:active{background:rgba(255,253,243,.32)}
+#fin .fgo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 16px);width:100%;margin-top:20px;min-height:62px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:22px}
 #fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
-@media (hover:hover){#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
+@media (hover:hover){#fin .ftop:hover{background:rgba(255,253,243,.24)}#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
 #fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
-#fin .fgo:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
+#fin .btn:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){#fin .fcheer{font-size:min(62px,17vw)}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(96px,calc((min(100vw,560px) - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:4px;font-size:29px}}
+@media (max-height:700px){#fin .fcheer{font-size:min(80px,calc((100vw - 36px)/var(--cl)))}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(118px,calc((min(100vw,660px) - 48px)/(var(--len)*.43)))}#fin .fname{margin-top:4px;font-size:29px}}
 @media (min-width:700px){.fin{max-width:660px}.frecs,#fin .fgo{max-width:520px;margin-left:auto;margin-right:auto}#fin .fgo{display:block}}
+@media (min-width:700px) and (max-height:960px){#fin .fcheer{font-size:112px}.fstage{max-width:350px;margin-top:36px}.fhero{font-size:min(144px,calc(612px/(var(--len)*.43)))}.ffacts .num{font-size:27px}}
+@media (max-width:899px){.fin{padding-top:calc(env(safe-area-inset-top) + 64px)}}
+@media (max-width:699px){.fin{padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}.fstage{margin-top:26px}.fstage{max-width:310px}.ffacts{margin-top:10px;gap:4px 24px}.frecs{margin-top:10px}#fin h2 .num b{font-size:1.5em}}
 @keyframes finin{from{opacity:0}}
 @keyframes finrise{from{opacity:0;transform:translateY(26px)}}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
 @keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
-@keyframes fincheer{0%{opacity:0;transform:scale(2.6) rotate(-5deg)}45%{opacity:1;transform:scale(.93) rotate(1deg)}70%{transform:scale(1.04)}100%{transform:none}}
+@keyframes finpop{from{opacity:0;scale:1.5}}
+@keyframes finfade{from{opacity:0}}
+@keyframes finshrink{from{transform:translate(var(--bx,0),var(--by,0)) scale(var(--bs,1))}}
 @keyframes finhit{from{opacity:0;transform:translateY(-34px) scale(1.7)}}
 /* A workout's summary: duration, volume and sets side by side at every width (two by two when there is cardio too). */
 .stats.sum{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -3488,7 +3500,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version bd17a55</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 881f82d</p>`;
   }
 });
 
@@ -5878,9 +5890,9 @@ function finBar(tier, stand){          /* `stand`: it is loaded where it stands 
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .04 });
-  const slide = .14, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + .7;
+  const slide = .14, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + 1.25;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
-  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 150, DEEP = 172, UP = -40;
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 70, DEEP = 88, UP = -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
@@ -5965,7 +5977,7 @@ function finFacts(s){
 function finShow(s){
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
-  const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
+  const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000), show = after + 1000;          /* lockout; the numbers come once the headline and the bar have shrunk into place */
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
@@ -5974,23 +5986,25 @@ function finShow(s){
   /* The big line is the volume; with no weight on the bar it is the sets and the time, side by side. */
   const hero = f.vol ? `${big(f.vol)} ${u()}` : `${did} ${time}`, words = hero.split(' ');
   const facts = f.vol ? [time, did, f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean) : [];
-  let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
+  let d = show + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
-  el.style.cssText = `--after:${after}ms`;
+  el.style.cssText = `--after:${after}ms;--show:${show}ms`;
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
   el.innerHTML = `<div class="fground" aria-hidden="true"></div><canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
-    <p class="fcheer">${cheer}</p>
+    <p class="fcheer" style="--cl:${cheer === 'Great Lift!' ? 3.75 : 4.5}">${cheer.split(' ').map((w, k) => `<span style="--k:${k}">${w}</span>`).join(' ')}</p>
     <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
-    <p class="fhero num" role="text" aria-label="${esc(hero)}" style="--len:${words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
+    <p class="fhero num${f.vol ? ' vol' : ''}" role="text" aria-label="${esc(hero)}" style="--len:${f.vol ? words[0].length + 1.4 : words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1).toFixed(2)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
     ${facts.length ? `<div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>` : ''}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
-    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
+    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>
+    <button class="btn ftop fback" data-act="finback" ${later()}>${FIN_BACK}<span>Back</span></button><button class="btn ftop fshare" data-act="finshare" ${later()}>${FIN_SHARE}<span>Share</span></button>`;
   document.body.appendChild(el);
   finGround(el);
+  if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
-  finRun = { el, bar, tier, timers:[], end:false, name:s.name };
+  finRun = { el, bar, tier, timers:[], end:false, name:s.name, card:{ cheer, name:s.name, words, facts, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
   bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
@@ -5998,8 +6012,8 @@ function finShow(s){
   at(after, () => buzz([40, 60, 20]));
   const run = finRun, num = el.querySelector('.fhero'), reels = [...num.querySelectorAll('.reel i')];
   /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
-  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
-  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.classList.add('land'); buzz(16); });
+  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:show, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
+  at(show + 800 + (reels.length - 1) * 130 - 120, () => { num.classList.add('land'); buzz(16); });
   finPlay(run);
   /* Confetti: a little drifts down while the bar is loaded, then it all goes off at lockout, again as the number lands, and in gold on a record. */
   const conf = run.conf = finConfetti(el.querySelector('.fconf'), C), mid = q => { const b = el.querySelector(q).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
@@ -6008,8 +6022,8 @@ function finShow(s){
   const guns = n => { conf.burst(-10, H * .8, n, UPW + .42, .5, H * 1.9); conf.burst(W + 10, H * .8, n, UPW - .42, .5, H * 1.9); };
   at(after, () => { conf.burst(...mid('.fstage'), Math.round(80 * more), UPW, 2.6, 1500); guns(Math.round(34 * more)); conf.rain(Math.round(W / 7), 3.2); });
   at(after + 420, () => guns(Math.round(22 * more)));
-  at(after + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
-  if (f.records.length) at(after + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
+  at(show + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
+  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
   at(d + 150, () => { run.end = true; });
 }
 /* Paper confetti on one canvas behind the text: discs, slips that tumble as they fall, and a few streamers. */
@@ -6041,11 +6055,23 @@ function finConfetti(cv, colors){
     stop(){ bits = []; },
   };
 }
+/* The opening: the headline and the bar fill the screen until lockout, then shrink into their places (finshrink in the stylesheet).
+   This works out how far each one is from its place. On a tall screen the two words stand one above the other. */
+const finSpot = (x, el) => { let l = 0, t = 0; const w = x.offsetWidth, h = x.offsetHeight; for (; x && x !== el; x = x.offsetParent){ l += x.offsetLeft; t += x.offsetTop; } return { x:l + w / 2, y:t + h / 2, w, h }; };
+function finOpen(el){
+  const W = el.clientWidth, H = el.clientHeight, spans = [...el.querySelectorAll('.fcheer span')], words = spans.map(x => finSpot(x, el)), stage = el.querySelector('.fstage'), b = finSpot(stage, el);
+  const put = (x, from, cx, cy, k) => { x.style.setProperty('--bx', (cx - from.x).toFixed(1) + 'px'); x.style.setProperty('--by', (cy - from.y).toFixed(1) + 'px'); x.style.setProperty('--bs', k.toFixed(3)); };
+  const tall = W < H * .8, h = words[0].h, left = words[0].x - words[0].w / 2, right = words[1].x + words[1].w / 2, top = H * .05;
+  const k = tall ? Math.min(W * .9 / Math.max(...words.map(q => q.w)), H * .24 / h) : Math.min(W * .88 / (right - left), H * .38 / h);
+  words.forEach((q, i) => tall ? put(spans[i], q, W / 2, top + h * k * (.5 + i * .92), k) : put(spans[i], q, W / 2 + (q.x - (left + right) / 2) * k, top + h * k / 2, k));
+  const from = top + h * k * (tall ? 1.92 : 1), low = H * .97, unit = b.w / 320, z = Math.min(W * 1.06 / (304 * unit), (low - from) / (232 * unit));
+  put(stage, b, W / 2, low - 142 * unit * z, z);          /* the plates reach 92 units above the middle at lockout and 140 below it while loading */
+}
 /* The background runs from green to cream. It stays green down to the last line of text, which is all cream, and eases to cream below it. */
 function finGround(el){
   const top = x => { let y = 0; for (; x && x !== el; x = x.offsetParent) y += x.offsetTop; return y; };
   const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.ffacts') || el.querySelector('.fhero');
-  g.style.height = '100%'; g.style.height = el.scrollHeight + 'px';
+  g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
   g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs') ? 50 : 0) + 'px');          /* small print needs the deeper green */
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
@@ -6121,14 +6147,62 @@ function finClose(animate = true){
   if (!animate || lvReduced.matches) return r.el.remove();
   r.el.classList.add('leaving'); setTimeout(() => r.el.remove(), 460);
 }
-document.addEventListener('pointerdown', ev => { if (finRun && !finRun.end && finRun.el.contains(ev.target) && !ev.target.closest('.fgo, .fbar')) finSkip(); });
+document.addEventListener('pointerdown', ev => { if (finRun && !finRun.end && finRun.el.contains(ev.target) && !ev.target.closest('.btn, .fbar')) finSkip(); });
 document.addEventListener('keydown', ev => {
   if (!finRun) return;
   if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); finClose(); }
-  else if (ev.key === 'Tab'){ ev.preventDefault(); finRun.el.querySelector('.fgo').focus(); }          /* the only control */
+  else if (ev.key === 'Tab'){ ev.preventDefault(); const all = [...finRun.el.querySelectorAll('.btn')]; all[(all.indexOf(document.activeElement) + (ev.shiftKey ? all.length - 1 : 1)) % all.length].focus(); }          /* only this screen's buttons */
 }, true);
 ACT.finclose = () => finRun && !finRun.end ? finSkip() : finClose();          /* before the button has come in, a tap there skips too */
 ACT.finbar = finTap;
+/* Share: the result as a picture, handed to the phone's share sheet, or saved where there is none. */
+const FIN_SHARE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const FIN_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
+/* Back: past the summary, to Train. The workout is already saved. */
+ACT.finback = () => { if (!finRun) return; if (!finRun.end) return finSkip(); tab('train'); finClose(); };
+async function finCard(c){
+  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
+  try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
+  const font = z => { g.font = `700 ${z}px ${F}`; };
+  /* A line of words, figures large on a light blue edge and their units small, centred on x or against one side. */
+  const line = (words, x, y, z, unit, max, side = 0, tint = cream) => {          /* `side` 2 centres the figure alone, its unit hanging to the right */
+    const size = w => /^[+\d]/.test(w) ? z : unit, wide = () => words.reduce((n, w, i) => { font(size(w)); return n + g.measureText(w).width + (i ? (/^[+\d]/.test(w) && words[i - 1] !== 'h' ? z * .32 : unit * .22) : 0); }, 0);
+    const k = Math.min(1, max / wide()); z *= k; unit *= k; let at = side === 2 ? (font(z), x - g.measureText(words[0]).width / 2) : side > 0 ? x - wide() : side < 0 ? x : x - wide() / 2;
+    words.forEach((w, i) => { const num = /^[+\d]/.test(w); if (i) at += num && words[i - 1] !== 'h' ? z * .32 : unit * .22; font(num ? z : unit); if (num){ g.fillStyle = blue; for (let j = 5; j; j--) g.fillText(w, at, y + z * .012 * j); } g.fillStyle = num ? cream : tint; g.fillText(w, at, y); at += g.measureText(w).width; });
+  };
+  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + 150), end = H - 270;
+  cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [end * .5 / H, '#246C3C'], [end / H, '#3E7E55'], [(end + 90) / H, '#7BA48A'], [(end + 190) / H, '#CBDACB'], [1, cream]].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
+  for (let j = 8; j; j--){ g.fillStyle = blue; g.fillText(c.cheer, W / 2, 285 + j * 2); } g.fillStyle = cream; g.fillText(c.cheer, W / 2, 285); g.textAlign = 'left';
+  g.save(); g.translate(W / 2, 510); g.scale(2.75, 2.75);
+  const box = (x, y, w, h, q, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, q) : g.rect(x, y, w, h); g.fill(); };
+  box(-77, -2.5, 154, 5, 0, pale);
+  [-1, 1].forEach(m => { g.save(); g.scale(m, 1); g.translate(76, 0); box(-2, -7, 5, 14, 1.5, pale); box(0, -4, 76, 8, 2, pale); c.plates.forEach(q => box(q.x, -q.h / 2, q.w, q.h, q.c === 'clip' ? 1.5 : 3, { a:cream, b:blue, g:'#E8C547', clip:'#8FD3A6' }[q.c])); g.restore(); });
+  g.restore();
+  g.fillStyle = cream; g.textAlign = 'center'; let n = 72; font(n); n *= Math.min(1, 940 / g.measureText(c.name).width); font(n); g.fillText(c.name, W / 2, 752); g.textAlign = 'left';
+  line(c.words, W / 2, 1000, 270, 110, c.words.length === 2 ? 860 : 940, c.words.length === 2 ? 2 : 0, pale); let y = 1000;
+  if (c.facts.length) line(c.facts.flatMap(t => t.split(' ')), W / 2, y += 118, 92, 50, 940);
+  if (rows){
+    line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
+    c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
+  }
+  g.fillStyle = '#196432'; g.textAlign = 'center'; font(76); g.fillText('BarPath', W / 2, H - 50);
+  return new Promise(ok => cv.toBlob(ok, 'image/png'));
+}
+ACT.finshare = async () => {
+  const r = finRun; if (!r || r.sharing) return; if (!r.end) return finSkip(); r.sharing = true;
+  const say = t => { const b = r.el.querySelector('.fshare span'); if (b) b.textContent = t; };
+  try {
+    const file = new File([await finCard(r.card)], 'BarPath workout.png', { type:'image/png' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){
+      try { await navigator.share({ files:[file] }); return; } catch (e) { if (e.name === 'AbortError') return; }          /* if sharing fails, save it instead */
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
+    say('Saved'); setTimeout(() => say('Share'), 2200);
+  } catch (e) { say('Try again'); setTimeout(() => say('Share'), 2200); }
+  finally { r.sharing = false; }
+};
 /* ---------- Analyze: bar speed from a video ----------
    Choose or record a video filmed from the side, tap the biggest plate, and each rep's mean speed on the way up comes out
    (the measuring is in speed.js). The video is read on this device and is never kept or sent anywhere; only the numbers
