@@ -268,20 +268,22 @@ async function gate(){
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
-    <form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
-    <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1>
+    <div class="gaterow"><form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div>
     <button class="link" data-act="forgot">Forgot password?</button></div>`;
+  gateBar();
 }
 /* Using the app on this device only, with no account. */
 function gateLocal(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
-    <form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+    <div class="gaterow"><form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
-    <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>
+    <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div>
     <button class="link" data-act="gatesync" style="margin-top:18px">I have an account. Sign in</button>
     <label class="field" style="margin-top:22px"><span>Or restore a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>`;
+  gateBar();
 }
 
 const FORMS = {
@@ -1012,7 +1014,7 @@ const ACT = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled) return;
-  if (!S && !['forgot','close','ok','shade','gatesync','gatenew','gatelocal','gatemake'].includes(el.dataset.act)) return;
+  if (!S && !['forgot','close','ok','shade','gatesync','gatenew','gatelocal','gatemake','gatebar'].includes(el.dataset.act)) return;
   const fn = ACT[el.dataset.act];
   if (fn) fn(el.dataset, el, ev);
 });

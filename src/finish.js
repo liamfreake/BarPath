@@ -22,15 +22,15 @@ let finRun = null;
    reach, so a heavier bar comes up less and slower, and pulling away from the middle turns it about the plates still on the floor.
    `at(t)` draws it `t` seconds in; `rest()` puts it down at once. Lengths are drawing units (the bar is 304 long), y points down. */
 const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64;
-function finBar(tier){
+function finBar(tier, rise){          /* `rise`: start on the floor and go up this far, for a bar that stands on its own */
   const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
   const T0 = .42, plates = [];
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .1 });
-  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, LOW = 150, DEEP = 172, UP = -40, free = lock + .7;
+  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, free = lock + .7;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
-  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R;
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = rise ? home : 150, DEEP = rise ? home : 172, UP = rise ? home - rise : -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
@@ -162,20 +162,33 @@ function finPlay(run){
   if (run.play) return;
   const id = run.play = {}; let last = performance.now();
   const tick = now => {
-    if (finRun !== run || run.play !== id) return;
+    if (!run.el.isConnected || run.play !== id) return;
     run.bar.at(run.bar.time + Math.min(.05, Math.max(0, (now - last) / 1000))); last = now;
     if (run.bar.still()) run.play = null; else requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
+/* The same bar on the sign-in screens: 225 lb, lifted off the floor once and put down, then there to be pulled or tapped. */
+let gateRun = null;
+const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : null);
+const GATE_BAR = '<div class="gbar"></div>';
+function gateBar(){
+  const el = document.querySelector('.gbar'); if (!el) return;
+  const beside = matchMedia('(min-width:760px)').matches, bar = finBar(finTier(7500, 'lb'), beside ? 150 : 34);
+  el.style.setProperty('--after', Math.round(bar.lock * 1000) + 'ms');
+  el.innerHTML = `<button type="button" class="fbar" data-act="gatebar" tabindex="-1" aria-label="The bar">${bar.html}</button>`;
+  gateRun = { el, bar }; bar.mount(el.firstChild);
+  if (lvReduced.matches) bar.rest(); else finPlay(gateRun);
+}
+ACT.gatebar = () => { const r = gateRun; if (!r) return; if (r.pulled){ r.pulled = false; return; } if (!lvReduced.matches){ r.bar.hop(); finPlay(r); } };
 /* Pulling the bar, with the mouse or a finger. A press that does not move is a tap. */
 const finPoint = (r, ev) => { const q = r.el.querySelector('.fbar').getBoundingClientRect(), k = 320 / q.width; return [(ev.clientX - q.left) * k - 160, (ev.clientY - q.top) * k - 58]; };
 document.addEventListener('pointerdown', ev => {
-  const r = finRun; if (!r || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest('.fbar')) return;
+  const r = barRun(); if (!r || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest('.fbar')) return;
   r.pull = { id:ev.pointerId, x:ev.clientX, y:ev.clientY, from:finPoint(r, ev), on:false }; r.pulled = false;
 });
 document.addEventListener('pointermove', ev => {
-  const r = finRun, p = r && r.pull; if (!p || ev.pointerId !== p.id) return;
+  const r = barRun(), p = r && r.pull; if (!p || ev.pointerId !== p.id) return;
   if (!p.on){
     if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5 || !r.bar.grab(...p.from)) return;
     p.on = r.pulled = true; r.el.classList.add('pulling');
@@ -183,7 +196,7 @@ document.addEventListener('pointermove', ev => {
   }
   r.bar.pull(...finPoint(r, ev)); finPlay(r);
 });
-const finLetGo = ev => { const r = finRun; if (!r || !r.pull || ev.pointerId !== r.pull.id) return; r.pull = null; r.bar.drop(); r.el.classList.remove('pulling'); };
+const finLetGo = ev => { const r = barRun(); if (!r || !r.pull || ev.pointerId !== r.pull.id) return; r.pull = null; r.bar.drop(); r.el.classList.remove('pulling'); };
 document.addEventListener('pointerup', finLetGo);
 document.addEventListener('pointercancel', finLetGo);
 /* The easter egg: tap the bar and it hops, and says what is on it. Tap again for the workout's name. */

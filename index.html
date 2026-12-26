@@ -252,7 +252,6 @@ input[type=file]::file-selector-button{margin-right:12px;min-height:32px;padding
 .logo{display:block;--p1:var(--accent);--p2:var(--steel-deep);--bar:var(--steel-deep)}
 .logo .bar{fill:var(--bar)}.logo .p1{fill:var(--p1)}.logo .p2{fill:var(--p2)}
 .gate{max-width:380px;margin:0 auto;padding-top:5vh}
-.gate .logo{width:64px;height:auto;margin-bottom:12px}
 .gate h1{font-size:40px;margin-bottom:4px}
 .gate form{margin-top:14px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r3);padding:14px}
 .gate form .btn.wide{margin-top:6px}
@@ -1011,7 +1010,7 @@ button.n:active{transform:scale(.92)}
 .fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
 .fstage{position:relative;margin:46px 0 0}
 .fstage svg{display:block;width:100%;overflow:visible}
-#fin .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:12px}
+#fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:12px}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
 #fin .fbar:focus-visible{outline:3px solid #E8C547;outline-offset:6px}
 .fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}.fstage .g{fill:#E8C547;stroke:#B8932A;stroke-width:1}.fstage .clip{fill:#8FD3A6}
@@ -1071,6 +1070,21 @@ button.n:active{transform:scale(.92)}
 /* Done is always the largest button on its screen (set by the user). */
 .btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}
 #fin h2 .num b{text-shadow:0 .022em 0 #B8932A,0 .045em 0 #B8932A,0 .06em 0 #0E4322}
+/* The bar on the sign-in screens: beside the box, standing level with its bottom edge; on a phone, at the top right by the name. */
+.gate{position:relative}
+body:not(.signed-in) #app{overflow-x:clip}
+.gbar{position:absolute;right:0;top:calc(5vh + 46px);width:47%;transform:translateY(-100%)}
+.gbar svg{display:block;width:100%;overflow:visible}
+.gbar.pulling .fbar{cursor:grabbing}
+.gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
+.gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
+.gbar .fchalk circle{fill:var(--steel)}.gbar .fring{stroke:var(--accent)}
+@media (min-width:760px){
+  .gate{max-width:820px}
+  .gaterow{display:grid;grid-template-columns:380px minmax(0,1fr);gap:48px;align-items:end}
+  .gate>p,.gate>.field{max-width:380px}
+  .gbar{position:static;width:auto;transform:none}
+}
 </style>
 </head>
 <body>
@@ -3040,20 +3054,22 @@ async function gate(){
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Sign in with your username and password to unlock your training data.</p>
-    <form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
-    <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1>
+    <div class="gaterow"><form id="unlock"><label class="field"><span>Username</span><input id="un" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(who)}" required></label><label class="field"><span>Password</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri wide">Unlock</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div>
     <button class="link" data-act="forgot">Forgot password?</button></div>`;
+  gateBar();
 }
 /* Using the app on this device only, with no account. */
 function gateLocal(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
-    <form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1><p class="mute">Choose a username and password. The password encrypts everything you log, and nobody can reset it for you, so save it in your password manager.</p>
+    <div class="gaterow"><form id="create"><label class="field"><span>Username</span><input id="cu" autocomplete="username" autocapitalize="off" spellcheck="false" required></label><label class="field"><span>Password, at least 8 characters</span><input id="pw" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="pw2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
-    <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>
+    <button class="btn pri wide">Create my log</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div>
     <button class="link" data-act="gatesync" style="margin-top:18px">I have an account. Sign in</button>
     <label class="field" style="margin-top:22px"><span>Or restore a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>`;
+  gateBar();
 }
 
 const FORMS = {
@@ -3474,7 +3490,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 57e75a4</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version d7412b9</p>`;
   }
 });
 
@@ -3784,7 +3800,7 @@ const ACT = {
 document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]');
   if (!el || el.disabled) return;
-  if (!S && !['forgot','close','ok','shade','gatesync','gatenew','gatelocal','gatemake'].includes(el.dataset.act)) return;
+  if (!S && !['forgot','close','ok','shade','gatesync','gatenew','gatelocal','gatemake','gatebar'].includes(el.dataset.act)) return;
   const fn = ACT[el.dataset.act];
   if (fn) fn(el.dataset, el, ev);
 });
@@ -5846,15 +5862,15 @@ let finRun = null;
    reach, so a heavier bar comes up less and slower, and pulling away from the middle turns it about the plates still on the floor.
    `at(t)` draws it `t` seconds in; `rest()` puts it down at once. Lengths are drawing units (the bar is 304 long), y points down. */
 const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64;
-function finBar(tier){
+function finBar(tier, rise){          /* `rise`: start on the floor and go up this far, for a bar that stands on its own */
   const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
   const T0 = .42, plates = [];
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .1 });
-  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, LOW = 150, DEEP = 172, UP = -40, free = lock + .7;
+  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, free = lock + .7;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
-  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R;
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = rise ? home : 150, DEEP = rise ? home : 172, UP = rise ? home - rise : -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
@@ -5986,20 +6002,33 @@ function finPlay(run){
   if (run.play) return;
   const id = run.play = {}; let last = performance.now();
   const tick = now => {
-    if (finRun !== run || run.play !== id) return;
+    if (!run.el.isConnected || run.play !== id) return;
     run.bar.at(run.bar.time + Math.min(.05, Math.max(0, (now - last) / 1000))); last = now;
     if (run.bar.still()) run.play = null; else requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
+/* The same bar on the sign-in screens: 225 lb, lifted off the floor once and put down, then there to be pulled or tapped. */
+let gateRun = null;
+const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : null);
+const GATE_BAR = '<div class="gbar"></div>';
+function gateBar(){
+  const el = document.querySelector('.gbar'); if (!el) return;
+  const beside = matchMedia('(min-width:760px)').matches, bar = finBar(finTier(7500, 'lb'), beside ? 150 : 34);
+  el.style.setProperty('--after', Math.round(bar.lock * 1000) + 'ms');
+  el.innerHTML = `<button type="button" class="fbar" data-act="gatebar" tabindex="-1" aria-label="The bar">${bar.html}</button>`;
+  gateRun = { el, bar }; bar.mount(el.firstChild);
+  if (lvReduced.matches) bar.rest(); else finPlay(gateRun);
+}
+ACT.gatebar = () => { const r = gateRun; if (!r) return; if (r.pulled){ r.pulled = false; return; } if (!lvReduced.matches){ r.bar.hop(); finPlay(r); } };
 /* Pulling the bar, with the mouse or a finger. A press that does not move is a tap. */
 const finPoint = (r, ev) => { const q = r.el.querySelector('.fbar').getBoundingClientRect(), k = 320 / q.width; return [(ev.clientX - q.left) * k - 160, (ev.clientY - q.top) * k - 58]; };
 document.addEventListener('pointerdown', ev => {
-  const r = finRun; if (!r || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest('.fbar')) return;
+  const r = barRun(); if (!r || (ev.pointerType === 'mouse' && ev.button !== 0) || !ev.target.closest('.fbar')) return;
   r.pull = { id:ev.pointerId, x:ev.clientX, y:ev.clientY, from:finPoint(r, ev), on:false }; r.pulled = false;
 });
 document.addEventListener('pointermove', ev => {
-  const r = finRun, p = r && r.pull; if (!p || ev.pointerId !== p.id) return;
+  const r = barRun(), p = r && r.pull; if (!p || ev.pointerId !== p.id) return;
   if (!p.on){
     if (Math.hypot(ev.clientX - p.x, ev.clientY - p.y) < 5 || !r.bar.grab(...p.from)) return;
     p.on = r.pulled = true; r.el.classList.add('pulling');
@@ -6007,7 +6036,7 @@ document.addEventListener('pointermove', ev => {
   }
   r.bar.pull(...finPoint(r, ev)); finPlay(r);
 });
-const finLetGo = ev => { const r = finRun; if (!r || !r.pull || ev.pointerId !== r.pull.id) return; r.pull = null; r.bar.drop(); r.el.classList.remove('pulling'); };
+const finLetGo = ev => { const r = barRun(); if (!r || !r.pull || ev.pointerId !== r.pull.id) return; r.pull = null; r.bar.drop(); r.el.classList.remove('pulling'); };
 document.addEventListener('pointerup', finLetGo);
 document.addEventListener('pointercancel', finLetGo);
 /* The easter egg: tap the bar and it hops, and says what is on it. Tap again for the workout's name. */
@@ -6765,21 +6794,23 @@ async function syncCreate(){
   }
 }
 function gateAccount(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Choose a username and password. One login works on your phone and laptop, and your data is kept in your account, locked with your password so nobody else can read it.</p>
-    <form id="acctform"><label class="field"><span>Username</span><input id="au" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1><p class="mute">Choose a username and password. One login works on your phone and laptop, and your data is kept in your account, locked with your password so nobody else can read it.</p>
+    <div class="gaterow"><form id="acctform"><label class="field"><span>Username</span><input id="au" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
     <label class="field"><span>Password, at least 8 characters</span><input id="ap" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Type it again</span><input id="ap2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="field"><span>Weight unit</span><select id="unit">${options([['lb','Pounds'],['kg','Kilograms']], 'lb')}</select></label>
-    <button class="btn pri wide">Create account</button><div class="err" id="err" role="alert"></div></form>
+    <button class="btn pri wide">Create account</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div>
     <button class="link" data-act="gatesync" style="margin-top:18px">I already have an account. Sign in</button>
     <button class="link" data-act="gatelocal">Use on this device only, with no account</button></div>`;
+  gateBar();
 }
 /* The sign-in page for a device with nothing on it yet. */
 function gateJoin(){
-  $('#app').innerHTML = `<div class="gate">${LOGO}<h1>BarPath</h1><p class="mute">Sign in with your username and password. Your data comes down to this device and is locked with the same password.</p>
-    <form id="joinform">${syncFields()}<label class="field"><span>Username</span><input id="se" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+  $('#app').innerHTML = `<div class="gate"><h1>BarPath</h1>
+    <div class="gaterow"><form id="joinform">${syncFields()}<label class="field"><span>Username</span><input id="se" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
     <label class="field"><span>Password</span><input id="sp" type="password" autocomplete="current-password" required></label>
-    <button class="btn pri wide">Sign in</button><div class="err" id="err" role="alert"></div></form><button class="link" data-act="gatenew">Create a new account instead</button></div>`;
+    <button class="btn pri wide">Sign in</button><div class="err" id="err" role="alert"></div></form>${GATE_BAR}</div><button class="link" data-act="gatenew">Create a new account instead</button></div>`;
+  gateBar();
 }
 function syncCard(){
   const sy = S.sync;
