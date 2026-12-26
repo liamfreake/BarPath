@@ -107,7 +107,7 @@ Object.assign(ACT, {
       <ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
       <button class="btn pri wide" data-act="summary" data-id="${s.id}">Summary</button><button class="btn wide" data-act="histedit" data-id="${s.id}">Edit sets</button><button class="btn wide" data-act="close">Close</button>`);
   },
-  /* Swiped far enough in History: the card stays open on its trash while this is asked, then goes or springs back. */
+  /* Swiped far enough in History: the card is swiped right out and stays out while this is asked; only Cancel slides it back. */
   askhist(d, yes, no){
     const s = S.sessions.find(x => x.id === d.id); if (!s) return no();
     let gone = false;

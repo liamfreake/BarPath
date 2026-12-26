@@ -1052,19 +1052,13 @@ button.n:active{transform:scale(.92)}
 /* Done is always the largest button on its screen (set by the user). */
 .btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}
 #fin h2 .num b{text-shadow:0 .022em 0 #B8932A,0 .045em 0 #B8932A,0 .06em 0 #0E4322}
-/* The bar on the sign-in screens: beside the box, standing level with its bottom edge; on a phone, at the top right by the name. */
+/* The bar on the sign-in screens: at the top right, standing level with the name. */
 .gate{position:relative}
 body:not(.signed-in) #app{overflow-x:clip}
-.gbar{position:absolute;right:0;top:calc(5vh + 46px);width:47%;transform:translateY(-100%)}
+.gbar{position:absolute;right:0;width:47%;transform:translateY(-100%)}
 .gbar svg{display:block;width:100%;overflow:visible}
 .gbar.pulling .fbar{cursor:grabbing}
 .gbar .fshade{display:none}
 .gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
 .gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
 .gbar .fchalk circle{fill:var(--steel)}.gbar .fring{stroke:var(--accent)}
-@media (min-width:760px){
-  .gate{max-width:820px}
-  .gaterow{display:grid;grid-template-columns:380px minmax(0,1fr);gap:48px;align-items:end}
-  .gate>p,.gate>.field{max-width:380px}
-  .gbar{position:static;width:auto;transform:none}
-}

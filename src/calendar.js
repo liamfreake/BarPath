@@ -411,11 +411,12 @@ const endRowSwipe = ev => {
   };
   const back = () => {
     front.style.transform = ''; bg.style.width = '0';
-    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
+    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 320);
   };
   if (ev.type !== 'pointerup' || -s.off < th) return back();
   if (!row.dataset.ask) return away();
-  front.style.transform = `translateX(${dir * th}px)`; bg.style.width = th + 'px';          /* held open while it asks */
+  front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
+  front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';          /* all the way out, and it stays out while it asks */
   ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);

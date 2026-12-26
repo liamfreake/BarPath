@@ -182,7 +182,8 @@ const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : nu
 const GATE_BAR = '<div class="gbar"></div>';
 function gateBar(){
   const el = document.querySelector('.gbar'); if (!el) return;
-  const beside = matchMedia('(min-width:760px)').matches, bar = finBar(finTier(7500, 'lb'), beside ? 150 : 34);
+  const bar = finBar(finTier(7500, 'lb'), 34);
+  const h = el.closest('.gate').querySelector('h1'); el.style.top = h.offsetTop + h.offsetHeight + 'px';          /* stands level with the name */
   el.style.setProperty('--after', Math.round(bar.lock * 1000) + 'ms');
   el.innerHTML = `<button type="button" class="fbar" data-act="gatebar" tabindex="-1" aria-label="The bar">${bar.html}</button>`;
   gateRun = { el, bar }; bar.mount(el.firstChild);

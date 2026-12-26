@@ -1074,22 +1074,16 @@ button.n:active{transform:scale(.92)}
 /* Done is always the largest button on its screen (set by the user). */
 .btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}
 #fin h2 .num b{text-shadow:0 .022em 0 #B8932A,0 .045em 0 #B8932A,0 .06em 0 #0E4322}
-/* The bar on the sign-in screens: beside the box, standing level with its bottom edge; on a phone, at the top right by the name. */
+/* The bar on the sign-in screens: at the top right, standing level with the name. */
 .gate{position:relative}
 body:not(.signed-in) #app{overflow-x:clip}
-.gbar{position:absolute;right:0;top:calc(5vh + 46px);width:47%;transform:translateY(-100%)}
+.gbar{position:absolute;right:0;width:47%;transform:translateY(-100%)}
 .gbar svg{display:block;width:100%;overflow:visible}
 .gbar.pulling .fbar{cursor:grabbing}
 .gbar .fshade{display:none}
 .gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
 .gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
 .gbar .fchalk circle{fill:var(--steel)}.gbar .fring{stroke:var(--accent)}
-@media (min-width:760px){
-  .gate{max-width:820px}
-  .gaterow{display:grid;grid-template-columns:380px minmax(0,1fr);gap:48px;align-items:end}
-  .gate>p,.gate>.field{max-width:380px}
-  .gbar{position:static;width:auto;transform:none}
-}
 </style>
 </head>
 <body>
@@ -3495,7 +3489,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 7b6d6ea</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 81a7607</p>`;
   }
 });
 
@@ -4573,11 +4567,12 @@ const endRowSwipe = ev => {
   };
   const back = () => {
     front.style.transform = ''; bg.style.width = '0';
-    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 220);
+    setTimeout(() => { if (row.isConnected) row.classList.remove('swiping'); }, 320);
   };
   if (ev.type !== 'pointerup' || -s.off < th) return back();
   if (!row.dataset.ask) return away();
-  front.style.transform = `translateX(${dir * th}px)`; bg.style.width = th + 'px';          /* held open while it asks */
+  front.style.transition = bg.style.transition = T.replace(/\.2s/g, '.3s');
+  front.style.transform = `translateX(${dir * 105}%)`; bg.style.width = '100%';          /* all the way out, and it stays out while it asks */
   ACT[row.dataset.ask]({ ...row.dataset }, away, back);
 };
 document.addEventListener('pointerup', endRowSwipe);
@@ -5706,7 +5701,7 @@ Object.assign(ACT, {
       <ul class="lifts stack">${s.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(doneText(it))}</span></li>`).join('') || '<li class="mute">No exercises</li>'}</ul>
       <button class="btn pri wide" data-act="summary" data-id="${s.id}">Summary</button><button class="btn wide" data-act="histedit" data-id="${s.id}">Edit sets</button><button class="btn wide" data-act="close">Close</button>`);
   },
-  /* Swiped far enough in History: the card stays open on its trash while this is asked, then goes or springs back. */
+  /* Swiped far enough in History: the card is swiped right out and stays out while this is asked; only Cancel slides it back. */
   askhist(d, yes, no){
     const s = S.sessions.find(x => x.id === d.id); if (!s) return no();
     let gone = false;
@@ -6027,7 +6022,8 @@ const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : nu
 const GATE_BAR = '<div class="gbar"></div>';
 function gateBar(){
   const el = document.querySelector('.gbar'); if (!el) return;
-  const beside = matchMedia('(min-width:760px)').matches, bar = finBar(finTier(7500, 'lb'), beside ? 150 : 34);
+  const bar = finBar(finTier(7500, 'lb'), 34);
+  const h = el.closest('.gate').querySelector('h1'); el.style.top = h.offsetTop + h.offsetHeight + 'px';          /* stands level with the name */
   el.style.setProperty('--after', Math.round(bar.lock * 1000) + 'ms');
   el.innerHTML = `<button type="button" class="fbar" data-act="gatebar" tabindex="-1" aria-label="The bar">${bar.html}</button>`;
   gateRun = { el, bar }; bar.mount(el.firstChild);
