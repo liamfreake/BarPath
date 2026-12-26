@@ -646,12 +646,46 @@ function muscleBody(){
     let h = `<div class="seg sub">${[['7','Last 7 days'],['28','4-week average']].map(([k, l]) => `<button data-act="win" data-k="${k}" aria-pressed="${k === win}">${l}</button>`).join('')}</div>
       <div class="key"><span><i class="under"></i>Under ${low}</span><span><i class="in"></i>${low} to ${high} sets</span><span><i class="over"></i>Over ${high}</span></div><div class="list">`;
     h += MUSCLES.map(([k, l]) => {
-      const v = total[k] / div, cls = v < low ? 'under' : v <= high ? 'in' : 'over', open = view.open === k;
+      const v = total[k] / div, seen = +v.toFixed(1), cls = seen < low ? 'under' : seen <= high ? 'in' : 'over', open = view.open === k;
       return `<button class="m" data-act="muscle" data-k="${k}" aria-expanded="${open}"><span class="lab"><span>${l}</span><span class="num">${v.toFixed(1)}</span></span>
         <span class="track" style="display:block"><span class="fill ${cls}" style="width:${v / scale * 100}%"></span><span class="zone" style="left:${low / scale * 100}%;width:${(high - low) / scale * 100}%"></span></span>
         <span class="more"><span><span class="mute">${Object.entries(by[k]).sort((a, b) => b[1] - a[1]).map(([id, x]) => `${esc(exOf(id).name)} ${(x / div).toFixed(1)}`).join(', ') || 'Nothing in this period.'}</span></span></span></button>`;
     }).join('');
     return h + `</div><h2>How this is counted</h2><p class="mute">Each set you finish scores <b>effort × how hard the movement works that muscle</b>. Effort is 1 at RPE 9 or 10, 0.85 at 8, 0.7 at 7 (or with no rating), 0.5 at 6, 0.3 at 5 and nothing below 4. Warm-ups score nothing. A rating of 1 marks a primary muscle, 0.5 to 0.75 secondary and 0.25 minor. The ${low} to ${high} range is a starting point you can change in Settings.</p>`;
+}
+/* Changing the Usage period: the bars, the range marks and the numbers move from where they are on screen to the new values,
+   one row just after another. A second tap part way carries on from there. */
+function usageNow(){
+  const out = new Map();
+  document.querySelectorAll('.m[data-k]').forEach(b => {
+    const f = getComputedStyle(b.querySelector('.fill')), z = getComputedStyle(b.querySelector('.zone'));
+    out.set(b.dataset.k, { fill:{ width:f.width, backgroundColor:f.backgroundColor }, zone:{ left:z.left, width:z.width }, num:parseFloat(b.querySelector('.lab .num').textContent) || 0 });
+  });
+  return out;
+}
+function usageGrow(was){
+  if (lvReduced.matches) return;
+  const len = 520, gap = 16, easing = 'cubic-bezier(.3,.9,.3,1)', nums = [];
+  document.querySelectorAll('.m[data-k]').forEach((b, i) => {
+    const o = was.get(b.dataset.k); if (!o) return;
+    const fill = b.querySelector('.fill'), zone = b.querySelector('.zone'), num = b.querySelector('.lab .num'), f = getComputedStyle(fill), z = getComputedStyle(zone);
+    const to = parseFloat(num.textContent), delay = i * gap, opt = { duration:len, delay, easing, fill:'backwards' };
+    const end = { width:f.width, backgroundColor:f.backgroundColor }, zend = { left:z.left, width:z.width };
+    fill.animate([o.fill, end], opt);
+    zone.animate([o.zone, zend], { duration:len, easing });                   /* the marks move together, as one scale */
+    if (to !== o.num){ num.textContent = o.num.toFixed(1); nums.push({ num, from:o.num, to, delay }); }
+  });
+  const t0 = performance.now();
+  const step = now => {
+    let live = false;
+    nums.forEach(n => {
+      const p = Math.max(0, Math.min(1, (now - t0 - n.delay) / len));
+      n.num.textContent = (n.from + (n.to - n.from) * (1 - Math.pow(1 - p, 3))).toFixed(1);
+      if (p < 1 && n.num.isConnected) live = true;
+    });
+    if (live) requestAnimationFrame(step);
+  };
+  if (nums.length) requestAnimationFrame(step);
 }
 Object.assign(SCREENS, {
   session(id){
@@ -816,7 +850,7 @@ const ACT = {
   lock: async () => { await flush(); gate(); },
   changepw(){ sheet(`<h2>Change password</h2><form id="changepw"><label class="field"><span>Current password</span><input id="opw" type="password" autocomplete="current-password" required></label><label class="field"><span>New password</span><input id="npw" type="password" autocomplete="new-password" required></label><label class="field"><span>New password again</span><input id="npw2" type="password" autocomplete="new-password" required></label><button class="btn pri wide">Change password</button><div class="err" id="serr" role="alert"></div></form><button class="btn wide" data-act="close">Cancel</button>`); },
   export: exportBackup,
-  win(d){ view.win = d.k; render(); },
+  win(d){ if ((view.win === '28' ? '28' : '7') === d.k) return; const was = usageNow(); view.win = d.k; render(); usageGrow(was); },
   muscle(d){   /* changed in place, not redrawn, so the details can grow and shrink */
     view.open = view.open === d.k ? null : d.k;
     document.querySelectorAll('.m[data-k]').forEach(b => b.setAttribute('aria-expanded', String(b.dataset.k === view.open)));
