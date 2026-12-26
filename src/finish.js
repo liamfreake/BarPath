@@ -25,12 +25,12 @@ const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64, FIN_EVEN = 6
 /* Where a hold pulls from. Anywhere within FIN_EVEN of the middle counts as a balanced grip; further out it eases into a one-sided one. */
 const finGrip = a => a * .04 + Math.sign(a) * Math.max(0, Math.abs(a) - FIN_EVEN) * .9;
 function finBar(tier, stand){          /* `stand`: it is loaded where it stands on the floor and never lifted, with no chalk or ring */
-  const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
-  const T0 = .42, plates = [];
+  const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.08, .42 / n);
+  const T0 = .3, plates = [];
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
-  plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .1 });
-  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + .7;
+  plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .04 });
+  const slide = .14, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + .7;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
   const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 150, DEEP = 172, UP = -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
