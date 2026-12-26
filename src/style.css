@@ -355,7 +355,7 @@ td.num{font-size:17px}
 .swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
 .swrow.swiping{overflow:hidden}
 .swfront{touch-action:pan-y;will-change:transform}
-/* A workout in History swipes right, so its trash grows in from the left. */
+/* A workout in History swipes either way; its trash grows in from the side it leaves. */
 .list.hswipe{display:block}
 .hswipe .swrow{margin:0 0 8px}.hswipe .swrow:last-child{margin-bottom:0}
 .hswipe .swrow+.swrow{border-top:0;padding-top:0}
@@ -366,7 +366,8 @@ td.num{font-size:17px}
 .swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
 .swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
 .hswipe .swbg{left:0;right:auto;justify-content:flex-start;border-radius:var(--r3)}
-.hswipe .swbg svg{margin:0 0 0 18px}
+.hswipe .swbg svg{margin:0 18px}
+.hswipe .swrow.toleft .swbg{left:auto;right:0;justify-content:flex-end}
 .swbg.armed svg{transform:scale(1.25)}
 .addrow{margin-top:8px}
 .addset{width:100%;display:flex;align-items:center;justify-content:center}
@@ -998,16 +999,18 @@ button.n:active{transform:scale(.92)}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
 .fglow{position:absolute;inset:-70% -20%;background:radial-gradient(closest-side,rgba(143,211,166,.42),rgba(143,211,166,0));animation:finglow .6s cubic-bezier(.2,.8,.3,1) var(--after) backwards}
-.fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
+#fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
 .fburst{position:absolute;left:50%;top:50%;width:0;height:0}
 .fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
-#fin h1{margin:0;color:inherit;font-size:60px;line-height:1;animation:finpop .5s cubic-bezier(.3,1.5,.5,1) var(--after) backwards}
-.fname{margin:6px 0 0;color:#CBDAE8;font-weight:600;overflow-wrap:anywhere;animation:prfade .35s calc(var(--after) + .15s) backwards}
-.fhero{margin:16px 0 0;color:inherit;animation:prfade .35s calc(var(--after) + .1s) backwards}
-.fhero b{display:block;font:700 72px/1 var(--num);font-variant-numeric:tabular-nums}
+#fin .fname{margin:14px 0 0;color:inherit;font-size:26px;line-height:1.15;overflow-wrap:anywhere;animation:prfade .4s calc(var(--after) + .45s) backwards}
+#fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--after) backwards}
+.fhero b{display:flex;justify-content:center;font:700 min(96px,calc((100vw - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+.reel{display:block;height:1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 90%,transparent);mask:linear-gradient(transparent,#000 12%,#000 90%,transparent)}
+.reel i{display:block;font-style:normal;transform:translateY(calc(var(--n)*-1em))}
+.reel u{display:block;height:1em;text-decoration:none;text-align:center}
 .fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
-.fhero span{font-size:17px;font-weight:600;color:#CBDAE8}
+.fhero>span{font-size:17px;font-weight:600;color:#CBDAE8}
 .ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;color:inherit;font-weight:600}
 .ffacts,.frecs,.frec,.fstreak,.fgo{animation:prfade .4s var(--d) backwards}
 .frecs{margin-top:18px;text-align:left}
@@ -1021,13 +1024,13 @@ button.n:active{transform:scale(.92)}
 #fin .fgo:active{background:#CBDAE8}
 #fin .fgo:focus-visible{outline:3px solid #E8C547;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin h1{font-size:46px}.fhero{margin-top:8px}.fhero b{font-size:54px}}
+@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin .fhero{margin-top:4px}.fhero b{font-size:min(66px,calc((100vw - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:8px;font-size:22px}}
 @keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
 @keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
 @keyframes finglow{from{opacity:0;transform:scale(.3)}}
-@keyframes finpop{from{opacity:0;transform:scale(.5)}}
+@keyframes finhit{from{opacity:0;transform:translateY(-34px) scale(1.7)}}
 @keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
 /* A workout's summary: duration, volume and sets side by side at every width (two by two when there is cardio too). */
 .stats.sum{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -370,23 +370,24 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
 
 /* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
    the line takes the set out with the row closing up; short of the line it springs back.
-   A row with data-dir="right" (a workout in History) goes to the right instead. */
+   A row with data-dir="both" (a workout in History) goes either way. */
 let rowSwipe = null, noClickUntil = 0;
 document.addEventListener('pointerdown', ev => {
   if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
-  const dir = row.dataset.dir === 'right' ? 1 : -1;
-  if (ev.pointerType === 'mouse' && dir < 0 && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
-  rowSwipe = { row, dir, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
+  const both = row.dataset.dir === 'both', dir = -1;
+  if (ev.pointerType === 'mouse' && !both && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
+  rowSwipe = { row, dir, both, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
 });
 document.addEventListener('pointermove', ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return;
+  if (s.both && !s.on) s.dir = ev.clientX > s.x ? 1 : -1;
   const dx = (ev.clientX - s.x) * -s.dir, dy = ev.clientY - s.y;          /* negative is the way this row swipes */
   if (!s.on){
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)){ rowSwipe = null; return; }       /* scrolling */
     if (dx > 8 && dx > Math.abs(dy)){ rowSwipe = null; return; }
     if (dx > -10 || -dx < Math.abs(dy) * 1.5) return;
-    s.on = true; s.row.classList.add('swiping'); s.front.style.transition = s.bg.style.transition = 'none';
+    s.on = true; s.row.classList.add('swiping'); s.row.classList.toggle('toleft', s.dir < 0); s.front.style.transition = s.bg.style.transition = 'none';
     try { s.front.setPointerCapture(s.id); } catch (e) {}
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }

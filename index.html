@@ -377,7 +377,7 @@ td.num{font-size:17px}
 .swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
 .swrow.swiping{overflow:hidden}
 .swfront{touch-action:pan-y;will-change:transform}
-/* A workout in History swipes right, so its trash grows in from the left. */
+/* A workout in History swipes either way; its trash grows in from the side it leaves. */
 .list.hswipe{display:block}
 .hswipe .swrow{margin:0 0 8px}.hswipe .swrow:last-child{margin-bottom:0}
 .hswipe .swrow+.swrow{border-top:0;padding-top:0}
@@ -388,7 +388,8 @@ td.num{font-size:17px}
 .swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
 .swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
 .hswipe .swbg{left:0;right:auto;justify-content:flex-start;border-radius:var(--r3)}
-.hswipe .swbg svg{margin:0 0 0 18px}
+.hswipe .swbg svg{margin:0 18px}
+.hswipe .swrow.toleft .swbg{left:auto;right:0;justify-content:flex-end}
 .swbg.armed svg{transform:scale(1.25)}
 .addrow{margin-top:8px}
 .addset{width:100%;display:flex;align-items:center;justify-content:center}
@@ -1020,16 +1021,18 @@ button.n:active{transform:scale(.92)}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
 .fglow{position:absolute;inset:-70% -20%;background:radial-gradient(closest-side,rgba(143,211,166,.42),rgba(143,211,166,0));animation:finglow .6s cubic-bezier(.2,.8,.3,1) var(--after) backwards}
-.fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
+#fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
 .fburst{position:absolute;left:50%;top:50%;width:0;height:0}
 .fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
-#fin h1{margin:0;color:inherit;font-size:60px;line-height:1;animation:finpop .5s cubic-bezier(.3,1.5,.5,1) var(--after) backwards}
-.fname{margin:6px 0 0;color:#CBDAE8;font-weight:600;overflow-wrap:anywhere;animation:prfade .35s calc(var(--after) + .15s) backwards}
-.fhero{margin:16px 0 0;color:inherit;animation:prfade .35s calc(var(--after) + .1s) backwards}
-.fhero b{display:block;font:700 72px/1 var(--num);font-variant-numeric:tabular-nums}
+#fin .fname{margin:14px 0 0;color:inherit;font-size:26px;line-height:1.15;overflow-wrap:anywhere;animation:prfade .4s calc(var(--after) + .45s) backwards}
+#fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--after) backwards}
+.fhero b{display:flex;justify-content:center;font:700 min(96px,calc((100vw - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+.reel{display:block;height:1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 12%,#000 90%,transparent);mask:linear-gradient(transparent,#000 12%,#000 90%,transparent)}
+.reel i{display:block;font-style:normal;transform:translateY(calc(var(--n)*-1em))}
+.reel u{display:block;height:1em;text-decoration:none;text-align:center}
 .fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
-.fhero span{font-size:17px;font-weight:600;color:#CBDAE8}
+.fhero>span{font-size:17px;font-weight:600;color:#CBDAE8}
 .ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;color:inherit;font-weight:600}
 .ffacts,.frecs,.frec,.fstreak,.fgo{animation:prfade .4s var(--d) backwards}
 .frecs{margin-top:18px;text-align:left}
@@ -1043,13 +1046,13 @@ button.n:active{transform:scale(.92)}
 #fin .fgo:active{background:#CBDAE8}
 #fin .fgo:focus-visible{outline:3px solid #E8C547;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin h1{font-size:46px}.fhero{margin-top:8px}.fhero b{font-size:54px}}
+@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin .fhero{margin-top:4px}.fhero b{font-size:min(66px,calc((100vw - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:8px;font-size:22px}}
 @keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
 @keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
 @keyframes finglow{from{opacity:0;transform:scale(.3)}}
-@keyframes finpop{from{opacity:0;transform:scale(.5)}}
+@keyframes finhit{from{opacity:0;transform:translateY(-34px) scale(1.7)}}
 @keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
 /* A workout's summary: duration, volume and sets side by side at every width (two by two when there is cardio too). */
 .stats.sum{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -3468,7 +3471,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 0f76f33</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 1685116</p>`;
   }
 });
 
@@ -4506,23 +4509,24 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
 
 /* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
    the line takes the set out with the row closing up; short of the line it springs back.
-   A row with data-dir="right" (a workout in History) goes to the right instead. */
+   A row with data-dir="both" (a workout in History) goes either way. */
 let rowSwipe = null, noClickUntil = 0;
 document.addEventListener('pointerdown', ev => {
   if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
-  const dir = row.dataset.dir === 'right' ? 1 : -1;
-  if (ev.pointerType === 'mouse' && dir < 0 && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
-  rowSwipe = { row, dir, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
+  const both = row.dataset.dir === 'both', dir = -1;
+  if (ev.pointerType === 'mouse' && !both && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
+  rowSwipe = { row, dir, both, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
 });
 document.addEventListener('pointermove', ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return;
+  if (s.both && !s.on) s.dir = ev.clientX > s.x ? 1 : -1;
   const dx = (ev.clientX - s.x) * -s.dir, dy = ev.clientY - s.y;          /* negative is the way this row swipes */
   if (!s.on){
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)){ rowSwipe = null; return; }       /* scrolling */
     if (dx > 8 && dx > Math.abs(dy)){ rowSwipe = null; return; }
     if (dx > -10 || -dx < Math.abs(dy) * 1.5) return;
-    s.on = true; s.row.classList.add('swiping'); s.front.style.transition = s.bg.style.transition = 'none';
+    s.on = true; s.row.classList.add('swiping'); s.row.classList.toggle('toleft', s.dir < 0); s.front.style.transition = s.bg.style.transition = 'none';
     try { s.front.setPointerCapture(s.id); } catch (e) {}
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
@@ -5623,8 +5627,8 @@ SCREENS.progress = () => {
   const by = exMap(), list = [...S.sessions].reverse();
   h += weekBars() + `<h2>History</h2><div class="list split hswipe">${list.slice(0, view.all ? 1e4 : 15).map(s => {
     const m = muscleScores(by, [s], 0, Infinity).total, names = MUSCLES.filter(([k]) => m[k] > 0).sort((a, b) => m[b[0]] - m[a[0]]).slice(0, 3).map(x => x[1]);
-    return `<div class="swrow ${s.id === histBack ? 'back' : ''}" data-del="delhist" data-dir="right" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
-  }).join('')}</div><p class="mute swhint">Swipe a workout right to delete it.</p>`;
+    return `<div class="swrow ${s.id === histBack ? 'back' : ''}" data-del="delhist" data-dir="both" data-id="${s.id}"><div class="swbg" aria-hidden="true">${TRASH}</div><button class="item swfront" data-act="hist" data-id="${s.id}" aria-haspopup="dialog"><span class="grow"><b>${esc(s.name)}</b><span class="mute">${span_(minutes(s))}, ${big(sessionVolume(by, s))} ${u()}${names.length ? '. ' + names.join(', ') : ''}</span></span><span class="mute">${dstr(s.start)}</span></button></div>`;
+  }).join('')}</div><p class="mute swhint">Swipe a workout left or right to delete it.</p>`;
   histBack = null;
   if (!view.all && list.length > 15) h += '<button class="link" data-act="allhistory">Show all</button>';
   return h;
@@ -5896,7 +5900,7 @@ function finFacts(s, streakBefore){
 }
 function finShow(s, streakBefore){
   finClose(false);
-  const f = finFacts(s, streakBefore), sets = sets_(s), lift = !['cardio', 'mobility', 'primer'].includes(s.type || 'workout');
+  const f = finFacts(s, streakBefore), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const bits = Array.from({ length:30 + tier.k * 7 }, (_, k) => {
@@ -5906,14 +5910,14 @@ function finShow(s, streakBefore){
   const hero = f.vol ? [f.vol, u() + ' lifted'] : [sets, sets === 1 ? 'set done' : 'sets done'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const facts = [span_(minutes(s)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
-  let d = after + 420; const later = () => `style="--d:${d += 130}ms"`;
+  let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms`;
   el.innerHTML = `<div class="fin">
     <div class="fstage"><div class="fglow" aria-hidden="true"></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
-    <h1 id="fint">${lift ? 'Good lift!' : 'Nice work!'}</h1><p class="fname">${esc(s.name)}</p>
-    <p class="fhero num"><b data-fin="${hero[0]}" aria-label="${big(hero[0])}">0</b><span>${esc(hero[1])}</span></p>
+    <p class="fhero num"><b data-fin="${hero[0]}" role="text" aria-label="${big(hero[0])}" style="--len:${big(hero[0]).length}">${finReels(big(hero[0]))}</b><span>${esc(hero[1])}</span></p>
+    <h1 id="fint" class="fname">${esc(s.name)}</h1>
     <p class="ffacts" ${later()}>${facts.map(t => `<span>${esc(t)}</span>`).join('')}</p>
     ${f.records.length ? `<div class="frecs" ${later()}><h2>${f.records.length} new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><b class="num">${whole(r.value)} ${u()}</b></div>`).join('')}</div>` : ''}
     ${f.streak ? `<p class="fstreak ${f.up ? 'up' : ''}" ${later()}>${f.streak} week streak${f.up ? ', up one' : ''}</p>` : ''}
@@ -5926,17 +5930,18 @@ function finShow(s, streakBefore){
   if (lvReduced.matches) return finSkip();
   bar.land.forEach((t, k) => at(t * 1000, () => buzz(k === bar.land.length - 1 ? 14 : 8)));
   at(after, () => buzz([40, 60, 20]));
-  const run = finRun, num = el.querySelector('[data-fin]'), t0 = performance.now() + after + 120, len = 1000 + tier.k * 60;
-  const step = now => {
-    if (run.end || finRun !== run) return;
-    const p = Math.max(0, Math.min(1, (now - t0) / len));
-    num.textContent = big(hero[0] * (1 - Math.pow(1 - p, 4)));
-    if (p < 1) requestAnimationFrame(step); else num.parentNode.classList.add('land');
-  };
-  requestAnimationFrame(step);
+  const run = finRun, num = el.querySelector('[data-fin]'), reels = [...num.querySelectorAll('.reel i')];
+  /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
+  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
+  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.parentNode.classList.add('land'); buzz(16); });
   finPlay(run, 0);
   at(d + 150, () => { run.end = true; });
 }
+/* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
+const finReels = t => { let k = 0; return [...t].map(c => {
+  if (!/\d/.test(c)) return `<span aria-hidden="true">${esc(c)}</span>`;
+  const n = 10 * (1 + Math.min(3, k++)) + +c; return `<span class="reel" aria-hidden="true"><i style="--n:${n}">${Array.from({ length:n + 1 }, (_, i) => `<u>${i % 10}</u>`).join('')}</i></span>`;
+}).join(''); };
 /* Runs the bar from `t` seconds until it has settled. */
 function finPlay(run, t){
   const s0 = performance.now() - t * 1000, id = run.play = {}, till = Math.max(run.bar.calm, t + 2.2);
@@ -5963,8 +5968,8 @@ function finTap(){
 function finSkip(){
   const r = finRun; if (!r || r.end) return;
   r.end = true; r.timers.forEach(clearTimeout); r.el.classList.add('still');
+  r.el.querySelectorAll('.reel i').forEach(x => x.getAnimations().forEach(y => y.cancel()));          /* the digits rest on the real number */
   r.play = null; r.t = r.bar.rest();
-  const n = r.el.querySelector('[data-fin]'); n.textContent = big(+n.dataset.fin);
 }
 function finClose(animate = true){
   const r = finRun; if (!r) return;

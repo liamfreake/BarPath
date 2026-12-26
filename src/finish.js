@@ -83,7 +83,7 @@ function finFacts(s, streakBefore){
 }
 function finShow(s, streakBefore){
   finClose(false);
-  const f = finFacts(s, streakBefore), sets = sets_(s), lift = !['cardio', 'mobility', 'primer'].includes(s.type || 'workout');
+  const f = finFacts(s, streakBefore), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const bits = Array.from({ length:30 + tier.k * 7 }, (_, k) => {
@@ -93,14 +93,14 @@ function finShow(s, streakBefore){
   const hero = f.vol ? [f.vol, u() + ' lifted'] : [sets, sets === 1 ? 'set done' : 'sets done'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const facts = [span_(minutes(s)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
-  let d = after + 420; const later = () => `style="--d:${d += 130}ms"`;
+  let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms`;
   el.innerHTML = `<div class="fin">
     <div class="fstage"><div class="fglow" aria-hidden="true"></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
-    <h1 id="fint">${lift ? 'Good lift!' : 'Nice work!'}</h1><p class="fname">${esc(s.name)}</p>
-    <p class="fhero num"><b data-fin="${hero[0]}" aria-label="${big(hero[0])}">0</b><span>${esc(hero[1])}</span></p>
+    <p class="fhero num"><b data-fin="${hero[0]}" role="text" aria-label="${big(hero[0])}" style="--len:${big(hero[0]).length}">${finReels(big(hero[0]))}</b><span>${esc(hero[1])}</span></p>
+    <h1 id="fint" class="fname">${esc(s.name)}</h1>
     <p class="ffacts" ${later()}>${facts.map(t => `<span>${esc(t)}</span>`).join('')}</p>
     ${f.records.length ? `<div class="frecs" ${later()}><h2>${f.records.length} new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><b class="num">${whole(r.value)} ${u()}</b></div>`).join('')}</div>` : ''}
     ${f.streak ? `<p class="fstreak ${f.up ? 'up' : ''}" ${later()}>${f.streak} week streak${f.up ? ', up one' : ''}</p>` : ''}
@@ -113,17 +113,18 @@ function finShow(s, streakBefore){
   if (lvReduced.matches) return finSkip();
   bar.land.forEach((t, k) => at(t * 1000, () => buzz(k === bar.land.length - 1 ? 14 : 8)));
   at(after, () => buzz([40, 60, 20]));
-  const run = finRun, num = el.querySelector('[data-fin]'), t0 = performance.now() + after + 120, len = 1000 + tier.k * 60;
-  const step = now => {
-    if (run.end || finRun !== run) return;
-    const p = Math.max(0, Math.min(1, (now - t0) / len));
-    num.textContent = big(hero[0] * (1 - Math.pow(1 - p, 4)));
-    if (p < 1) requestAnimationFrame(step); else num.parentNode.classList.add('land');
-  };
-  requestAnimationFrame(step);
+  const run = finRun, num = el.querySelector('[data-fin]'), reels = [...num.querySelectorAll('.reel i')];
+  /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
+  reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
+  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.parentNode.classList.add('land'); buzz(16); });
   finPlay(run, 0);
   at(d + 150, () => { run.end = true; });
 }
+/* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
+const finReels = t => { let k = 0; return [...t].map(c => {
+  if (!/\d/.test(c)) return `<span aria-hidden="true">${esc(c)}</span>`;
+  const n = 10 * (1 + Math.min(3, k++)) + +c; return `<span class="reel" aria-hidden="true"><i style="--n:${n}">${Array.from({ length:n + 1 }, (_, i) => `<u>${i % 10}</u>`).join('')}</i></span>`;
+}).join(''); };
 /* Runs the bar from `t` seconds until it has settled. */
 function finPlay(run, t){
   const s0 = performance.now() - t * 1000, id = run.play = {}, till = Math.max(run.bar.calm, t + 2.2);
@@ -150,8 +151,8 @@ function finTap(){
 function finSkip(){
   const r = finRun; if (!r || r.end) return;
   r.end = true; r.timers.forEach(clearTimeout); r.el.classList.add('still');
+  r.el.querySelectorAll('.reel i').forEach(x => x.getAnimations().forEach(y => y.cancel()));          /* the digits rest on the real number */
   r.play = null; r.t = r.bar.rest();
-  const n = r.el.querySelector('[data-fin]'); n.textContent = big(+n.dataset.fin);
 }
 function finClose(animate = true){
   const r = finRun; if (!r) return;
