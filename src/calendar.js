@@ -40,7 +40,6 @@ function blockBody(p, b){
   if (view.moved && view.moved.after !== planState(p)) view.moved = null;
   if (place) h += `<div class="calbar" role="status"><span>Tap a day to ${place.mode === 'copy' ? 'paste' : 'move'} <b>${esc(place.name)}</b>.</span>${place.mode === 'copy' ? `<button class="btn sm" data-act="weekly" aria-pressed="${!!place.weekly}">${place.weekly ? 'That day, every week after' : 'That day only'}</button>` : ''}<button class="btn sm pri" data-act="placedone">${place.mode === 'copy' ? 'Done' : 'Cancel'}</button></div>`;
   else if (view.moved) h += `<div class="calbar" role="status"><span>Moved to ${shortDay(view.moved.date)}.</span>${view.moved.later ? '<button class="btn sm" data-act="movelater">Move later weeks too</button>' : ''}<button class="btn sm" data-act="undomove">Undo</button></div>`;
-  else h += '<p class="mute">Tap a session to edit or copy it. Drag it to move it (on a phone, hold it first). Tap a day to add one.</p>';
 
   h += '<div class="week">';
   for (let k = 0; k < 7; k++) h += `<span class="dow">${day(addDays(range.start, k), { weekday:'short' })}</span>`;
