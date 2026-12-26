@@ -45,15 +45,12 @@ function finBar(tier, stand){          /* `stand`: it is loaded where it stands 
   const html = `<svg viewBox="-160 -58 320 112">${stand ? '' : `<g transform="translate(0 ${UP})"><circle class="fring" r="60"/></g>
     <g class="fchalk" transform="translate(0 ${LOW})">${[-46, 46].map(gx => Array.from({ length:7 }, (_, k) => `<circle cx="${gx}" r="${3 + k % 3 * 1.6}" style="--x:${Math.round(Math.cos(k * .9) * (14 + k * 2))}px;--y:${-Math.round(8 + (k * 37 % 22))}px;--d:${Math.round(dip * 1000 - 190 + k * 14)}ms"/>`).join('')).join('')}</g>`}
     <defs>${[['a', '#D9DCD2', '#FFFDF3', '#8FA08F'], ['b', '#8AA5BD', '#CBDAE8', '#4E6A83'], ['g', '#D9B136', '#FFF0A8', '#8F6D14'], ['clip', '#6FBF8B', '#C4F0D2', '#2F7A4A'], ['shaft', '#A9BCCD', '#FFFFFF', '#5F7990']].map(([c, top, lit, low]) => `<linearGradient id="fg-${c}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".28" stop-color="${lit}"/><stop offset="1" stop-color="${low}"/></linearGradient>`).join('')}</defs>
-    <ellipse class="fshade" cy="${FIN_FLOOR + 1}" rx="146" ry="5"/>
     <g class="frig"><path class="fshaft"/><path class="fshaft lit"/>${[-1, 1].map(() => `<g class="fend"><rect class="shaft" x="-2" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="0" y="-4" width="76" height="8" rx="2"/>${plates.map(p => `<rect class="${p.c}" y="${-p.h / 2}" width="${p.w}" height="${p.h}" rx="${p.c === 'clip' ? 1.5 : 3}"/>`).join('')}</g>`).join('')}</g></svg>`;
   function draw(t){
     const c = b / 22500, yi = c * 76 * 76, deg = Math.atan(2 * c * 76) * 180 / Math.PI;        /* a parabola between the collars, straight sleeves outside */
     const p = (t - drive) / D, at_ = body || { x:0, y:height(t), a:0 }, shake = !stand && p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
     q('.frig').setAttribute('transform', `translate(${(shake + at_.x).toFixed(2)} ${at_.y.toFixed(2)}) rotate(${(at_.a * 180 / Math.PI).toFixed(3)})`);
     el.querySelectorAll('.fshaft').forEach((g, k) => { const y = yi - k * 1.1; g.setAttribute('d', `M-77 ${y.toFixed(2)}Q0 ${(y - 2 * yi).toFixed(2)} 77 ${y.toFixed(2)}`); });
-    const near = Math.max(0, 1 - Math.abs(home - at_.y) / 130);          /* the shadow on the floor gathers as the bar comes down */
-    q('.fshade').setAttribute('transform', `translate(${at_.x.toFixed(2)} 0) scale(${(.55 + .45 * near).toFixed(3)} 1)`); q('.fshade').setAttribute('opacity', (body ? near * .5 : 0).toFixed(3));
     el.querySelectorAll('.fend').forEach((g, side) => {
       g.setAttribute('transform', `${side ? '' : 'scale(-1 1) '}translate(76 ${yi.toFixed(2)}) rotate(${deg.toFixed(2)})`);
       g.querySelectorAll('rect:not(.shaft)').forEach((r, k) => {
@@ -139,13 +136,14 @@ function finShow(s){
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
   el.innerHTML = `<div class="fin">
     <p class="fcheer">${cheer}</p>
-    <div class="fstage"><div class="fglow" aria-hidden="true"></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
+    <div class="fstage"><div class="fspot" aria-hidden="true"><i></i></div><div class="fburst" aria-hidden="true">${bits}</div><button class="fbar" data-act="finbar" aria-label="The bar">${bar.html}</button></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
     <p class="fhero num" role="text" aria-label="${big(hero[0])} ${esc(hero[1])}" style="--len:${big(hero[0]).length + .5 + hero[1].length * .42}"><b data-fin="${hero[0]}">${finReels(big(hero[0]))}</b><span aria-hidden="true">${esc(hero[1])}</span></p>
     <div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
   document.body.appendChild(el);
+  const st = el.querySelector('.fstage'); st.style.setProperty('--drop', Math.ceil(st.getBoundingClientRect().bottom + el.scrollTop) + 'px');          /* the spotlight reaches from the top of the screen to the floor */
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
   finRun = { el, bar, tier, timers:[], end:false, name:s.name };
   bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });

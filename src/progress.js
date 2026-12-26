@@ -206,7 +206,7 @@ if (typeof document !== 'undefined'){
 /* Scroll bars. The real ones are hidden because they took up width. A slim one floats over the right edge while you scroll, when the pointer
    is near that edge, or while it is being dragged, and fades away a moment later. Only with a mouse; touch screens keep their own. */
 if (typeof document !== 'undefined' && typeof matchMedia !== 'undefined'){
-  const SB = '#scroll, .mpanel, .sheet', fine = matchMedia('(hover:hover) and (pointer:fine)');
+  const SB = '#scroll', fine = matchMedia('(hover:hover) and (pointer:fine)');
   const bar = document.createElement('div'); bar.id = 'sbar'; bar.innerHTML = '<i></i>'; document.body.appendChild(bar);
   const thumb = bar.firstChild;
   let cur = null, timer = 0, drag = null;

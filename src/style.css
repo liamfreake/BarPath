@@ -472,13 +472,16 @@ body.reordering{cursor:grabbing;-webkit-user-select:none;user-select:none}
 #sbar.on i{pointer-events:auto}
 #sbar i:hover,#sbar.drag i{width:9px;right:2px}
 @media (hover:hover) and (pointer:fine){
-  #scroll,.mpanel,.sheet{scrollbar-width:none}
-  #scroll::-webkit-scrollbar,.mpanel::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
+  #scroll{scrollbar-width:none}
+  #scroll::-webkit-scrollbar{display:none}
 }
 
 /* ---------- screens that open as a pop-up over the page: the page stays, blurred, behind ---------- */
 #modal:empty{display:none}
 .mshade{position:fixed;inset:0;z-index:36;display:flex;align-items:flex-end;justify-content:center;background:color-mix(in srgb,var(--ink) 28%,transparent);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overscroll-behavior:contain;animation:mshade-in .3s ease}
+/* Pop-ups scroll without a scroll bar. */
+.mpanel,.sheet{scrollbar-width:none}
+.mpanel::-webkit-scrollbar,.sheet::-webkit-scrollbar{display:none}
 .mpanel{background:var(--bg);width:100%;max-width:720px;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:18px 18px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 20px);box-shadow:var(--lift);animation:mpanel-in .4s cubic-bezier(.2,.9,.3,1.08)}
 .mpanel .top{margin-bottom:10px}
 .mpanel h1{font-size:34px}
@@ -989,7 +992,6 @@ button.n:active{transform:scale(.92)}
 .fstage{position:relative;margin:50px 0 0}
 /* The headline slams in at lockout and stands on a deep solid edge. */
 #fin .fcheer{margin:0;color:#FFFDF3;font:800 min(68px,15.5vw)/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #E8C547,0 .04em 0 #E8C547,0 .06em 0 #B8932A,0 .08em 0 #B8932A,0 .1em 0 #0E4322,0 .16em .12em rgba(6,38,18,.6);animation:fincheer .62s cubic-bezier(.2,.9,.3,1) var(--after) backwards}
-.fshade{fill:#06260F}
 .fstage svg{display:block;width:100%;overflow:visible}
 #fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;border-radius:12px}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
@@ -998,7 +1000,11 @@ button.n:active{transform:scale(.92)}
 .fshaft{fill:none;stroke:#8FA6BA;stroke-width:5}.fshaft.lit{stroke:#F4F8FB;stroke-width:1.6}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
-.fglow{position:absolute;inset:-70% -20%;background:radial-gradient(closest-side,rgba(143,211,166,.42),rgba(143,211,166,0));animation:finglow .6s cubic-bezier(.2,.8,.3,1) var(--after) backwards}
+/* A spotlight: at lockout its beam comes down from the top of the screen and spreads into a pool of light under the bar. */
+.fin{position:relative;z-index:0}
+.fspot{position:absolute;left:0;right:0;bottom:-14px;height:calc(var(--drop) + 14px);z-index:-1;pointer-events:none;filter:blur(5px)}
+.fspot i{position:absolute;inset:-12px 0 12px;clip-path:polygon(43% 0,57% 0,100% 100%,0 100%);background:linear-gradient(rgba(255,253,243,.62),rgba(255,250,225,.3) 55%,rgba(255,250,225,.2));animation:finbeam .5s cubic-bezier(.3,.7,.2,1) var(--after) backwards}
+.fspot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;border-radius:50%;background:rgba(255,250,225,.42);animation:finpool .4s cubic-bezier(.2,1.3,.4,1) calc(var(--after) + .32s) backwards}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
 .fburst{position:absolute;left:50%;top:18%;z-index:1;pointer-events:none;width:0;height:0}
@@ -1038,7 +1044,8 @@ button.n:active{transform:scale(.92)}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
 @keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
-@keyframes finglow{from{opacity:0;transform:scale(.3)}}
+@keyframes finbeam{from{opacity:0;clip-path:polygon(43% 0,57% 0,57% 0,43% 0)}25%{opacity:1}}
+@keyframes finpool{from{opacity:0;transform:scale(.2,.6)}}
 @keyframes fincheer{0%{opacity:0;transform:scale(2.6) rotate(-5deg)}45%{opacity:1;transform:scale(.93) rotate(1deg)}70%{transform:scale(1.04)}100%{transform:none}}
 @keyframes finhit{from{opacity:0;transform:translateY(-34px) scale(1.7)}}
 @keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
@@ -1058,6 +1065,5 @@ body:not(.signed-in) #app{overflow-x:clip}
 .gbar{position:absolute;right:0;width:47%;transform:translateY(-100%)}
 .gbar svg{display:block;width:100%;overflow:visible}
 .gbar.pulling .fbar{cursor:grabbing}
-.gbar .fshade{display:none}
 .gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
 .gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
