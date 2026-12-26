@@ -217,3 +217,23 @@ assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored'
   assert.deepStrictEqual([r.current, r.best, r.recent.length, r.recent[7].start], [3, 3, 8, '2026-12-14'], 'all planned done this week');
 }
 console.log('schedule ok');
+/* power movements, and bar speed only on them */
+{
+  const P = (name, more) => s.isPower({ id:'x', name, eq:'barbell', m:{}, ...more });
+  ['Power clean','Hang clean','Clean pull','Snatch','Push jerk','Push press','Jump squat','Trap bar jump','Jump shrug','Box jump','Bench throw','Medicine ball slam','Kettlebell swing','Hang high pull','Clap push-up','Pogo hop','Explosive step up','Explosive step-up','Speed bench','Plyometric push-up','Broad jump'].forEach(n => assert(P(n), n));
+  ['Back squat','Step-up','Step up','Bench press','Deadlift','Snatch-grip deadlift','Snatch grip RDL','Overhead press','Jumping jack','Jump rope','Lateral raise','Hip thrust','Barbell row','Walking lunge'].forEach(n => assert(!P(n), n));
+  assert(P('Step-up', { explosive:true })); assert(!P('Jump rope', { eq:'cardio' })); assert(!P('Explosive hold', { eq:'timed' }));
+  s && require('../src/core.js').SEED.forEach(([id, name, eq]) => assert.strictEqual(s.isPower({ id, name, eq }), ['pclean','hclean','psnatch','pushpress','jumpsquat','tbjump'].includes(id), name));
+  const row = () => ({ sets:3, reps:3, mode:'speed', val:60, speed:.75 });
+  const st = { exercises:[{ id:'squat', name:'Back squat', eq:'barbell', m:{}, by:'speed' }, { id:'pclean', name:'Power clean', eq:'barbell', m:{}, by:'speed' }],
+    workouts:[{ items:['squat','pclean'].map(exId => ({ exId, rows:[row()] })) }], active:{ items:[{ exId:'squat', sets:[{ v:.8, t:row() }] }] },
+    plans:[{ overrides:{ a:{ items:[{ exId:'squat', rows:[row()] }], frozen:true } }, blocks:[{ prog:{ squat:{ cat:'power', weeks:[row(), [row()], null] }, pclean:{ cat:'power', weeks:[row()] } } }] }] };
+  s.dropSpeed(st); s.dropSpeed(st);
+  const pct = { sets:3, reps:3, mode:'pct', val:60 }, prog = st.plans[0].blocks[0].prog;
+  assert.deepStrictEqual(st.workouts[0].items.map(i => i.rows[0]), [pct, row()]);
+  assert.deepStrictEqual(prog, { squat:{ weeks:[pct, [pct], null] }, pclean:{ cat:'power', weeks:[row()] } });
+  assert.deepStrictEqual([st.exercises[0].by, st.exercises[1].by], [undefined, 'speed']);
+  assert.deepStrictEqual(st.active.items[0].sets[0], { v:.8, t:pct }, 'a logged speed stays');
+  assert.strictEqual(st.plans[0].overrides.a.items[0].rows[0].mode, 'speed', 'what was trained keeps its plan');
+  console.log('power ok');
+}

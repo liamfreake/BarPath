@@ -479,6 +479,7 @@ function azPut(rec, ref, quiet){
   return true;
 }
 function azSets(rec){
+  if (!isPower(exOf(rec.exId))) return sheet(`<h2>Save to a set</h2><p class="mute">Only power and explosive lifts keep a bar speed on their sets. ${esc(exOf(rec.exId).name)} is not one, but you can still save this measurement to Recent. If you do it for speed, turn on Explosive in its details.</p><button class="btn wide" data-act="close">OK</button>`);
   const rows = [], add = (s, when) => s.items.forEach((it, i) => { if (it.exId !== rec.exId) return; let n = 0; it.sets.forEach((x, j) => { if (!x.warm){ n++; rows.push({ sid:s.id, i, j, n, when, x }); } }); });
   if (S.active) add(S.active, 'Now');
   [...S.sessions].reverse().filter(s => s.items.some(it => it.exId === rec.exId)).slice(0, 6).forEach(s => add(s, dstr(s.start)));

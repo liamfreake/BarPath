@@ -213,7 +213,7 @@ function liveRows(it, i, arrive){
   const ex = exOf(it.exId), cardio = isCardio(ex), timed = isTimed(ex), k = liveKey(it);
   const now = it.skip ? -1 : it.sets.findIndex(x => !x.done);
   let n = 0;
-  const fast = x => !cardio && !x.warm && x.t && x.t.mode === 'speed', speed = it.sets.some(fast);     /* bar speed gets its own column */
+  const fast = x => speedBox(ex, x), speed = it.sets.some(fast);     /* bar speed gets its own column */
   const head = `<div class="lset head" aria-hidden="true"><span>Set</span><span>${cardio ? 'Min' : timed ? '+' + u() : u()}</span><span>${cardio ? distUnit() : timed ? 'Sec' : 'Reps'}</span><span>${effortName()}</span>${speed ? '<span>m/s</span>' : ''}<span></span></div>`;
   return `<div class="lsets${speed ? ' sp' : ''}">${head}${it.sets.map((x, j) => {
     const g = cardio ? { w:'', rp:'' } : suggest(it, j), at = `data-sid="active" data-i="${i}" data-j="${j}"`, t = x.t || {};
@@ -222,7 +222,7 @@ function liveRows(it, i, arrive){
     const box = (f, label, ph, mode) => `<input ${at} data-f="${f}" inputmode="${mode}" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, ${label}" value="${esc(x[f])}" placeholder="${esc(ph)}">`;
     const fl = liveFlash.find(f => f.k === k && f.j === j);
     const cls = [x.done && 'done', j === now && 'now', j === now && arrive && 'arrive', x.warm && 'warm', fl && fl.cls].filter(Boolean).join(' ');
-    const v = fast(x) ? `<input ${at} data-f="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, bar speed in metres per second, ${+t.speed || .75} or faster" value="${esc(x.v ?? '')}" placeholder="≥${+t.speed || .75}">` : speed ? '<span></span>' : '';
+    const v = fast(x) ? `<input ${at} data-f="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Set ${num}, bar speed in metres per second${t.mode === 'speed' ? `, ${+t.speed || .75} or faster` : ''}" value="${esc(x.v ?? '')}" placeholder="${speedHint(t)}">` : speed ? '<span></span>' : '';
     return `<div class="swrow" data-del="rmset" ${at}><div class="swbg" aria-hidden="true">${TRASH}</div><div class="lset swfront ${cls}" ${fl && fl.d ? `style="--d:${fl.d}ms"` : ''}>
       <button class="n" data-act="setmenu" ${at} aria-label="Set ${num} options">${num}</button>
       ${cardio ? box('min', 'minutes', t.min ?? '', 'decimal') + box('dist', 'distance', t.dist ?? '', 'decimal') : box('w', timed ? 'added weight' : 'weight', fmtOr(g.w), 'decimal') + box('r', timed ? 'seconds' : 'reps', g.rp ?? '', 'decimal')}

@@ -155,10 +155,33 @@ const off = (reps, val) => wk(0, reps, 'pct', val);
 const SECOND = { main: [wk(1,5,'pct',70), wk(1,4,'pct',75), wk(1,3,'pct',80), off(3,85)] };
 const MAIN = ['squat','fsquat','bench','deadlift','sumo','ohp'];
 const ISOLATED = ['legext','legcurl','lyingcurl','calfraise','seatcalf','fly','pecdeck','latraise','cablelat','reardelt','facepull','shrug','bbcurl','dbcurl','hammer','preacher','pushdown','ohext','skull','wristcurl','cablecrunch','legraise','abwheel'];
+/* Power (speed) movements, the only lifts that use bar speed. The line follows the strength and conditioning literature: ballistic lifts,
+   where the load or body is accelerated through the whole range (jumps, throws, swings, plyometrics), and weightlifting movements with
+   their pulling and overhead variations. Sources: NSCA, Developing Power; NSCA position statement on weightlifting; Cormie et al. 2011.
+   A lift that can be done either way (step-up, squat, bench) is strength unless it is named or tagged explosive. */
+const POWER_NAMES = /\b(explosive|ballistic|plyo\w*|speed|power|dynamic effort)\b|\bcleans?\b|\bsnatch(es)?\b(?![- ]grip)|\bjerks?\b|jump(?!ing jack|[- ]?rope)|\b(throws?|toss(es)?|slams?|hops?|bounds?|bounding|pogos?|sprints?)\b|\bpush[- ]?press|\bhigh[- ]pulls?\b|\b(kettlebell|kb|dumbbell|db|russian|american) swings?\b|\bclap(ping)?\b/i;
+const powerName = name => POWER_NAMES.test(name || '');
+const isPower = ex => !!ex && ex.eq !== 'cardio' && ex.eq !== 'timed' && (!!ex.explosive || powerName(ex.name));
+/* Bar speed on any other lift is taken out of what is still to come: those sets keep the same share of the max, written as a %.
+   Speeds already logged are left where they are. Safe to run again. */
+function dropSpeed(state){
+  const slow = new Set((state.exercises || []).filter(e => !isPower(e)).map(e => e.id));
+  (state.exercises || []).forEach(e => { if (slow.has(e.id) && e.by === 'speed') delete e.by; });
+  const fix = r => { if (!r || r.mode !== 'speed') return r; const { speed, load, ...rest } = r; return { ...rest, mode:'pct' }; };
+  const entry = e => Array.isArray(e) ? e.map(fix) : fix(e);
+  [...(state.workouts || []), ...(state.plans || []).flatMap(p => Object.values(p.overrides || {}).filter(o => !o.frozen))]
+    .forEach(w => (w.items || []).forEach(i => { if (slow.has(i.exId) && i.rows) i.rows = i.rows.map(fix); }));
+  (state.plans || []).forEach(p => (p.blocks || []).forEach(b => Object.keys(b.prog || {}).forEach(id => {
+    const x = b.prog[id]; if (!x || !slow.has(id)) return;
+    if (x.cat === 'power') delete x.cat;
+    ['weeks', 'second'].forEach(k => { if (x[k]) x[k] = x[k].map(entry); });
+  })));
+  if (state.active) state.active.items.forEach(i => { if (slow.has(i.exId)) i.sets.forEach(x => { if (x.t) x.t = fix(x.t); }); });
+}
 /* A starting guess at what kind of lift this is. It can be changed for each block. */
 function catOf(ex){
   if (!ex || ex.eq === 'cardio' || ex.eq === 'timed') return 'own';
-  if (/clean|snatch|jerk|jump|throw|push press/i.test(ex.name)) return 'power';
+  if (isPower(ex)) return 'power';
   if (MAIN.includes(ex.id)) return 'main';
   if (ISOLATED.includes(ex.id)) return 'iso';
   return Object.values(ex.m || {}).filter(v => v >= .5).length > 1 || !ex.id.startsWith('c_') ? 'comp' : 'iso';
@@ -398,4 +421,4 @@ function weekStreak(state, plan, now){
   return { current, best, now:cur, recent };
 }
 
-if (typeof module !== 'undefined') module.exports = { weekStreak, isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { weekStreak, isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, isPower, dropSpeed, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
