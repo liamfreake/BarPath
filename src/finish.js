@@ -147,7 +147,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms;--show:${show}ms`;
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
-  el.innerHTML = `<div class="fground" aria-hidden="true"></div><canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
+  el.innerHTML = `<canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
     <p class="fcheer" style="--cl:${cheer === 'Great Lift!' ? 3.75 : 4.5}">${cheer.split(' ').map((w, k) => `<span style="--k:${k}">${w}</span>`).join(' ')}</p>
     <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
@@ -158,7 +158,6 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
     <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
     <button class="btn ftop fback" data-act="finback" aria-label="Back to the lift" title="Back to the lift" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
   document.body.appendChild(el);
-  finGround(el);
   if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
   finRun = { el, bar, tier, timers:[], end:false, name:s.name, id:s.id, was, card:{ cheer, name:s.name, words, facts, muscles:f.muscles, moves:f.moves, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
@@ -224,12 +223,6 @@ function finOpen(el){
   const from = top + h * k * (tall ? 1.92 : 1), low = H * .97, unit = b.w / 320, z = Math.min(W * 1.06 / (304 * unit), (low - from) / (232 * unit));
   put(stage, b, W / 2, low - 142 * unit * z, z);          /* the plates reach 92 units above the middle at lockout and 140 below it while loading */
 }
-/* The background is one smooth run over the whole page, however tall it is. */
-function finGround(el){
-  const g = el.querySelector('.fground');
-  g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
-}
-if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
 const finReels = t => { let k = 0; return [...t].map(c => {
   if (!/\d/.test(c)) return `<span aria-hidden="true">${esc(c)}</span>`;

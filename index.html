@@ -376,7 +376,7 @@ td.num{font-size:17px}
 .swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
 .swrow.swiping{overflow:hidden}
 .swfront{touch-action:pan-y;will-change:transform}
-/* A workout in History swipes either way; its trash grows in from the side it leaves. */
+/* A workout in History. */
 .list.hswipe{display:block}
 .hswipe .swrow{margin:0 0 8px}.hswipe .swrow:last-child{margin-bottom:0}
 .hswipe .swrow+.swrow{border-top:0;padding-top:0}
@@ -828,6 +828,25 @@ body.lvswiping{-webkit-user-select:none;user-select:none}
 .ovgo h3{flex:1;min-width:0;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ovgo .tag{font-size:14px;color:var(--steel-deep);margin-right:6px}
 .ovgo .mute{flex:none;font-size:13px}
+.ovgo>svg{flex:none;width:20px;height:20px;color:var(--accent-ink)}
+/* A row in the options list: swipes left to its trash, and grows to show what the dots offer. */
+.ovrow.swrow{display:block;margin:0;padding:0;overflow:hidden}
+.ovrow.swrow+.ovrow.swrow{border-top:1px solid var(--line)}.ovrow.swrow+.ovrow.swrow.cur{border-top-color:var(--accent-ink)}
+.ovrow .swbg{border-radius:0}
+.ovrow .swfront{position:relative;display:flex;align-items:center;background:var(--paper)}
+.ovmore{flex:none;width:46px;min-height:50px;display:grid;place-items:center;border:0;background:none;color:var(--ink);cursor:pointer}
+.ovmore svg{width:22px;height:22px;transition:transform .24s cubic-bezier(.4,0,.2,1)}
+.ovrow.open .ovmore svg{transform:rotate(90deg)}
+.ovrow.swrow .ovgo{padding-right:4px}
+.ovopts{display:grid;grid-template-rows:0fr;transition:grid-template-rows .24s cubic-bezier(.4,0,.2,1)}
+.ovopts>div{min-height:0;overflow:hidden}
+.ovrow.open .ovopts{grid-template-rows:1fr}
+.ovbtns{display:flex;gap:8px;padding:2px 10px 10px}
+.ovbtns .btn{flex:1 1 0;min-width:0;margin:0;padding:0 8px;font-size:15px}
+.ovrow.going{opacity:0;transition:height .22s cubic-bezier(.4,0,.2,1),opacity .18s}
+.ovrow.paired{animation:ovpair .9s ease-out}
+@keyframes ovpair{0%,40%{box-shadow:0 0 0 3px var(--accent-ink)}100%{box-shadow:0 0 0 0 transparent}}
+.ovhint{margin:-4px 0 12px}
 .ovrow.drop-before{box-shadow:0 -3px 0 var(--accent-ink)}
 .ovrow.drop-after{box-shadow:0 3px 0 var(--accent-ink)}
 .lvend{margin-top:6px}
@@ -1007,8 +1026,9 @@ button.n:active{transform:scale(.92)}
 .aztip.on{opacity:1}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
+/* The green eases into a soft light green down the screen. It stays still while the page scrolls over it. */
 /* Finishing a workout: the screen fades in green, the bar is loaded and driven up, then the numbers. */
-#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 50%,#6C9B77 50%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
+#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 0%,#196432 10%,#1B6533 20%,#1E6736 30%,#226A3A 40%,#296E3F 50%,#317446 60%,#3C7B50 70%,#49845B 80%,#598F68 90%,#6C9B77 100%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
 .fin{margin:auto;width:100%;max-width:560px;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 54px);text-align:center}
 .fstage{position:relative;max-width:420px;margin:64px auto 0;animation:finfade .5s .15s backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
@@ -1022,8 +1042,6 @@ button.n:active{transform:scale(.92)}
 .fshaft{fill:none;stroke:#CBDAE8;stroke-width:5}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
-/* Emerald easing into a soft light green, with no edge anywhere. */
-.fground{position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(#196432 0%,#196432 10%,#1B6533 20%,#1E6736 30%,#226A3A 40%,#296E3F 50%,#317446 60%,#3C7B50 70%,#49845B 80%,#598F68 90%,#6C9B77 100%)}
 .fconf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .fin{position:relative}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
@@ -1567,16 +1585,56 @@ function supersetLabels(items){
   return out;
 }
 
+/* The first and last exercise of the superset that the exercise at `i` is in (the same one twice when it is on its own). */
+function itemGroup(items, i){
+  let a = i, b = i;
+  while (a > 0 && items[a].ss) a--;
+  while (b + 1 < items.length && items[b + 1].ss) b++;
+  return [a, b];
+}
+/* Take one exercise out. The rest of its superset stays together. */
+function takeItem(items, i){
+  const [d] = items.splice(i, 1);
+  if (d && !d.ss && items[i]) items[i].ss = false;      /* the one after it now starts the superset */
+  if (items[0]) items[0].ss = false;
+  return d;
+}
 /* Drag and drop: move the exercise at `from` so it sits before the one now at `to` (`to` = items.length puts it last).
-   It leaves its superset, unless it is dropped between two exercises that are in one, which it then joins. */
+   A superset moves as one, wherever it is taken; dropped inside itself, only its order changes. An exercise on its own that is
+   dropped between two exercises of a superset joins them. */
 function dropItem(items, from, to){
-  if (!(from >= 0 && from < items.length && to >= 0 && to <= items.length) || to === from || to === from + 1) return items;
-  const [d] = items.splice(from, 1);
-  if (!d.ss && items[from] && items[from].ss) items[from].ss = false;      /* the exercise after it now starts its superset */
+  if (!(from >= 0 && from < items.length && to >= 0 && to <= items.length)) return items;
+  const [a, b] = itemGroup(items, from);
+  if (a !== b){
+    if (to >= a && to <= b + 1){
+      const [d] = items.splice(from, 1); items.splice(to > from ? to - 1 : to, 0, d);
+      for (let k = a; k <= b; k++) items[k].ss = k > a;
+      return items;
+    }
+    if (to < items.length && items[to].ss){ const g = itemGroup(items, to); to = to > b ? g[1] + 1 : g[0]; }      /* never into the middle of another superset */
+    const block = items.splice(a, b - a + 1);
+    items.splice(to > b ? to - block.length : to, 0, ...block);
+    return items;
+  }
+  if (to === from || to === from + 1) return items;
+  const d = takeItem(items, from);
   if (to > from) to--;
   d.ss = !!(items[to] && items[to].ss);
   items.splice(to, 0, d);
-  if (items[0]) items[0].ss = false;
+  return items;
+}
+/* Superset the exercise at `j` with the one at `i`: it moves to the end of that one's superset. */
+function joinItems(items, i, j){
+  if (i === j || !items[i] || !items[j]) return items;
+  const into = items[i], d = takeItem(items, j);
+  d.ss = true; items.splice(itemGroup(items, items.indexOf(into))[1] + 1, 0, d);
+  return items;
+}
+/* Take the exercise at `i` out of its superset but keep it in the workout. */
+function leaveSuperset(items, i){
+  const [a, b] = itemGroup(items, i); if (a === b) return items;
+  if (i > a && i < b){ items.splice(b, 0, items.splice(i, 1)[0]); i = b; }          /* from the middle it goes after the others */
+  items[i === a ? i + 1 : i].ss = false;
   return items;
 }
 
@@ -3534,7 +3592,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version edbc023</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 378ae46</p>`;
   }
 });
 
@@ -3764,7 +3822,7 @@ const ACT = {
       it.exId = id; dropSpeed(S); swapped.add(it); save(); render();
     });
   },
-  rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
+  rmitem(d){ takeItem(curWorkout().items, +d.i); save(); render(); },
   band(d){ const it = curWorkout().items[d.i]; it.ss = !it.ss; save(); render(); },
   liveband(d){ const it = S.active.items[d.i]; it.ss = !it.ss; save(); render(); },
   delworkout(){ const id = view.arg; ask('Delete this workout?', 'It is also removed from any plan. Your history stays.', 'Delete workout', () => {
@@ -3806,7 +3864,7 @@ const ACT = {
       S.active.at = liveKey(next); save(); render();
     });
   },
-  rmex(d){ const it = S.active.items[d.i], go_ = () => { S.active.items.splice(d.i, 1); fixBands(S.active.items); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
+  rmex(d){ const it = S.active.items[d.i], go_ = () => { takeItem(S.active.items, +d.i); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
   discard(){ ask('Cancel workout?', 'Nothing from this workout is saved.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going'); },
   finish,
   pick(d){ const f = sheetCtx.fn; closeSheet(); f(d.id); },
@@ -4649,15 +4707,18 @@ function aim(x, y){
 }
 function stopReorder(){
   if (!reorder) return;
-  cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.card.classList.remove('dragging'); markDrop(null);
+  cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.cards.forEach(c => c.classList.remove('dragging')); markDrop(null);
   document.body.classList.remove('reordering');
   reorder = null; lastReorder = Date.now();
 }
 function beginReorder(card, kind, x, y, id, capture){
   stopReorder();
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
-  document.body.appendChild(ghost); card.classList.add('dragging'); document.body.classList.add('reordering');
-  reorder = { g:capture, card, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; const list = listFor(kind) || [], i0 = +card.dataset.ritem, [g0, g1] = itemGroup(list, i0);
+  ghost.textContent = list.slice(g0, g1 + 1).map(x => exOf(x.exId).name).join(' + ');          /* a superset moves as one */
+  rowSwipe = null;
+  const cards = [...document.querySelectorAll('.dragany[data-ritem]')].filter(c => (c.dataset.rkind || 'edit') === kind && +c.dataset.ritem >= g0 && +c.dataset.ritem <= g1);
+  document.body.appendChild(ghost); cards.forEach(c => c.classList.add('dragging')); document.body.classList.add('reordering');
+  reorder = { g:capture, card, cards, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
   if (capture && typeof id === 'number'){ try { capture.setPointerCapture(id); } catch (e) {} }
   ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
@@ -4703,14 +4764,15 @@ let cpress = null, tpress = null;
 document.addEventListener('pointerdown', ev => {
   cpress = null;
   if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
-  if (ev.target.closest && ev.target.closest('.swrow')) return;       /* a mouse drag along a set swipes it away instead */
+  const sw = ev.target.closest && ev.target.closest('.swrow'); if (sw && !sw.matches('.dragany')) return;       /* a mouse drag along a set swipes it away instead */
   const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
 });
 document.addEventListener('pointermove', ev => {
   if (!cpress || ev.pointerId !== cpress.id) return;
   if (ev.buttons === 0){ cpress = null; return; }
   if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
-  const card = cpress.card; cpress = null;
+  const card = cpress.card, across = Math.abs(ev.clientX - cpress.x) > Math.abs(ev.clientY - cpress.y); cpress = null;
+  if (across && card.matches('.swrow')) return;          /* a row that can be swiped: sideways is a swipe, up or down moves it */
   const sel = getSelection(); if (sel) sel.removeAllRanges();
   beginReorder(card, card.dataset.rkind || 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
 });
@@ -4748,8 +4810,8 @@ document.addEventListener('keydown', ev => {
   const b = ev.target.closest && ev.target.closest('.dragany .exname'); if (!b) return;
   const i = +b.closest('[data-ritem]').dataset.ritem, list = listFor('edit'), up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  ev.preventDefault(); dropItem(list, i, up ? i - 1 : i + 2); save(); render();
-  const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany .exname`); if (again) again.focus();
+  ev.preventDefault(); const it = list[i]; dropItem(list, i, up ? i - 1 : i + 2); save(); render();
+  const again = document.querySelector(`[data-ritem="${list.indexOf(it)}"].dragany .exname`); if (again) again.focus();
 });
 
 /* The same move from the keyboard: Shift and the up or down arrow on an exercise in the workout options (workout in progress). */
@@ -4759,8 +4821,8 @@ document.addEventListener('keydown', ev => {
   ev.preventDefault();
   const list = listFor('live'), i = +g.closest('[data-ritem]').dataset.ritem, up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
-  const again = document.querySelector(`[data-rkind="live"][data-ritem="${up ? i - 1 : i + 1}"] [data-dragok]`);
+  const it = list[i]; dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
+  const again = document.querySelector(`[data-rkind="live"][data-ritem="${list.indexOf(it)}"] [data-dragok]`);
   if (again) again.focus();
 });
 /* A drag that ends on a row's tap target does not also tap it. */
@@ -5512,17 +5574,39 @@ document.addEventListener('keydown', ev => {
 });
 setInterval(() => { const el = $('#livetime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
-/* The options at the top: every exercise (tap to go to it, drag it from anywhere to reorder; a finger holds first), add one, superset, remove, finish, cancel. */
+/* The options at the top: every exercise (tap to go to it, drag it to reorder; a finger holds first; swipe left to remove it; the dots
+   have superset and remove), add one, finish, cancel. After Superset the same list asks which exercise to pair it with. */
+let ovPick = null, ovNew = [];          /* keys: the exercise waiting for a partner, and the two just paired (they glow once) */
 function liveMenu(){
   const a = S.active; if (!a) return closeSheet();
-  const items = a.items, cur = liveCur(), tags = supersetLabels(items), it = items[cur];
+  const items = a.items, cur = liveCur(), tags = supersetLabels(items), pick = ovPick ? items.findIndex(x => liveKey(x) === ovPick) : -1;
   const status = x => x.skip ? 'Skipped' : itemDone(x) ? 'Done' : `${x.sets.filter(s => s.done).length} of ${x.sets.length} sets`;
+  const name = (x, i) => `<h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3>`;
+  if (pick >= 0){
+    const [g0, g1] = itemGroup(items, pick);
+    return sheet(`<h2>Superset ${esc(exOf(items[pick].exId).name)} with</h2><p class="mute lvmeta">Tap the exercise to pair it with.</p>
+      <div class="ovlist picking">${items.map((x, i) => i >= g0 && i <= g1 ? `<div class="ovrow ${tags[i] ? 'ss' : ''} ${i === pick ? 'cur' : 'over'}"><div class="ovgo">${name(x, i)}<span class="mute">${i === pick ? 'This one' : 'Already with it'}</span></div></div>`
+        : `<div class="ovrow ${tags[i] ? 'ss' : ''}"><button class="ovgo" data-act="ovpair" data-i="${i}">${name(x, i)}${lvIcon('plus')}</button></div>`).join('')}</div>
+      <button class="btn wide" data-act="ovback">Cancel</button>`, { redraw:liveMenu });
+  }
   sheet(`<h2>${esc(a.name)}</h2><p class="mute lvmeta">${clock(Date.now() - a.start)} so far${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>
-    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}" data-rkind="live"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" title="Tap to go there. Drag to move" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
+    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow swrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''} ${ovNew.includes(liveKey(x)) ? 'paired' : ''}" data-ritem="${i}" data-rkind="live" data-i="${i}" data-ask="ovask" data-del="ovrm"><div class="swbg" aria-hidden="true">${TRASH}</div>
+      <div class="swfront"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" ${i === cur ? 'aria-current="true"' : ''}>${name(x, i)}<span class="mute">${status(x)}</span></button><button class="ovmore" data-act="ovmore" data-i="${i}" aria-expanded="false" aria-label="Options for ${esc(exOf(x.exId).name)}">${lvIcon('more')}</button></div>
+      <div class="ovopts" inert><div><div class="ovbtns">${items.length > 1 ? `<button class="btn" data-act="ovsuper" data-i="${i}">Superset</button>` : ''}${tags[i] ? `<button class="btn" data-act="ovleave" data-i="${i}">Break superset</button>` : ''}<button class="btn bad" data-act="ovdel" data-i="${i}">Remove</button></div></div></div></div>`).join('')}</div><p class="mute swhint ovhint">Swipe left to remove. Drag to move.</p>` : ''}
     <button class="btn wide" data-act="addex">${lvIcon('plus')} Add exercise</button>
-    ${it && cur > 0 ? `<button class="btn wide" data-act="livess">${it.ss ? `Break the superset with ${esc(exOf(items[cur - 1].exId).name)}` : `Superset with ${esc(exOf(items[cur - 1].exId).name)}`}</button>` : ''}
-    ${it ? `<button class="btn wide bad" data-act="liverm">Remove ${esc(exOf(it.exId).name)}</button>` : ''}
     <div class="two lvend"><button class="btn bad" data-act="discard">Cancel workout</button><button class="btn pri" data-act="finish">Finish workout</button></div>`, { redraw:liveMenu });
+  ovNew = [];
+}
+/* Take an exercise out of the running workout. If it was the one on screen, the next one still to do takes its place. */
+function liveTake(i){
+  const items = S.active.items;
+  if (i === liveCur()){
+    const n = liveNext(i), nk = n != null && n !== i ? liveKey(items[n]) : null;
+    livePrep(1, false); takeItem(items, i);
+    const fallback = items[Math.min(i, items.length - 1)];
+    S.active.at = nk || (fallback ? liveKey(fallback) : null);
+  } else takeItem(items, i);
+  save(); render();
 }
 
 Object.assign(ACT, {
@@ -5570,25 +5654,32 @@ Object.assign(ACT, {
     if (nx != null) liveLater(() => liveGo(nx), 700 + d * 90);
     prCheck(before);
   },
-  livemenu(){ liveMenu(); },
+  livemenu(){ ovPick = null; liveMenu(); },
   livejump(d){ const i = +d.i; closeSheet(); if (i !== liveCur()) setTimeout(() => liveGo(i), 120); },
-  livess(){
-    const items = S.active.items, i = liveCur(); if (i < 1) return;
-    items[i].ss = !items[i].ss; fixBands(items); save(); render(); liveMenu();
+  /* The dots: the row grows to show its choices, and any other open row closes. */
+  ovmore(d){
+    const row = document.querySelector(`.ovrow[data-i="${d.i}"]`), open = row && !row.classList.contains('open');
+    document.querySelectorAll('.ovrow.swrow').forEach(r => { const on = r === row && open; r.classList.toggle('open', on); r.querySelector('.ovopts').inert = !on; r.querySelector('.ovmore').setAttribute('aria-expanded', on); });
   },
-  liverm(){
-    const items = S.active.items, i = liveCur(), it = items[i]; if (!it) return;
-    const go_ = () => {
-      closeSheet();
-      const n = liveNext(i), nk = n != null ? liveKey(items[n]) : null;
-      livePrep(1, false);
-      items.splice(i, 1); fixBands(items);
-      const fallback = items[Math.min(i, items.length - 1)];
-      S.active.at = nk || (fallback ? liveKey(fallback) : null);
-      save(); render();
-    };
-    it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_();
-  }
+  ovsuper(d){ ovPick = liveKey(S.active.items[d.i]); liveMenu(); const s = $('#sheet .sheet'); if (s) s.scrollTop = 0; },
+  ovback(){ ovPick = null; liveMenu(); },
+  ovpair(d){
+    const items = S.active.items, i = items.findIndex(x => liveKey(x) === ovPick), other = items[+d.i]; if (i < 0 || !other) return ACT.ovback();
+    ovNew = [ovPick, liveKey(other)]; ovPick = null;
+    joinItems(items, i, +d.i); save(); render(); liveMenu();
+  },
+  ovleave(d){ leaveSuperset(S.active.items, +d.i); save(); render(); liveMenu(); },
+  /* Remove, from the dots or by a swipe. It only asks when sets were already logged for it today. */
+  ovdel(d){ const row = document.querySelector(`.ovrow[data-i="${d.i}"]`); ACT.ovask(d, () => { if (!row) return ACT.ovrm(d); row.style.height = row.offsetHeight + 'px'; row.getBoundingClientRect(); row.classList.add('going'); row.style.height = '0'; setTimeout(() => ACT.ovrm(d), 240); }, () => {}); },
+  ovask(d, yes, no){
+    const it = S.active.items[+d.i]; if (!it) return no();
+    swipedOut = null;
+    if (!it.sets.some(x => x.done)) return yes();
+    let gone = false;
+    ask(`Remove ${exOf(it.exId).name}?`, 'The sets you logged for it today are deleted.', 'Remove exercise', () => { gone = true; ACT.ovrm(d); });
+    sheetCtx.onClose = () => setTimeout(() => { if (!gone && S && S.active) liveMenu(); });
+  },
+  ovrm(d){ liveTake(+d.i); liveMenu(); }
 });
 
 /* ---------- the banner on every other screen while a lift is running ----------
@@ -6040,7 +6131,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms;--show:${show}ms`;
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
-  el.innerHTML = `<div class="fground" aria-hidden="true"></div><canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
+  el.innerHTML = `<canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
     <p class="fcheer" style="--cl:${cheer === 'Great Lift!' ? 3.75 : 4.5}">${cheer.split(' ').map((w, k) => `<span style="--k:${k}">${w}</span>`).join(' ')}</p>
     <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
@@ -6051,7 +6142,6 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
     <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
     <button class="btn ftop fback" data-act="finback" aria-label="Back to the lift" title="Back to the lift" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
   document.body.appendChild(el);
-  finGround(el);
   if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
   finRun = { el, bar, tier, timers:[], end:false, name:s.name, id:s.id, was, card:{ cheer, name:s.name, words, facts, muscles:f.muscles, moves:f.moves, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
@@ -6117,12 +6207,6 @@ function finOpen(el){
   const from = top + h * k * (tall ? 1.92 : 1), low = H * .97, unit = b.w / 320, z = Math.min(W * 1.06 / (304 * unit), (low - from) / (232 * unit));
   put(stage, b, W / 2, low - 142 * unit * z, z);          /* the plates reach 92 units above the middle at lockout and 140 below it while loading */
 }
-/* The background is one smooth run over the whole page, however tall it is. */
-function finGround(el){
-  const g = el.querySelector('.fground');
-  g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
-}
-if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
 const finReels = t => { let k = 0; return [...t].map(c => {
   if (!/\d/.test(c)) return `<span aria-hidden="true">${esc(c)}</span>`;

@@ -935,7 +935,7 @@ const ACT = {
       it.exId = id; dropSpeed(S); swapped.add(it); save(); render();
     });
   },
-  rmitem(d){ const l = curWorkout().items; l.splice(d.i, 1); fixBands(l); save(); render(); },
+  rmitem(d){ takeItem(curWorkout().items, +d.i); save(); render(); },
   band(d){ const it = curWorkout().items[d.i]; it.ss = !it.ss; save(); render(); },
   liveband(d){ const it = S.active.items[d.i]; it.ss = !it.ss; save(); render(); },
   delworkout(){ const id = view.arg; ask('Delete this workout?', 'It is also removed from any plan. Your history stays.', 'Delete workout', () => {
@@ -977,7 +977,7 @@ const ACT = {
       S.active.at = liveKey(next); save(); render();
     });
   },
-  rmex(d){ const it = S.active.items[d.i], go_ = () => { S.active.items.splice(d.i, 1); fixBands(S.active.items); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
+  rmex(d){ const it = S.active.items[d.i], go_ = () => { takeItem(S.active.items, +d.i); save(); render(); }; it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_(); },
   discard(){ ask('Cancel workout?', 'Nothing from this workout is saved.', 'Cancel workout', () => { S.active = null; save(); tab('train'); }, true, 'Keep going'); },
   finish,
   pick(d){ const f = sheetCtx.fn; closeSheet(); f(d.id); },

@@ -17,15 +17,18 @@ function aim(x, y){
 }
 function stopReorder(){
   if (!reorder) return;
-  cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.card.classList.remove('dragging'); markDrop(null);
+  cancelAnimationFrame(reorder.frame); reorder.ghost.remove(); reorder.cards.forEach(c => c.classList.remove('dragging')); markDrop(null);
   document.body.classList.remove('reordering');
   reorder = null; lastReorder = Date.now();
 }
 function beginReorder(card, kind, x, y, id, capture){
   stopReorder();
-  const ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.textContent = card.querySelector('h3').textContent.replace(/\s*›\s*$/, '');
-  document.body.appendChild(ghost); card.classList.add('dragging'); document.body.classList.add('reordering');
-  reorder = { g:capture, card, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
+  const ghost = document.createElement('div'); ghost.className = 'ghost'; const list = listFor(kind) || [], i0 = +card.dataset.ritem, [g0, g1] = itemGroup(list, i0);
+  ghost.textContent = list.slice(g0, g1 + 1).map(x => exOf(x.exId).name).join(' + ');          /* a superset moves as one */
+  rowSwipe = null;
+  const cards = [...document.querySelectorAll('.dragany[data-ritem]')].filter(c => (c.dataset.rkind || 'edit') === kind && +c.dataset.ritem >= g0 && +c.dataset.ritem <= g1);
+  document.body.appendChild(ghost); cards.forEach(c => c.classList.add('dragging')); document.body.classList.add('reordering');
+  reorder = { g:capture, card, cards, ghost, kind, from:+card.dataset.ritem, to:null, id, x, y };
   if (capture && typeof id === 'number'){ try { capture.setPointerCapture(id); } catch (e) {} }
   ghost.style.left = x + 'px'; ghost.style.top = y + 'px';
   reorder.frame = requestAnimationFrame(scrollWhileHeld);
@@ -71,14 +74,15 @@ let cpress = null, tpress = null;
 document.addEventListener('pointerdown', ev => {
   cpress = null;
   if (!S || reorder || ev.pointerType === 'touch' || ev.button !== 0) return;
-  if (ev.target.closest && ev.target.closest('.swrow')) return;       /* a mouse drag along a set swipes it away instead */
+  const sw = ev.target.closest && ev.target.closest('.swrow'); if (sw && !sw.matches('.dragany')) return;       /* a mouse drag along a set swipes it away instead */
   const card = grabbable(ev); if (card) cpress = { card, x:ev.clientX, y:ev.clientY, id:ev.pointerId };
 });
 document.addEventListener('pointermove', ev => {
   if (!cpress || ev.pointerId !== cpress.id) return;
   if (ev.buttons === 0){ cpress = null; return; }
   if (Math.hypot(ev.clientX - cpress.x, ev.clientY - cpress.y) < 6) return;
-  const card = cpress.card; cpress = null;
+  const card = cpress.card, across = Math.abs(ev.clientX - cpress.x) > Math.abs(ev.clientY - cpress.y); cpress = null;
+  if (across && card.matches('.swrow')) return;          /* a row that can be swiped: sideways is a swipe, up or down moves it */
   const sel = getSelection(); if (sel) sel.removeAllRanges();
   beginReorder(card, card.dataset.rkind || 'edit', ev.clientX, ev.clientY, ev.pointerId, card);
 });
@@ -116,8 +120,8 @@ document.addEventListener('keydown', ev => {
   const b = ev.target.closest && ev.target.closest('.dragany .exname'); if (!b) return;
   const i = +b.closest('[data-ritem]').dataset.ritem, list = listFor('edit'), up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  ev.preventDefault(); dropItem(list, i, up ? i - 1 : i + 2); save(); render();
-  const again = document.querySelector(`[data-ritem="${up ? i - 1 : i + 1}"].dragany .exname`); if (again) again.focus();
+  ev.preventDefault(); const it = list[i]; dropItem(list, i, up ? i - 1 : i + 2); save(); render();
+  const again = document.querySelector(`[data-ritem="${list.indexOf(it)}"].dragany .exname`); if (again) again.focus();
 });
 
 /* The same move from the keyboard: Shift and the up or down arrow on an exercise in the workout options (workout in progress). */
@@ -127,8 +131,8 @@ document.addEventListener('keydown', ev => {
   ev.preventDefault();
   const list = listFor('live'), i = +g.closest('[data-ritem]').dataset.ritem, up = ev.key === 'ArrowUp';
   if (!list || (up ? i < 1 : i > list.length - 2)) return;
-  dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
-  const again = document.querySelector(`[data-rkind="live"][data-ritem="${up ? i - 1 : i + 1}"] [data-dragok]`);
+  const it = list[i]; dropItem(list, i, up ? i - 1 : i + 2); save(); render(); if (sheetCtx && sheetCtx.redraw) sheetCtx.redraw();
+  const again = document.querySelector(`[data-rkind="live"][data-ritem="${list.indexOf(it)}"] [data-dragok]`);
   if (again) again.focus();
 });
 /* A drag that ends on a row's tap target does not also tap it. */

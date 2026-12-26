@@ -125,16 +125,56 @@ function supersetLabels(items){
   return out;
 }
 
+/* The first and last exercise of the superset that the exercise at `i` is in (the same one twice when it is on its own). */
+function itemGroup(items, i){
+  let a = i, b = i;
+  while (a > 0 && items[a].ss) a--;
+  while (b + 1 < items.length && items[b + 1].ss) b++;
+  return [a, b];
+}
+/* Take one exercise out. The rest of its superset stays together. */
+function takeItem(items, i){
+  const [d] = items.splice(i, 1);
+  if (d && !d.ss && items[i]) items[i].ss = false;      /* the one after it now starts the superset */
+  if (items[0]) items[0].ss = false;
+  return d;
+}
 /* Drag and drop: move the exercise at `from` so it sits before the one now at `to` (`to` = items.length puts it last).
-   It leaves its superset, unless it is dropped between two exercises that are in one, which it then joins. */
+   A superset moves as one, wherever it is taken; dropped inside itself, only its order changes. An exercise on its own that is
+   dropped between two exercises of a superset joins them. */
 function dropItem(items, from, to){
-  if (!(from >= 0 && from < items.length && to >= 0 && to <= items.length) || to === from || to === from + 1) return items;
-  const [d] = items.splice(from, 1);
-  if (!d.ss && items[from] && items[from].ss) items[from].ss = false;      /* the exercise after it now starts its superset */
+  if (!(from >= 0 && from < items.length && to >= 0 && to <= items.length)) return items;
+  const [a, b] = itemGroup(items, from);
+  if (a !== b){
+    if (to >= a && to <= b + 1){
+      const [d] = items.splice(from, 1); items.splice(to > from ? to - 1 : to, 0, d);
+      for (let k = a; k <= b; k++) items[k].ss = k > a;
+      return items;
+    }
+    if (to < items.length && items[to].ss){ const g = itemGroup(items, to); to = to > b ? g[1] + 1 : g[0]; }      /* never into the middle of another superset */
+    const block = items.splice(a, b - a + 1);
+    items.splice(to > b ? to - block.length : to, 0, ...block);
+    return items;
+  }
+  if (to === from || to === from + 1) return items;
+  const d = takeItem(items, from);
   if (to > from) to--;
   d.ss = !!(items[to] && items[to].ss);
   items.splice(to, 0, d);
-  if (items[0]) items[0].ss = false;
+  return items;
+}
+/* Superset the exercise at `j` with the one at `i`: it moves to the end of that one's superset. */
+function joinItems(items, i, j){
+  if (i === j || !items[i] || !items[j]) return items;
+  const into = items[i], d = takeItem(items, j);
+  d.ss = true; items.splice(itemGroup(items, items.indexOf(into))[1] + 1, 0, d);
+  return items;
+}
+/* Take the exercise at `i` out of its superset but keep it in the workout. */
+function leaveSuperset(items, i){
+  const [a, b] = itemGroup(items, i); if (a === b) return items;
+  if (i > a && i < b){ items.splice(b, 0, items.splice(i, 1)[0]); i = b; }          /* from the middle it goes after the others */
+  items[i === a ? i + 1 : i].ss = false;
   return items;
 }
 
@@ -421,4 +461,4 @@ function weekStreak(state, plan, now){
   return { current, best, now:cur, recent };
 }
 
-if (typeof module !== 'undefined') module.exports = { weekStreak, isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, blockTitle, moveWorkout, progresses, timesBefore, CATS, isPower, dropSpeed, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };
+if (typeof module !== 'undefined') module.exports = { weekStreak, isoOf, parseIso, addDays, diffDays, mondayOf, blockRanges, entrySpan, entryDates, occurrences, occKey, upgrade, dropEmptyWorkouts, moveTo, supersetLabels, dropItem, itemGroup, takeItem, joinItems, leaveSuperset, blockTitle, moveWorkout, progresses, timesBefore, CATS, isPower, dropSpeed, catOf, catIn, weekEntry, retarget, applyBy, weekRows, asRows, progressed, stepFor, copySession, removeSession, copyBlock, freezeDone, ownWorkout, setOverride, itemsOn, sessionVolume, sessionRecords };

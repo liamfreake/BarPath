@@ -398,17 +398,39 @@ document.addEventListener('keydown', ev => {
 });
 setInterval(() => { const el = $('#livetime'); if (el && S && S.active) el.textContent = clock(Date.now() - S.active.start); }, 1000);
 
-/* The options at the top: every exercise (tap to go to it, drag it from anywhere to reorder; a finger holds first), add one, superset, remove, finish, cancel. */
+/* The options at the top: every exercise (tap to go to it, drag it to reorder; a finger holds first; swipe left to remove it; the dots
+   have superset and remove), add one, finish, cancel. After Superset the same list asks which exercise to pair it with. */
+let ovPick = null, ovNew = [];          /* keys: the exercise waiting for a partner, and the two just paired (they glow once) */
 function liveMenu(){
   const a = S.active; if (!a) return closeSheet();
-  const items = a.items, cur = liveCur(), tags = supersetLabels(items), it = items[cur];
+  const items = a.items, cur = liveCur(), tags = supersetLabels(items), pick = ovPick ? items.findIndex(x => liveKey(x) === ovPick) : -1;
   const status = x => x.skip ? 'Skipped' : itemDone(x) ? 'Done' : `${x.sets.filter(s => s.done).length} of ${x.sets.length} sets`;
+  const name = (x, i) => `<h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3>`;
+  if (pick >= 0){
+    const [g0, g1] = itemGroup(items, pick);
+    return sheet(`<h2>Superset ${esc(exOf(items[pick].exId).name)} with</h2><p class="mute lvmeta">Tap the exercise to pair it with.</p>
+      <div class="ovlist picking">${items.map((x, i) => i >= g0 && i <= g1 ? `<div class="ovrow ${tags[i] ? 'ss' : ''} ${i === pick ? 'cur' : 'over'}"><div class="ovgo">${name(x, i)}<span class="mute">${i === pick ? 'This one' : 'Already with it'}</span></div></div>`
+        : `<div class="ovrow ${tags[i] ? 'ss' : ''}"><button class="ovgo" data-act="ovpair" data-i="${i}">${name(x, i)}${lvIcon('plus')}</button></div>`).join('')}</div>
+      <button class="btn wide" data-act="ovback">Cancel</button>`, { redraw:liveMenu });
+  }
   sheet(`<h2>${esc(a.name)}</h2><p class="mute lvmeta">${clock(Date.now() - a.start)} so far${a.deload ? ' · Deload, your maxes will not drop' : ''}</p>
-    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''}" data-ritem="${i}" data-rkind="live"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" title="Tap to go there. Drag to move" ${i === cur ? 'aria-current="true"' : ''}><h3>${tags[i] ? `<span class="tag">${tags[i]}</span>` : ''}${esc(exOf(x.exId).name)}</h3><span class="mute">${status(x)}</span></button></div>`).join('')}</div>` : ''}
+    ${items.length ? `<div class="ovlist">${items.map((x, i) => `<div class="ovrow swrow dragany ${i === cur ? 'cur' : ''} ${itemOver(x) ? 'over' : ''} ${tags[i] ? 'ss' : ''} ${ovNew.includes(liveKey(x)) ? 'paired' : ''}" data-ritem="${i}" data-rkind="live" data-i="${i}" data-ask="ovask" data-del="ovrm"><div class="swbg" aria-hidden="true">${TRASH}</div>
+      <div class="swfront"><button class="ovgo" data-act="livejump" data-i="${i}" data-dragok aria-keyshortcuts="Shift+ArrowUp Shift+ArrowDown" ${i === cur ? 'aria-current="true"' : ''}>${name(x, i)}<span class="mute">${status(x)}</span></button><button class="ovmore" data-act="ovmore" data-i="${i}" aria-expanded="false" aria-label="Options for ${esc(exOf(x.exId).name)}">${lvIcon('more')}</button></div>
+      <div class="ovopts" inert><div><div class="ovbtns">${items.length > 1 ? `<button class="btn" data-act="ovsuper" data-i="${i}">Superset</button>` : ''}${tags[i] ? `<button class="btn" data-act="ovleave" data-i="${i}">Break superset</button>` : ''}<button class="btn bad" data-act="ovdel" data-i="${i}">Remove</button></div></div></div></div>`).join('')}</div><p class="mute swhint ovhint">Swipe left to remove. Drag to move.</p>` : ''}
     <button class="btn wide" data-act="addex">${lvIcon('plus')} Add exercise</button>
-    ${it && cur > 0 ? `<button class="btn wide" data-act="livess">${it.ss ? `Break the superset with ${esc(exOf(items[cur - 1].exId).name)}` : `Superset with ${esc(exOf(items[cur - 1].exId).name)}`}</button>` : ''}
-    ${it ? `<button class="btn wide bad" data-act="liverm">Remove ${esc(exOf(it.exId).name)}</button>` : ''}
     <div class="two lvend"><button class="btn bad" data-act="discard">Cancel workout</button><button class="btn pri" data-act="finish">Finish workout</button></div>`, { redraw:liveMenu });
+  ovNew = [];
+}
+/* Take an exercise out of the running workout. If it was the one on screen, the next one still to do takes its place. */
+function liveTake(i){
+  const items = S.active.items;
+  if (i === liveCur()){
+    const n = liveNext(i), nk = n != null && n !== i ? liveKey(items[n]) : null;
+    livePrep(1, false); takeItem(items, i);
+    const fallback = items[Math.min(i, items.length - 1)];
+    S.active.at = nk || (fallback ? liveKey(fallback) : null);
+  } else takeItem(items, i);
+  save(); render();
 }
 
 Object.assign(ACT, {
@@ -456,25 +478,32 @@ Object.assign(ACT, {
     if (nx != null) liveLater(() => liveGo(nx), 700 + d * 90);
     prCheck(before);
   },
-  livemenu(){ liveMenu(); },
+  livemenu(){ ovPick = null; liveMenu(); },
   livejump(d){ const i = +d.i; closeSheet(); if (i !== liveCur()) setTimeout(() => liveGo(i), 120); },
-  livess(){
-    const items = S.active.items, i = liveCur(); if (i < 1) return;
-    items[i].ss = !items[i].ss; fixBands(items); save(); render(); liveMenu();
+  /* The dots: the row grows to show its choices, and any other open row closes. */
+  ovmore(d){
+    const row = document.querySelector(`.ovrow[data-i="${d.i}"]`), open = row && !row.classList.contains('open');
+    document.querySelectorAll('.ovrow.swrow').forEach(r => { const on = r === row && open; r.classList.toggle('open', on); r.querySelector('.ovopts').inert = !on; r.querySelector('.ovmore').setAttribute('aria-expanded', on); });
   },
-  liverm(){
-    const items = S.active.items, i = liveCur(), it = items[i]; if (!it) return;
-    const go_ = () => {
-      closeSheet();
-      const n = liveNext(i), nk = n != null ? liveKey(items[n]) : null;
-      livePrep(1, false);
-      items.splice(i, 1); fixBands(items);
-      const fallback = items[Math.min(i, items.length - 1)];
-      S.active.at = nk || (fallback ? liveKey(fallback) : null);
-      save(); render();
-    };
-    it.sets.some(x => x.done) ? ask('Remove exercise?', 'The sets you logged for it today are deleted.', 'Remove exercise', go_) : go_();
-  }
+  ovsuper(d){ ovPick = liveKey(S.active.items[d.i]); liveMenu(); const s = $('#sheet .sheet'); if (s) s.scrollTop = 0; },
+  ovback(){ ovPick = null; liveMenu(); },
+  ovpair(d){
+    const items = S.active.items, i = items.findIndex(x => liveKey(x) === ovPick), other = items[+d.i]; if (i < 0 || !other) return ACT.ovback();
+    ovNew = [ovPick, liveKey(other)]; ovPick = null;
+    joinItems(items, i, +d.i); save(); render(); liveMenu();
+  },
+  ovleave(d){ leaveSuperset(S.active.items, +d.i); save(); render(); liveMenu(); },
+  /* Remove, from the dots or by a swipe. It only asks when sets were already logged for it today. */
+  ovdel(d){ const row = document.querySelector(`.ovrow[data-i="${d.i}"]`); ACT.ovask(d, () => { if (!row) return ACT.ovrm(d); row.style.height = row.offsetHeight + 'px'; row.getBoundingClientRect(); row.classList.add('going'); row.style.height = '0'; setTimeout(() => ACT.ovrm(d), 240); }, () => {}); },
+  ovask(d, yes, no){
+    const it = S.active.items[+d.i]; if (!it) return no();
+    swipedOut = null;
+    if (!it.sets.some(x => x.done)) return yes();
+    let gone = false;
+    ask(`Remove ${exOf(it.exId).name}?`, 'The sets you logged for it today are deleted.', 'Remove exercise', () => { gone = true; ACT.ovrm(d); });
+    sheetCtx.onClose = () => setTimeout(() => { if (!gone && S && S.active) liveMenu(); });
+  },
+  ovrm(d){ liveTake(+d.i); liveMenu(); }
 });
 
 /* ---------- the banner on every other screen while a lift is running ----------

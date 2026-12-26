@@ -15,12 +15,21 @@ assert.strictEqual(show(s.dropItem(mk(), 3, 0)), 'y x a +b', 'to the top');
 assert.strictEqual(show(s.dropItem(mk(), 0, 4)), 'a +b y x', 'to the end');
 assert.strictEqual(show(s.dropItem(mk(), 0, 2)), 'a +x +b y', 'dropped between two members, it joins the superset');
 assert.strictEqual(show(s.dropItem(mk(), 3, 2)), 'x a +y +b', 'dropped between two members, it joins the superset');
-assert.strictEqual(show(s.dropItem(mk(), 1, 4)), 'x b y a', 'the partner is left alone when the other leaves');
-assert.strictEqual(show(s.dropItem(mk(), 2, 1)), 'x b a y', 'a member dragged out becomes alone');
-assert.strictEqual(show(s.dropItem(mk(), 2, 0)), 'b x a y', 'to the top, first never joined');
+assert.strictEqual(show(s.dropItem(mk(), 1, 4)), 'x y a +b', 'a superset moves as one');
+assert.strictEqual(show(s.dropItem(mk(), 2, 1)), 'x b +a y', 'dropped inside itself, only the order changes');
+assert.strictEqual(show(s.dropItem(mk(), 2, 0)), 'a +b x y', 'either member moves both');
 assert.strictEqual(show(s.dropItem(mk(), 1, 1)), 'x a +b y', 'dropped where it was');
 assert.strictEqual(show(s.dropItem(mk(), 1, 2)), 'x a +b y', 'dropped just after itself');
 assert.strictEqual(show(s.dropItem(mk(), 9, 0)), 'x a +b y', 'bad index ignored');
+assert.strictEqual(show(s.dropItem(mk(), 1, 3)), 'x b +a y', 'the first one put after its partner');
+{
+  const two = () => [{n:'a'},{n:'b',ss:true},{n:'c'},{n:'d',ss:true},{n:'e',ss:true}];
+  assert.strictEqual(show(s.dropItem(two(), 0, 4)), 'c +d +e a +b', 'a superset never lands inside another');
+  assert.strictEqual(show(s.dropItem(two(), 4, 1)), 'c +d +e a +b');
+  const t = two(); s.takeItem(t, 2); assert.strictEqual(show(t), 'a +b d +e', 'the rest does not join the superset above');
+  assert.strictEqual(show(s.joinItems(mk(), 0, 3)), 'x +y a +b'); assert.strictEqual(show(s.joinItems(mk(), 1, 0)), 'a +b +x y'); assert.strictEqual(show(s.joinItems(mk(), 0, 1)), 'x +a b y');
+  assert.strictEqual(show(s.leaveSuperset(mk(), 1)), 'x a b y'); assert.strictEqual(show(s.leaveSuperset(mk(), 2)), 'x a b y'); assert.strictEqual(show(s.leaveSuperset(two(), 3)), 'a +b c +e d');
+}
 {
   let k = 0; const id = () => 'new' + (++k);
   const fresh = () => ({ workouts:[{ id:'w', name:'Lower', type:'workout', items:[{exId:'squat', rows:[{reps:5}]}] }],
