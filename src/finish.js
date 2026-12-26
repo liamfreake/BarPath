@@ -24,32 +24,32 @@ let finRun = null;
 const FIN_FLOOR = 52, FIN_G = 1400, FIN_HAND = 160, FIN_REACH = 64, FIN_EVEN = 64;
 /* Where a hold pulls from. Anywhere within FIN_EVEN of the middle counts as a balanced grip; further out it eases into a one-sided one. */
 const finGrip = a => a * .04 + Math.sign(a) * Math.max(0, Math.abs(a) - FIN_EVEN) * .9;
-function finBar(tier, rise){          /* `rise`: start on the floor and go up this far, for a bar that stands on its own */
+function finBar(tier, stand){          /* `stand`: it is loaded where it stands on the floor and never lifted, with no chalk or ring */
   const n = tier.full + tier.small, w = Math.min(12, 66 / n - 1.5), gap = Math.min(.15, .85 / n);
   const T0 = .42, plates = [];
   let x = 4;
   for (let k = 0; k < n; k++){ const big_ = k < tier.full; plates.push({ x, w:big_ ? w : w * .8, h:big_ ? 104 : 72, c:tier.gold ? 'g' : k % 2 ? 'b' : 'a', in:T0 + k * gap }); x += (big_ ? w : w * .8) + 1.5; }
   plates.push({ x:x + .5, w:4, h:20, c:'clip', in:T0 + n * gap + .1 });
-  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = drive + D, free = lock + .7;
+  const slide = .22, loaded = plates[n].in + slide, dip = loaded + .22, drive = dip + .3, D = .5 + tier.k * .06, lock = stand ? loaded : drive + D, free = stand ? loaded : lock + .7;
   const mass = (45 + 90 * tier.full + 50 * tier.small) / 100, turn = mass * 92 * 92;          /* most of the weight is out at the plates */
-  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = rise ? home : 150, DEEP = rise ? home : 172, UP = rise ? home - rise : -40;
+  const R = Math.max(...plates.map(m => m.h)) / 2, edge = [76 + plates[0].x, 76 + plates[n - 1].x + plates[n - 1].w], home = FIN_FLOOR - R, LOW = 150, DEEP = 172, UP = -40;
   /* How far through the drive: quick off the bottom, and a sticking point past half way that gets worse with the weight. */
   const stick = Math.min(.88, tier.k * .1), sum = [0];
   for (let i = 1; i <= 100; i++){ const p = i / 100; sum.push(sum[i - 1] + Math.pow(Math.sin(Math.PI * Math.pow(p, .8)), .8) * (1 - stick * Math.exp(-Math.pow((p - .62) / .12, 2))) || sum[i - 1]); }
   const prog = p => { const f = Math.max(0, Math.min(1, p)) * 100, i = Math.min(99, Math.floor(f)); return (sum[i] + (sum[i + 1] - sum[i]) * (f - i)) / sum[100]; };
   const ease = p => p <= 0 ? 0 : p >= 1 ? 1 : p * p * (3 - 2 * p);
-  const height = t => t < dip ? LOW : t < drive ? LOW + (DEEP - LOW) * ease((t - dip) / .3) : t < lock ? UP + (DEEP - UP) * (1 - prog((t - drive) / D)) : UP - 9 * Math.exp(-7 * (t - lock)) * Math.sin(15 * (t - lock));
+  const height = t => stand ? home : t < dip ? LOW : t < drive ? LOW + (DEEP - LOW) * ease((t - dip) / .3) : t < lock ? UP + (DEEP - UP) * (1 - prog((t - drive) / D)) : UP - 9 * Math.exp(-7 * (t - lock)) * Math.sin(15 * (t - lock));
   const sag = (.5 + tier.k * .62) / n, dt = 1 / 960;
-  let el = null, now = 0, b = 0, v = 0, body = null, hand = null, hits = [{ t:lock, a:1.5 + tier.k * .6 }], onHit = null;
+  let el = null, now = 0, b = 0, v = 0, body = null, hand = null, hits = stand ? [] : [{ t:lock, a:1.5 + tier.k * .6 }], onHit = null;
   const q = s => el.querySelector(s);
-  const html = `<svg viewBox="-160 -58 320 112"><g transform="translate(0 ${UP})"><circle class="fring" r="60"/></g>
-    <g class="fchalk" transform="translate(0 ${LOW})">${[-46, 46].map(gx => Array.from({ length:7 }, (_, k) => `<circle cx="${gx}" r="${3 + k % 3 * 1.6}" style="--x:${Math.round(Math.cos(k * .9) * (14 + k * 2))}px;--y:${-Math.round(8 + (k * 37 % 22))}px;--d:${Math.round(dip * 1000 - 190 + k * 14)}ms"/>`).join('')).join('')}</g>
+  const html = `<svg viewBox="-160 -58 320 112">${stand ? '' : `<g transform="translate(0 ${UP})"><circle class="fring" r="60"/></g>
+    <g class="fchalk" transform="translate(0 ${LOW})">${[-46, 46].map(gx => Array.from({ length:7 }, (_, k) => `<circle cx="${gx}" r="${3 + k % 3 * 1.6}" style="--x:${Math.round(Math.cos(k * .9) * (14 + k * 2))}px;--y:${-Math.round(8 + (k * 37 % 22))}px;--d:${Math.round(dip * 1000 - 190 + k * 14)}ms"/>`).join('')).join('')}</g>`}
     <defs>${[['a', '#D9DCD2', '#FFFDF3', '#8FA08F'], ['b', '#8AA5BD', '#CBDAE8', '#4E6A83'], ['g', '#D9B136', '#FFF0A8', '#8F6D14'], ['clip', '#6FBF8B', '#C4F0D2', '#2F7A4A'], ['shaft', '#A9BCCD', '#FFFFFF', '#5F7990']].map(([c, top, lit, low]) => `<linearGradient id="fg-${c}" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".28" stop-color="${lit}"/><stop offset="1" stop-color="${low}"/></linearGradient>`).join('')}</defs>
     <ellipse class="fshade" cy="${FIN_FLOOR + 1}" rx="146" ry="5"/>
     <g class="frig"><path class="fshaft"/><path class="fshaft lit"/>${[-1, 1].map(() => `<g class="fend"><rect class="shaft" x="-2" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="0" y="-4" width="76" height="8" rx="2"/>${plates.map(p => `<rect class="${p.c}" y="${-p.h / 2}" width="${p.w}" height="${p.h}" rx="${p.c === 'clip' ? 1.5 : 3}"/>`).join('')}</g>`).join('')}</g></svg>`;
   function draw(t){
     const c = b / 22500, yi = c * 76 * 76, deg = Math.atan(2 * c * 76) * 180 / Math.PI;        /* a parabola between the collars, straight sleeves outside */
-    const p = (t - drive) / D, at_ = body || { x:0, y:height(t), a:0 }, shake = p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
+    const p = (t - drive) / D, at_ = body || { x:0, y:height(t), a:0 }, shake = !stand && p > .4 && p < .85 ? tier.k * .22 * Math.sin(t * 95) : 0;   /* the grind */
     q('.frig').setAttribute('transform', `translate(${(shake + at_.x).toFixed(2)} ${at_.y.toFixed(2)}) rotate(${(at_.a * 180 / Math.PI).toFixed(3)})`);
     el.querySelectorAll('.fshaft').forEach((g, k) => { const y = yi - k * 1.1; g.setAttribute('d', `M-77 ${y.toFixed(2)}Q0 ${(y - 2 * yi).toFixed(2)} 77 ${y.toFixed(2)}`); });
     const near = Math.max(0, 1 - Math.abs(home - at_.y) / 130);          /* the shadow on the floor gathers as the bar comes down */
@@ -57,7 +57,7 @@ function finBar(tier, rise){          /* `rise`: start on the floor and go up th
     el.querySelectorAll('.fend').forEach((g, side) => {
       g.setAttribute('transform', `${side ? '' : 'scale(-1 1) '}translate(76 ${yi.toFixed(2)}) rotate(${deg.toFixed(2)})`);
       g.querySelectorAll('rect:not(.shaft)').forEach((r, k) => {
-        const m = plates[k], f = (t - m.in) / slide, after = t - m.in - slide, rattle = t > lock ? Math.abs(Math.sin((t - lock) * 26 + k)) * 1.6 * Math.exp(-6 * (t - lock)) * (k / n) : 0;
+        const m = plates[k], f = (t - m.in) / slide, after = t - m.in - slide, rattle = !stand && t > lock ? Math.abs(Math.sin((t - lock) * 26 + k)) * 1.6 * Math.exp(-6 * (t - lock)) * (k / n) : 0;
         r.setAttribute('x', (m.x + (f < 1 ? 120 * (1 - f * f) : Math.abs(Math.sin(after * 30)) * 3 * Math.exp(-16 * after)) + rattle).toFixed(2));
         r.setAttribute('opacity', Math.max(0, Math.min(1, f * 4)).toFixed(2));
       });
@@ -93,7 +93,7 @@ function finBar(tier, rise){          /* `rise`: start on the floor and go up th
       else {
         const on = plates.slice(0, n).filter(m => now >= m.in + slide).length;
         const acc = -(height(now + .008) - 2 * height(now) + height(now - .008)) / 6.4e-5;
-        want = sag * on * (1 + Math.max(-4, Math.min(4.5, acc / 1100)));
+        want = stand ? 0 : sag * on * (1 + Math.max(-4, Math.min(4.5, acc / 1100)));
       }
       v += ((want - b) * 620 - v * 7.5) * dt; b += v * dt; now += dt;
     }
@@ -176,15 +176,14 @@ function finPlay(run){
   };
   requestAnimationFrame(tick);
 }
-/* The same bar on the sign-in screens: 225 lb, lifted off the floor once and put down, then there to be pulled or tapped. */
+/* The same bar on the sign-in screens: 225 lb, the plates slide on, then it is there to be pulled or tapped. */
 let gateRun = null;
 const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : null);
 const GATE_BAR = '<div class="gbar"></div>';
 function gateBar(){
   const el = document.querySelector('.gbar'); if (!el) return;
-  const bar = finBar(finTier(7500, 'lb'), 34);
+  const bar = finBar(finTier(7500, 'lb'), true);
   const h = el.closest('.gate').querySelector('h1'); el.style.top = h.offsetTop + h.offsetHeight + 'px';          /* stands level with the name */
-  el.style.setProperty('--after', Math.round(bar.lock * 1000) + 'ms');
   el.innerHTML = `<button type="button" class="fbar" data-act="gatebar" tabindex="-1" aria-label="The bar">${bar.html}</button>`;
   gateRun = { el, bar }; bar.mount(el.firstChild);
   if (lvReduced.matches) bar.rest(); else finPlay(gateRun);

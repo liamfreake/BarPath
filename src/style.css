@@ -1061,4 +1061,3 @@ body:not(.signed-in) #app{overflow-x:clip}
 .gbar .fshade{display:none}
 .gbar .shaft{fill:var(--steel-deep)}.gbar .fshaft{stroke:var(--steel-deep)}
 .gbar .a{fill:var(--accent)}.gbar .b{fill:var(--steel-deep)}.gbar .clip{fill:var(--ink)}
-.gbar .fchalk circle{fill:var(--steel)}.gbar .fring{stroke:var(--accent)}
