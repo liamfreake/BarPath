@@ -249,6 +249,23 @@ function effort(set){
   return 1;
 }
 
+/* The kind of movement an exercise is, read from the muscles it works, so an exercise you add yourself is sorted too.
+   One muscle doing nearly all the work is isolation; a squat is led by the quads, a hinge by the hips and back. */
+const MOVES = ['Push', 'Pull', 'Squat', 'Hinge', 'Isolation', 'Core', 'Cardio', 'Other'];
+function moveType(ex){
+  if (!ex) return 'Other';
+  if (ex.eq === 'cardio') return 'Cardio';
+  const m = ex.m || {}, v = k => +m[k] || 0, top = Object.keys(m).reduce((a, k) => v(k) > v(a) ? k : a, ''), two = ks => ks.filter(k => v(k) >= .5).length > 1;
+  if (!v(top)) return 'Other';
+  if (top === 'abs') return 'Core';
+  if (['quad', 'glute', 'ham', 'lback'].includes(top)){
+    if (top === 'lback' || (v('ham') >= .5 && v('lback') >= .5) || (v('glute') >= .5 && v('quad') < .5)) return 'Hinge';
+    return v('quad') >= .5 && v('glute') >= .5 ? 'Squat' : 'Isolation';
+  }
+  if (['chest', 'fdelt', 'tri'].includes(top)) return two(['chest', 'fdelt', 'sdelt', 'tri']) ? 'Push' : 'Isolation';
+  if (['lats', 'uback', 'bi'].includes(top)) return two(['lats', 'uback', 'rdelt', 'bi']) ? 'Pull' : 'Isolation';
+  return 'Isolation';
+}
 function muscleScores(exById, sessions, from, to){
   const total = {}, by = {};
   MUSCLES.forEach(([k]) => { total[k] = 0; by[k] = {}; });
@@ -300,4 +317,4 @@ function mergeStates(local, remote, base){
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, INC, SENS, pctFor, estimate, maxHistory, setEffects, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };
+if (typeof module !== 'undefined') module.exports = { mergeStates, mergeList, syncBase, MUSCLES, SEED, MOVES, moveType, INC, SENS, pctFor, estimate, maxHistory, setEffects, prescribe, speedLoad, assumedFill, effort, muscleScores, platesFor };

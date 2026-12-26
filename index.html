@@ -1030,7 +1030,7 @@ button.n:active{transform:scale(.92)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
 #fin .fname{margin:4px 0 0;color:inherit;font-size:min(36px,8.6vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--show) + .5s) backwards}
 #fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--show) backwards}
-.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(180px,calc((min(100vw,660px) - 48px)/(var(--len)*.43)))/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(180px,calc((min(100vw,660px) - 20px)/var(--em)))/1 var(--num);font-variant-numeric:tabular-nums}
 .fhero b{display:flex;font:inherit}.fhero span+b{margin-left:.3em}
 /* The volume's figure is centred by itself; its unit hangs to the right and takes no room. */
 .fhero.vol{gap:0}.fhero.vol>span{width:0;margin:0 -.24em 0 .24em;white-space:nowrap}
@@ -1058,15 +1058,31 @@ button.n:active{transform:scale(.92)}
 #fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);z-index:2;display:flex;align-items:center;gap:6px;width:auto;min-height:46px;margin:0;padding:0 16px;background:rgba(255,253,243,.14);border:0;border-radius:23px;color:#FFFDF3;font-size:18px;animation:finfade .4s var(--d) backwards}
 #fin .fback{left:calc(env(safe-area-inset-left) + 12px);padding-left:10px}#fin .fshare{right:calc(env(safe-area-inset-right) + 12px)}
 #fin .ftop:active{background:rgba(255,253,243,.32)}
-#fin .fgo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 16px);width:100%;margin-top:20px;min-height:62px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:22px}
+/* What was trained: muscles as bars, movement types as a pie, side by side. */
+.fsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin:18px auto 0;max-width:520px;text-align:left;animation:prfade .4s var(--d) backwards}
+.fsplit.one{grid-template-columns:minmax(0,260px);justify-content:center}
+#fin .fsplit h3{margin:0 0 8px;color:inherit;font:700 22px/1.15 var(--num)}
+.fmus{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:8px;font-size:17px;line-height:1.2}
+#fin .fsplit .num{font-size:20px;line-height:1}
+.fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,253,243,.2);overflow:hidden}
+.fmus i b{display:block;height:100%;border-radius:4px;background:#A9C1D6;transform-origin:0 50%;animation:finbar .7s cubic-bezier(.2,.8,.3,1) var(--d) backwards}
+.fpie{display:block;width:min(100%,130px);margin:2px auto 10px}
+.fpie circle{fill:none;stroke-width:50;animation:finpie var(--t) linear var(--d) backwards}
+.fpie path{stroke:#36774B;stroke-width:1.6}
+.fsplit ul{list-style:none;margin:0;padding:0}
+.fsplit li{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:17px;line-height:1.2}
+.fsplit li i{width:13px;height:13px;border-radius:4px;flex:none}.fsplit li span:nth-child(2){flex:1}
+@keyframes finbar{from{transform:scaleX(0)}}
+@keyframes finpie{from{stroke-dasharray:0 158}}
+#fin .fgo{width:100%;margin-top:24px;min-height:68px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:24px}
 #fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
 @media (hover:hover){#fin .ftop:hover{background:rgba(255,253,243,.24)}#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
 #fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
 #fin .btn:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){#fin .fcheer{font-size:min(80px,calc((100vw - 36px)/var(--cl)))}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(118px,calc((min(100vw,660px) - 48px)/(var(--len)*.43)))}#fin .fname{margin-top:4px;font-size:29px}}
+@media (max-height:700px){#fin .fcheer{font-size:min(80px,calc((100vw - 36px)/var(--cl)))}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(118px,calc((min(100vw,660px) - 20px)/var(--em)))}#fin .fname{margin-top:4px;font-size:29px}}
 @media (min-width:700px){.fin{max-width:660px}.frecs,#fin .fgo{max-width:520px;margin-left:auto;margin-right:auto}#fin .fgo{display:block}}
-@media (min-width:700px) and (max-height:960px){#fin .fcheer{font-size:112px}.fstage{max-width:350px;margin-top:36px}.fhero{font-size:min(144px,calc(612px/(var(--len)*.43)))}.ffacts .num{font-size:27px}}
+@media (min-width:700px) and (max-height:960px){#fin .fcheer{font-size:112px}.fstage{max-width:350px;margin-top:36px}.fhero{font-size:min(144px,calc(640px/var(--em)))}.ffacts .num{font-size:27px}}
 @media (max-width:899px){.fin{padding-top:calc(env(safe-area-inset-top) + 64px)}}
 @media (max-width:699px){.fin{padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}.fstage{margin-top:26px}.fstage{max-width:310px}.ffacts{margin-top:10px;gap:4px 24px}.frecs{margin-top:10px}#fin h2 .num b{font-size:1.5em}}
 @keyframes finin{from{opacity:0}}
@@ -1356,6 +1372,23 @@ function effort(set){
   return 1;
 }
 
+/* The kind of movement an exercise is, read from the muscles it works, so an exercise you add yourself is sorted too.
+   One muscle doing nearly all the work is isolation; a squat is led by the quads, a hinge by the hips and back. */
+const MOVES = ['Push', 'Pull', 'Squat', 'Hinge', 'Isolation', 'Core', 'Cardio', 'Other'];
+function moveType(ex){
+  if (!ex) return 'Other';
+  if (ex.eq === 'cardio') return 'Cardio';
+  const m = ex.m || {}, v = k => +m[k] || 0, top = Object.keys(m).reduce((a, k) => v(k) > v(a) ? k : a, ''), two = ks => ks.filter(k => v(k) >= .5).length > 1;
+  if (!v(top)) return 'Other';
+  if (top === 'abs') return 'Core';
+  if (['quad', 'glute', 'ham', 'lback'].includes(top)){
+    if (top === 'lback' || (v('ham') >= .5 && v('lback') >= .5) || (v('glute') >= .5 && v('quad') < .5)) return 'Hinge';
+    return v('quad') >= .5 && v('glute') >= .5 ? 'Squat' : 'Isolation';
+  }
+  if (['chest', 'fdelt', 'tri'].includes(top)) return two(['chest', 'fdelt', 'sdelt', 'tri']) ? 'Push' : 'Isolation';
+  if (['lats', 'uback', 'bi'].includes(top)) return two(['lats', 'uback', 'rdelt', 'bi']) ? 'Pull' : 'Isolation';
+  return 'Isolation';
+}
 function muscleScores(exById, sessions, from, to){
   const total = {}, by = {};
   MUSCLES.forEach(([k]) => { total[k] = 0; by[k] = {}; });
@@ -3280,7 +3313,7 @@ function finish(){
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a);
+    save(); trail = []; view = { name:'train' }; render(); setY(0); finShow(a);          /* the summary opens from History only */
   }, false);
 }
 
@@ -3500,7 +3533,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 881f82d</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version a23d4d3</p>`;
   }
 });
 
@@ -5644,7 +5677,7 @@ SCREENS.summary = id => {
   h += `<h2>Muscles trained</h2><p class="mute">Hypertrophy sets: each set counts by effort and by how much the exercise recruits the muscle.</p>` + (worked.length ? `<div class="list">${worked.map(x => `<div class="m"><span class="lab"><span>${x.l}</span><span class="num">${x.v.toFixed(1)}</span></span>
     <span class="track" style="display:block"><span class="fill in" style="width:${x.v / top_ * 100}%"></span></span>
     <span class="mute" style="display:block;margin-top:4px">${Object.entries(m.by[x.k]).sort((a, b) => b[1] - a[1]).map(([e, v]) => `${esc(exOf(e).name)} ${v.toFixed(1)} (${ROLE(exOf(e).m[x.k])})`).join(', ')}</span></div>`).join('')}</div>` : '<p class="mute">No sets that count toward muscle growth.</p>');
-  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri donebtn" data-act="tab" data-k="train">Done</button>`;
+  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri donebtn" data-act="back">Done</button>`;
 };
 
 function weekBars(){
@@ -5972,8 +6005,24 @@ function finFacts(s){
   const records = sessionRecords(by, S.sessions, s).sort((a, b) => rank[a.kind] - rank[b.kind]).filter(r => !seen.has(r.exId) && seen.add(r.exId));
   const prev = [...S.sessions].reverse().find(o => o.id !== s.id && o.start < s.start && (s.workoutId ? o.workoutId === s.workoutId : s.name !== 'Open workout' && o.name === s.name));
   const more = prev && vol ? vol - Math.round(sessionVolume(by, prev)) : 0;
-  return { vol, records, more };
+  /* The five muscles that got the most, and how the sets split over the kinds of movement. */
+  const m = muscleScores(by, [s], 0, Infinity).total, muscles = MUSCLES.map(([k, l]) => [l, m[k]]).filter(x => x[1] >= .05).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const n = {}; s.items.forEach(i => { const k = moveType(by[i.exId]); n[k] = (n[k] || 0) + i.sets.length; });
+  const moves = MOVES.filter(k => n[k]).map(k => [k, n[k]]);
+  return { vol, records, more, muscles, moves:moves.some(x => x[0] !== 'Other') ? moves : [] };
 }
+const MOVE_COLOR = { Push:'#E8C547', Pull:'#7FB2EA', Squat:'#F08A6C', Hinge:'#9BE0B2', Isolation:'#C9A2EA', Core:'#FFFDF3', Cardio:'#F59AC0', Other:'#A9C1D6' };
+/* The muscles as bars beside a pie of the movement types. Slices sweep in one after another; the names and counts are in the key. */
+function finSplit(f, d){
+  if (!f.muscles.length && !f.moves.length) return '';
+  const all = f.moves.reduce((n, x) => n + x[1], 0), L = 2 * Math.PI * 25; let done = 0;
+  const slices = f.moves.map(([k, n]) => { const from = done / all, len = n / all * L; done += n; return `<circle r="25" stroke="${MOVE_COLOR[k]}" stroke-dasharray="${len.toFixed(2)} ${L.toFixed(2)}" transform="rotate(${(from * 360 - 90).toFixed(2)})" style="--d:${Math.round(d + 150 + from * 700)}ms;--t:${Math.round(n / all * 700)}ms"><title>${k}: ${n} ${n === 1 ? 'set' : 'sets'}</title></circle>`; });
+  const cuts = f.moves.length > 1 ? (done = 0, f.moves.map(([, n]) => { const a = done / all * 2 * Math.PI; done += n; return `<path d="M0 0L${(Math.sin(a) * 51).toFixed(2)} ${(-Math.cos(a) * 51).toFixed(2)}"/>`; }).join('')) : '';
+  return `<div class="fsplit${f.muscles.length && f.moves.length ? '' : ' one'}" style="--d:${d}ms">${f.muscles.length ? `<div><h3>Muscles trained</h3>${f.muscles.map(([l, v], k) => `<div class="fmus"><span>${l}</span><span class="num">${v.toFixed(1)}</span><i><b style="width:${(v / f.muscles[0][1] * 100).toFixed(1)}%;--d:${d + 150 + k * 90}ms"></b></i></div>`).join('')}</div>` : ''}${f.moves.length ? `<div><h3>Movement types</h3><svg class="fpie" viewBox="-50 -50 100 100" aria-hidden="true">${slices.join('')}${cuts}</svg><ul>${f.moves.map(([k, n]) => `<li><i style="background:${MOVE_COLOR[k]}"></i><span>${k}</span><span class="num">${n}</span></li>`).join('')}</ul></div>` : ''}</div>`;
+}
+/* How wide the big line is, in its own font size, so it can be made as large as fits. A volume is centred without its unit, so the unit counts on both sides. */
+const finWide = (words, vol) => (vol ? words[0].replace(/\D/g, '').length * .48 + words[0].replace(/\d/g, '').length * .24 + 1.12
+  : words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length * .5 + (k ? .3 : 0) : w.length * .21) + (k ? .1 : 0), 0)).toFixed(2);
 function finShow(s){
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
@@ -5995,16 +6044,17 @@ function finShow(s){
     <p class="fcheer" style="--cl:${cheer === 'Great Lift!' ? 3.75 : 4.5}">${cheer.split(' ').map((w, k) => `<span style="--k:${k}">${w}</span>`).join(' ')}</p>
     <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
-    <p class="fhero num${f.vol ? ' vol' : ''}" role="text" aria-label="${esc(hero)}" style="--len:${f.vol ? words[0].length + 1.4 : words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1).toFixed(2)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
+    <p class="fhero num${f.vol ? ' vol' : ''}" role="text" aria-label="${esc(hero)}" style="--em:${finWide(words, f.vol)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
     ${facts.length ? `<div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>` : ''}
+    ${finSplit(f, d += 130)}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
-    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>
+    <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
     <button class="btn ftop fback" data-act="finback" ${later()}>${FIN_BACK}<span>Back</span></button><button class="btn ftop fshare" data-act="finshare" ${later()}>${FIN_SHARE}<span>Share</span></button>`;
   document.body.appendChild(el);
   finGround(el);
   if (!lvReduced.matches) finOpen(el);
   const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
-  finRun = { el, bar, tier, timers:[], end:false, name:s.name, card:{ cheer, name:s.name, words, facts, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
+  finRun = { el, bar, tier, timers:[], end:false, name:s.name, card:{ cheer, name:s.name, words, facts, muscles:f.muscles, moves:f.moves, records:f.records.slice(0, 3).map(x => [exOf(x.exId).name, rec(x), `${big(x.value)} ${u()}`]), count:f.records.length, plates:bar.plates } };
   bar.mount(el.querySelector('.fbar'), f => { if (f > .3 && navigator.vibrate) try { navigator.vibrate(Math.round(8 + f * 22)); } catch (e) {} });
   const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
   if (lvReduced.matches) return finSkip();
@@ -6070,9 +6120,9 @@ function finOpen(el){
 /* The background runs from green to cream. It stays green down to the last line of text, which is all cream, and eases to cream below it. */
 function finGround(el){
   const top = x => { let y = 0; for (; x && x !== el; x = x.offsetParent) y += x.offsetTop; return y; };
-  const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.ffacts') || el.querySelector('.fhero');
+  const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.fsplit') || el.querySelector('.ffacts') || el.querySelector('.fhero');
   g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
-  g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs') ? 50 : 0) + 'px');          /* small print needs the deeper green */
+  g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs, .fsplit') ? 50 : 0) + 'px');          /* small print needs the deeper green */
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
@@ -6158,8 +6208,8 @@ ACT.finbar = finTap;
 /* Share: the result as a picture, handed to the phone's share sheet, or saved where there is none. */
 const FIN_SHARE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
 const FIN_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
-/* Back: past the summary, to Train. The workout is already saved. */
-ACT.finback = () => { if (!finRun) return; if (!finRun.end) return finSkip(); tab('train'); finClose(); };
+/* Back and Done both leave for Train, which is waiting underneath. The workout is already saved. */
+ACT.finback = () => ACT.finclose();
 async function finCard(c){
   const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
   try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
@@ -6170,7 +6220,7 @@ async function finCard(c){
     const k = Math.min(1, max / wide()); z *= k; unit *= k; let at = side === 2 ? (font(z), x - g.measureText(words[0]).width / 2) : side > 0 ? x - wide() : side < 0 ? x : x - wide() / 2;
     words.forEach((w, i) => { const num = /^[+\d]/.test(w); if (i) at += num && words[i - 1] !== 'h' ? z * .32 : unit * .22; font(num ? z : unit); if (num){ g.fillStyle = blue; for (let j = 5; j; j--) g.fillText(w, at, y + z * .012 * j); } g.fillStyle = num ? cream : tint; g.fillText(w, at, y); at += g.measureText(w).width; });
   };
-  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + 150), end = H - 270;
+  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + (c.muscles.length || c.moves.length ? 400 : 0) + 150), end = H - 270;
   cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
   const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [end * .5 / H, '#246C3C'], [end / H, '#3E7E55'], [(end + 90) / H, '#7BA48A'], [(end + 190) / H, '#CBDACB'], [1, cream]].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
@@ -6183,6 +6233,19 @@ async function finCard(c){
   g.fillStyle = cream; g.textAlign = 'center'; let n = 72; font(n); n *= Math.min(1, 940 / g.measureText(c.name).width); font(n); g.fillText(c.name, W / 2, 752); g.textAlign = 'left';
   line(c.words, W / 2, 1000, 270, 110, c.words.length === 2 ? 860 : 940, c.words.length === 2 ? 2 : 0, pale); let y = 1000;
   if (c.facts.length) line(c.facts.flatMap(t => t.split(' ')), W / 2, y += 118, 92, 50, 940);
+  if (c.muscles.length || c.moves.length){
+    const t = y + 95; y += 400;
+    if (c.muscles.length){
+      g.fillStyle = cream; font(46); g.fillText('Muscles trained', 90, t);
+      c.muscles.forEach(([l, v], k) => { const a = t + 54 + k * 58; g.fillStyle = cream; font(36); g.fillText(l, 90, a, 300); g.textAlign = 'right'; g.fillText(v.toFixed(1), 490, a); g.textAlign = 'left'; box(90, a + 9, 400, 10, 5, 'rgba(255,253,243,.2)'); box(90, a + 9, Math.max(10, 400 * v / c.muscles[0][1]), 10, 5, blue); });
+    }
+    if (c.moves.length){
+      const all = c.moves.reduce((n, x) => n + x[1], 0), px = 680, py = t + 165, R = 115; let a = -Math.PI / 2;
+      g.fillStyle = cream; font(46); g.fillText('Movement types', 565, t);
+      c.moves.forEach(([k, n], i) => { const b = a + n / all * 2 * Math.PI; g.fillStyle = MOVE_COLOR[k]; g.beginPath(); g.moveTo(px, py); g.arc(px, py, R, a, b); g.closePath(); g.fill(); if (c.moves.length > 1){ g.strokeStyle = '#3A7A50'; g.lineWidth = 5; g.stroke(); } a = b;
+        const ly = t + 74 + i * 44; box(820, ly - 24, 24, 24, 6, MOVE_COLOR[k]); g.fillStyle = cream; font(36); g.fillText(`${k} ${n}`, 856, ly); });
+    }
+  }
   if (rows){
     line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
     c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });

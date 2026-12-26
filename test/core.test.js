@@ -88,3 +88,12 @@ console.log('core ok');
   assert(Math.abs(total - (max([a, b]) - max([a]))) < 1e-9, 'effects add up to the session change');
 }
 console.log('setEffects ok');
+/* movement types come from the muscle ratings */
+{
+  const T = Object.fromEntries(c.SEED.map(([id, name, eq, m]) => [id, c.moveType({ id, name, eq, m })]));
+  const want = { Squat:'squat fsquat legpress bss lunge jumpsquat', Hinge:'deadlift sumo rdl hipthrust backext pclean psnatch', Push:'bench cgbench incline dip ohp dbohp pushpress machpress', Pull:'row dbrow cablerow pullup pulldown', Isolation:'legext legcurl hipabd hipadd calfraise fly latraise bbcurl pushdown shrug wristcurl', Core:'cablecrunch legraise abwheel', Cardio:'run bike' };
+  for (const k in want) want[k].split(' ').forEach(id => assert.strictEqual(T[id], k, id));
+  assert.strictEqual(c.moveType({ eq:'timed', m:{} }), 'Other'); assert.strictEqual(c.moveType(null), 'Other');
+  assert(c.SEED.every(([id]) => c.MOVES.includes(T[id])));
+  console.log('moves ok');
+}

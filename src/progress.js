@@ -31,7 +31,7 @@ SCREENS.summary = id => {
   h += `<h2>Muscles trained</h2><p class="mute">Hypertrophy sets: each set counts by effort and by how much the exercise recruits the muscle.</p>` + (worked.length ? `<div class="list">${worked.map(x => `<div class="m"><span class="lab"><span>${x.l}</span><span class="num">${x.v.toFixed(1)}</span></span>
     <span class="track" style="display:block"><span class="fill in" style="width:${x.v / top_ * 100}%"></span></span>
     <span class="mute" style="display:block;margin-top:4px">${Object.entries(m.by[x.k]).sort((a, b) => b[1] - a[1]).map(([e, v]) => `${esc(exOf(e).name)} ${v.toFixed(1)} (${ROLE(exOf(e).m[x.k])})`).join(', ')}</span></div>`).join('')}</div>` : '<p class="mute">No sets that count toward muscle growth.</p>');
-  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri donebtn" data-act="tab" data-k="train">Done</button>`;
+  return h + `<button class="btn wide" data-act="session" data-id="${s.id}">View or edit sets</button><button class="btn wide pri donebtn" data-act="back">Done</button>`;
 };
 
 function weekBars(){

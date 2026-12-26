@@ -484,7 +484,7 @@ function finish(){
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a);
+    save(); trail = []; view = { name:'train' }; render(); setY(0); finShow(a);          /* the summary opens from History only */
   }, false);
 }
 
