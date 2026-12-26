@@ -119,26 +119,24 @@ function finShow(s){
   const f = finFacts(s), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000);
   const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
-  const bits = Array.from({ length:30 + tier.k * 7 }, (_, k) => {
-    const a = -Math.PI * (.08 + .84 * Math.random()), r = 130 + tier.k * 8 + Math.random() * 200;
-    return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${Math.round(Math.random() * 900 - 450)}deg;--d:${after + Math.round(Math.random() * 90)}ms;--c:${C[k % C.length]};${k % 4 ? '' : 'border-radius:50%'}"></i>`;
-  }).join('');
-  const hero = f.vol ? [f.vol, u()] : [sets, sets === 1 ? 'set' : 'sets'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
   const secs = Math.max(0, Math.round((s.end - s.start) / 1000));
-  const facts = [secs < 60 ? `${secs} sec` : span_(Math.floor(secs / 60)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
+  const time = secs < 60 ? `${secs} sec` : span_(Math.floor(secs / 60)), did = `${sets} ${sets === 1 ? 'set' : 'sets'}`;
+  /* The big line is the volume; with no weight on the bar it is the sets and the time, side by side. */
+  const hero = f.vol ? `${big(f.vol)} ${u()}` : `${did} ${time}`, words = hero.split(' ');
+  const facts = f.vol ? [time, did, f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean) : [];
   let d = after + 760; const later = () => `style="--d:${d += 130}ms"`;
   const el = document.createElement('div');
   el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
   el.style.cssText = `--after:${after}ms`;
   const cheer = s.type === 'primer' || s.type === 'mobility' || !s.items.some(i => !isCardio(exOf(i.exId))) ? 'Great work!' : 'Great Lift!';
-  el.innerHTML = `<div class="fground" aria-hidden="true"></div><div class="fin">
+  el.innerHTML = `<div class="fground" aria-hidden="true"></div><canvas class="fconf" aria-hidden="true"></canvas><div class="fin">
     <p class="fcheer">${cheer}</p>
-    <div class="fstage"><div class="fburst" aria-hidden="true">${bits}</div><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
+    <div class="fstage"><div class="fbar" data-act="finbar" aria-hidden="true">${bar.html}</div></div>
     <h1 id="fint" class="fname">${esc(s.name)}</h1>
-    <p class="fhero num" role="text" aria-label="${big(hero[0])} ${esc(hero[1])}" style="--len:${big(hero[0]).length + .5 + hero[1].length * .42}"><b data-fin="${hero[0]}">${finReels(big(hero[0]))}</b><span aria-hidden="true">${esc(hero[1])}</span></p>
-    <div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>
+    <p class="fhero num" role="text" aria-label="${esc(hero)}" style="--len:${words.reduce((n, w, k) => n + (/^\d/.test(w) ? w.length + (k ? .5 : 0) : .3 + w.length * .42), .1)}">${words.map(w => /^\d/.test(w) ? `<b>${finReels(w)}</b>` : `<span aria-hidden="true">${esc(w)}</span>`).join('')}</p>
+    ${facts.length ? `<div class="ffacts">${facts.map(t => `<div ${later()}><span class="num">${thick(t)}</span></div>`).join('')}</div>` : ''}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
   document.body.appendChild(el);
@@ -150,19 +148,57 @@ function finShow(s){
   if (lvReduced.matches) return finSkip();
   bar.land.forEach((t, k) => at(t * 1000, () => buzz(k === bar.land.length - 1 ? 14 : 8)));
   at(after, () => buzz([40, 60, 20]));
-  const run = finRun, num = el.querySelector('[data-fin]'), reels = [...num.querySelectorAll('.reel i')];
+  const run = finRun, num = el.querySelector('.fhero'), reels = [...num.querySelectorAll('.reel i')];
   /* The number rolls like a counter: every digit spins from lockout, and they stop one by one from the left. */
   reels.forEach((x, k) => x.animate([{ transform:'translateY(0)' }, { transform:getComputedStyle(x).transform }], { duration:800 + k * 130, delay:after, easing:'cubic-bezier(.15,.75,.2,1)', fill:'backwards' }));
-  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.parentNode.classList.add('land'); buzz(16); });
+  at(after + 800 + (reels.length - 1) * 130 - 120, () => { num.classList.add('land'); buzz(16); });
   finPlay(run);
+  /* Confetti: a little drifts down while the bar is loaded, then it all goes off at lockout, again as the number lands, and in gold on a record. */
+  const conf = run.conf = finConfetti(el.querySelector('.fconf'), C), mid = q => { const b = el.querySelector(q).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+  const W = innerWidth, H = innerHeight, more = 1 + tier.k * .08, UPW = -Math.PI / 2;
+  conf.rain(Math.round(W / 16), after / 1000);
+  const guns = n => { conf.burst(-10, H * .8, n, UPW + .42, .5, H * 1.9); conf.burst(W + 10, H * .8, n, UPW - .42, .5, H * 1.9); };
+  at(after, () => { conf.burst(...mid('.fstage'), Math.round(80 * more), UPW, 2.6, 1500); guns(Math.round(34 * more)); conf.rain(Math.round(W / 7), 3.2); });
+  at(after + 420, () => guns(Math.round(22 * more)));
+  at(after + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
+  if (f.records.length) at(after + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
   at(d + 150, () => { run.end = true; });
 }
-/* The background runs from green to cream. Where it turns follows the layout, so the cream figures stay on green and the dark ones below on light. */
+/* Paper confetti on one canvas behind the text: discs, slips that tumble as they fall, and a few streamers. */
+function finConfetti(cv, colors){
+  const g = cv.getContext('2d'), R = (a, b) => a + Math.random() * (b - a); let bits = [], on = false, last = 0;
+  const add = (x, y, vx, vy, c, wait, soft) => bits.push({ x, y, vx, vy, c, t:-wait, soft, life:R(3.4, 5.2), kind:Math.random() < .1 ? 2 : Math.random() < .22 ? 1 : 0, s:R(7, 12), a:R(0, 7), va:R(-5, 5), f:R(0, 7), vf:R(5, 12), drag:R(2.6, 3.8) });
+  const draw = now => {
+    if (!cv.isConnected || !on) return;
+    const dt = Math.min(.04, Math.max(0, (now - last) / 1000)), k = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; last = now;
+    if (cv.width !== Math.round(W * k) || cv.height !== Math.round(H * k)){ cv.width = Math.round(W * k); cv.height = Math.round(H * k); }
+    g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, W, H);
+    bits = bits.filter(b => b.t < b.life && b.y < H + 40);
+    bits.forEach(b => {
+      b.t += dt; if (b.t < 0) return;
+      const slow = Math.exp(-b.drag * dt); b.vx *= slow; b.vy = b.vy * slow + 620 * dt; b.a += b.va * dt; b.f += b.vf * dt;
+      b.x += (b.vx + Math.sin(b.f * .5) * 34) * dt; b.y += b.vy * dt;
+      g.globalAlpha = Math.min(1, b.soft ? b.t / .6 : 1, (b.life - b.t) / .8);
+      g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillStyle = g.strokeStyle = b.c;
+      if (b.kind === 2){ g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); for (let i = 0; i <= 12; i++) g.lineTo((i - 6) * b.s * .36, Math.sin(i * .95 + b.f) * b.s * .42); g.stroke(); }
+      else { g.scale(1, Math.cos(b.f)); g.beginPath(); if (b.kind) g.arc(0, 0, b.s * .45, 0, 7); else g.rect(-b.s / 2, -b.s * .32, b.s, b.s * .64); g.fill(); }
+      g.restore();
+    });
+    if (bits.length) requestAnimationFrame(draw); else { on = false; g.clearRect(0, 0, W, H); }
+  };
+  const go = () => { if (!on){ on = true; last = performance.now(); requestAnimationFrame(draw); } }, pick = c => c[Math.floor(Math.random() * c.length)];
+  return {
+    burst(x, y, n, dir, spread, speed, c = colors){ for (let i = 0; i < n; i++){ const a = dir + R(-.5, .5) * spread, v = speed * R(.25, 1); add(x, y, Math.cos(a) * v, Math.sin(a) * v, pick(c), 0); } go(); },
+    rain(n, secs){ for (let i = 0; i < n; i++) add(R(0, cv.clientWidth), R(-20, cv.clientHeight * .25), 0, R(40, 160), pick(colors), R(0, secs), true); go(); },
+    stop(){ bits = []; },
+  };
+}
+/* The background runs from green to cream. It stays green down to the last line of text, which is all cream, and eases to cream below it. */
 function finGround(el){
   const top = x => { let y = 0; for (; x && x !== el; x = x.offsetParent) y += x.offsetTop; return y; };
-  const g = el.querySelector('.fground'), hero = el.querySelector('.fhero'), facts = el.querySelector('.ffacts');
+  const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.ffacts') || el.querySelector('.fhero');
   g.style.height = '100%'; g.style.height = el.scrollHeight + 'px';
-  g.style.setProperty('--hero', top(hero) + hero.offsetHeight + 'px'); g.style.setProperty('--facts', top(facts) + 'px');
+  g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs') ? 50 : 0) + 'px');          /* small print needs the deeper green */
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
@@ -228,6 +264,7 @@ function finSkip(){
   const r = finRun; if (!r || r.end) return;
   r.end = true; r.timers.forEach(clearTimeout); r.el.classList.add('still');
   r.el.querySelectorAll('.reel i').forEach(x => x.getAnimations().forEach(y => y.cancel()));          /* the digits rest on the real number */
+  if (r.conf) r.conf.stop();
   r.play = null; r.bar.rest();
 }
 function finClose(animate = true){

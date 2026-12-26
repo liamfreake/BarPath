@@ -985,13 +985,13 @@ button.n:active{transform:scale(.92)}
 .aztip.on{opacity:1}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
-/* Finishing a workout: green fills the screen, the bar is loaded and driven up, then the numbers. */
-#fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .5s cubic-bezier(.3,.7,.2,1) backwards}
+/* Finishing a workout: the screen fades in green, the bar is loaded and driven up, then the numbers. */
+#fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
-.fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
-.fstage{position:relative;margin:50px 0 0}
+.fin{margin:auto;width:100%;max-width:560px;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 54px);text-align:center}
+.fstage{position:relative;max-width:420px;margin:44px auto 0;animation:finrise .6s cubic-bezier(.2,.8,.3,1) .12s backwards}
 /* The headline slams in at lockout and stands on a deep solid edge. */
-#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(68px,15.5vw)/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6,0 .1em 0 #0E4322,0 .16em .12em rgba(6,38,18,.6);animation:fincheer .62s cubic-bezier(.2,.9,.3,1) var(--after) backwards}
+#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(96px,21vw)/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6,0 .1em 0 #0E4322,0 .16em .12em rgba(6,38,18,.6);animation:fincheer .62s cubic-bezier(.2,.9,.3,1) var(--after) backwards}
 .fstage svg{display:block;width:100%;overflow:visible}
 #fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
@@ -1000,16 +1000,15 @@ button.n:active{transform:scale(.92)}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
 /* Green at the top to cream at the bottom. The stops come from the layout (finGround). */
-.fground{position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(#196432,#25703D calc(var(--hero) * .55),#43815A calc(var(--hero) - 28px),#5E9371 calc(var(--facts) + 14px),#FFFDF3)}
+.fground{position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(#196432,#1F6837 calc(var(--text) * 0.3),#2A6F40 calc(var(--text) * 0.6),#38794C calc(var(--text) * 0.82),#478359 calc(var(--text) + (100% - var(--text)) * 0),#578D66 calc(var(--text) + (100% - var(--text)) * 0.14),#709E7B calc(var(--text) + (100% - var(--text)) * 0.3),#91B496 calc(var(--text) + (100% - var(--text)) * 0.46),#B5CCB5 calc(var(--text) + (100% - var(--text)) * 0.62),#DFE8D8 calc(var(--text) + (100% - var(--text)) * 0.8),#FFFDF3 calc(var(--text) + (100% - var(--text)) * 1))}
+.fconf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .fin{position:relative}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
-.fburst{position:absolute;left:50%;top:18%;z-index:1;pointer-events:none;width:0;height:0}
-.fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
-#fin .fname{margin:4px 0 0;color:inherit;font-size:26px;line-height:1.15;overflow-wrap:anywhere;animation:prfade .4s calc(var(--after) + .85s) backwards}
+#fin .fname{margin:4px 0 0;color:inherit;font-size:min(36px,8.6vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--after) + .85s) backwards}
 #fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--after) backwards}
-.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(116px,calc((100vw - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
-.fhero b{display:flex;font:inherit}
+.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(136px,calc((min(100vw,560px) - 48px)/(var(--len)*.47)))/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero b{display:flex;font:inherit}.fhero span+b{margin-left:.3em}
 /* Figures are thickened and stand on a solid edge, so they read as cut from plate. */
 .fhero,#fin .num b{-webkit-text-stroke:.022em currentColor;text-shadow:0 .022em 0 #A9C1D6,0 .045em 0 #A9C1D6,0 .06em 0 #0E4322,0 .085em .05em rgba(6,38,18,.55)}
 #fin .num{font-family:var(--num);font-weight:700}
@@ -1022,28 +1021,29 @@ button.n:active{transform:scale(.92)}
 .fhero>span{font-size:.42em;color:#CBDAE8;text-shadow:none}
 .ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin:16px 0 0}
 .ffacts>div{animation:finhit .45s cubic-bezier(.2,1.4,.4,1) var(--d) backwards}
-.ffacts .num{display:block;font-size:min(21px,5.2vw);white-space:nowrap}
+.ffacts .num{display:block;font-size:min(30px,6.9vw);white-space:nowrap}
 .frecs,.frec,.fgo{animation:prfade .4s var(--d) backwards}
 .frecs{margin-top:18px;text-align:left}
-#fin h2{margin:0 0 2px;color:inherit;font-size:24px}
-.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(11,48,25,.25)}
+#fin h2{margin:0 0 2px;color:inherit;font-size:33px}
+.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(255,253,243,.28)}
 .frecs h2+.frec{border-top:0}
-.frec small{display:block;font-size:13px}
-.frec .num{font-size:19px;white-space:nowrap}
-#fin .fgo{width:100%;margin-top:22px;min-height:52px;background:#196432;border-color:#196432;color:#FFFDF3;font-size:17px}
+.frec>span>b{font-size:22px;line-height:1.2}.frec small{display:block;font-size:17px}
+.frec .num{font-size:26px;white-space:nowrap}
+#fin .fgo{position:sticky;bottom:calc(env(safe-area-inset-bottom) + 16px);width:100%;margin-top:24px;min-height:62px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:22px}
 #fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
-@media (hover:hover){#fin .fgo:hover{background:#196432;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
-#fin .fgo:active{background:#124F26;transform:scale(.98)}
-#fin .fgo:focus-visible{outline:3px solid #0B3019;outline-offset:3px}
+@media (hover:hover){#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
+#fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
+#fin .fgo:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){#fin .fcheer{font-size:min(46px,13vw)}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(76px,calc((100vw - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:4px;font-size:22px}}
-@keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
+@media (max-height:700px){#fin .fcheer{font-size:min(62px,17vw)}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(96px,calc((min(100vw,560px) - 48px)/(var(--len)*.47)))}#fin .fname{margin-top:4px;font-size:29px}}
+@media (min-width:700px){.fin{max-width:660px}.frecs,#fin .fgo{max-width:520px;margin-left:auto;margin-right:auto}#fin .fgo{display:block}}
+@keyframes finin{from{opacity:0}}
+@keyframes finrise{from{opacity:0;transform:translateY(26px)}}
 @keyframes finout{to{transform:translateY(-100%)}}
 @keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
 @keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
 @keyframes fincheer{0%{opacity:0;transform:scale(2.6) rotate(-5deg)}45%{opacity:1;transform:scale(.93) rotate(1deg)}70%{transform:scale(1.04)}100%{transform:none}}
 @keyframes finhit{from{opacity:0;transform:translateY(-34px) scale(1.7)}}
-@keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
 /* A workout's summary: duration, volume and sets side by side at every width (two by two when there is cardio too). */
 .stats.sum{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stats.sum.four{grid-template-columns:1fr 1fr}
@@ -1053,9 +1053,6 @@ button.n:active{transform:scale(.92)}
 @media (max-width:359px){.stats.sum:not(.four){gap:6px}.stats.sum:not(.four) .card{padding:9px 7px}.stats.sum:not(.four) b{font-size:17px}.stats.sum:not(.four) .mute{font-size:11.5px;white-space:nowrap}}
 /* Done is always the largest button on its screen (set by the user). */
 .btn.donebtn{width:100%;min-height:64px;margin-top:14px;font-size:19px}
-/* Below the volume the background is light, so the text is dark. */
-#fin .ffacts,#fin .frecs{color:#0B3019}
-#fin .ffacts .num b,#fin .frecs .num b{text-shadow:0 .022em 0 #A9C1D6,0 .045em 0 #A9C1D6,0 .06em 0 #A9C1D6}
 /* The bar on the sign-in screens: at the top right, standing level with the name. */
 .gate{position:relative}
 body:not(.signed-in) #app{overflow-x:clip}
