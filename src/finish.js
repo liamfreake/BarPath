@@ -156,7 +156,7 @@ function finShow(s){
     ${finSplit(f, d += 130)}
     ${f.records.length ? `<div class="frecs" ${later()}><h2><span class="num"><b>${f.records.length}</b></span> new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><span class="num">${thick(`${big(r.value)} ${u()}`)}</span></div>`).join('')}</div>` : ''}
     <button class="btn donebtn fgo" data-act="finclose" ${later()}>Done</button></div>
-    <button class="btn ftop fback" data-act="finback" ${later()}>${FIN_BACK}<span>Back</span></button><button class="btn ftop fshare" data-act="finshare" ${later()}>${FIN_SHARE}<span>Share</span></button>`;
+    <button class="btn ftop fback" data-act="finback" aria-label="Back" title="Back" ${later()}>${FIN_BACK}</button><button class="btn ftop fshare" data-act="finshare" aria-label="Share" title="Share" ${later()}>${FIN_SHARE}</button>`;
   document.body.appendChild(el);
   finGround(el);
   if (!lvReduced.matches) finOpen(el);
@@ -224,12 +224,10 @@ function finOpen(el){
   const from = top + h * k * (tall ? 1.92 : 1), low = H * .97, unit = b.w / 320, z = Math.min(W * 1.06 / (304 * unit), (low - from) / (232 * unit));
   put(stage, b, W / 2, low - 142 * unit * z, z);          /* the plates reach 92 units above the middle at lockout and 140 below it while loading */
 }
-/* The background runs from green to cream. It stays green down to the last line of text, which is all cream, and eases to cream below it. */
+/* The background is one smooth run over the whole page, however tall it is. */
 function finGround(el){
-  const top = x => { let y = 0; for (; x && x !== el; x = x.offsetParent) y += x.offsetTop; return y; };
-  const g = el.querySelector('.fground'), last = el.querySelector('.frecs') || el.querySelector('.fsplit') || el.querySelector('.ffacts') || el.querySelector('.fhero');
+  const g = el.querySelector('.fground');
   g.style.height = '100%'; if (el.scrollHeight > el.clientHeight) g.style.height = el.scrollHeight + 'px';
-  g.style.setProperty('--text', top(last) + last.offsetHeight + (last.matches('.frecs, .fsplit') ? 50 : 0) + 'px');          /* small print needs the deeper green */
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (finRun) finGround(finRun.el); });
 /* Each digit is a strip of numbers in a window one digit tall, resting on its last one. Strips further right turn more. */
@@ -313,8 +311,8 @@ document.addEventListener('keydown', ev => {
 ACT.finclose = () => finRun && !finRun.end ? finSkip() : finClose();          /* before the button has come in, a tap there skips too */
 ACT.finbar = finTap;
 /* Share: the result as a picture, handed to the phone's share sheet, or saved where there is none. */
-const FIN_SHARE = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-const FIN_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
+const FIN_SHARE = '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const FIN_BACK = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
 /* Back and Done both leave for Train, which is waiting underneath. The workout is already saved. */
 ACT.finback = () => ACT.finclose();
 async function finCard(c){
@@ -327,9 +325,9 @@ async function finCard(c){
     const k = Math.min(1, max / wide()); z *= k; unit *= k; let at = side === 2 ? (font(z), x - g.measureText(words[0]).width / 2) : side > 0 ? x - wide() : side < 0 ? x : x - wide() / 2;
     words.forEach((w, i) => { const num = /^[+\d]/.test(w); if (i) at += num && words[i - 1] !== 'h' ? z * .32 : unit * .22; font(num ? z : unit); if (num){ g.fillStyle = blue; for (let j = 5; j; j--) g.fillText(w, at, y + z * .012 * j); } g.fillStyle = num ? cream : tint; g.fillText(w, at, y); at += g.measureText(w).width; });
   };
-  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + (c.muscles.length || c.moves.length ? 400 : 0) + 150), end = H - 270;
+  const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + (c.muscles.length || c.moves.length ? 400 : 0) + 150);
   cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [end * .5 / H, '#246C3C'], [end / H, '#3E7E55'], [(end + 90) / H, '#7BA48A'], [(end + 190) / H, '#CBDACB'], [1, cream]].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [0.1, '#196432'], [0.2, '#1B6533'], [0.3, '#1E6736'], [0.4, '#226A3A'], [0.5, '#296E3F'], [0.6, '#317446'], [0.7, '#3C7B50'], [0.8, '#49845B'], [0.9, '#598F68'], [1, '#6C9B77']].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
   for (let j = 8; j; j--){ g.fillStyle = blue; g.fillText(c.cheer, W / 2, 285 + j * 2); } g.fillStyle = cream; g.fillText(c.cheer, W / 2, 285); g.textAlign = 'left';
   g.save(); g.translate(W / 2, 510); g.scale(2.75, 2.75);
@@ -357,19 +355,20 @@ async function finCard(c){
     line([String(c.count), 'new', c.count === 1 ? 'record' : 'records'], 90, y += 122, 92, 62, 900, -1);
     c.records.forEach(q => { y += 104; g.fillStyle = cream; font(50); g.fillText(q[0], 90, y - 34, 600); font(34); g.fillText(q[1], 90, y + 4, 600); line(q[2].split(' '), W - 90, y, 80, 44, 300, 1); });
   }
-  g.fillStyle = '#196432'; g.textAlign = 'center'; font(76); g.fillText('BarPath', W / 2, H - 50);
+  g.fillStyle = cream; g.textAlign = 'center'; font(64); g.fillText('BarPath', W / 2, H - 50);
   return new Promise(ok => cv.toBlob(ok, 'image/png'));
 }
 ACT.finshare = async () => {
   const r = finRun; if (!r || r.sharing) return; if (!r.end) return finSkip(); r.sharing = true;
-  const say = t => { const b = r.el.querySelector('.fshare span'); if (b) b.textContent = t; };
+  const b = r.el.querySelector('.fshare'), say = (mark, t) => { b.innerHTML = mark; b.setAttribute('aria-label', t); setTimeout(() => { b.innerHTML = FIN_SHARE; b.setAttribute('aria-label', 'Share'); }, 2200); };          /* a tick when it was saved, a cross when it failed */
+  const mark = d => FIN_SHARE.replace(/<path.*?>/, `<path d="${d}"/>`);
   try {
     const file = new File([await finCard(r.card)], 'BarPath workout.png', { type:'image/png' });
     if (navigator.canShare && navigator.canShare({ files:[file] })){
       try { await navigator.share({ files:[file] }); return; } catch (e) { if (e.name === 'AbortError') return; }          /* if sharing fails, save it instead */
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 1000);
-    say('Saved'); setTimeout(() => say('Share'), 2200);
-  } catch (e) { say('Try again'); setTimeout(() => say('Share'), 2200); }
+    say(mark('M5 12.5l4.5 4.5L19 7.5'), 'Saved');
+  } catch (e) { say(mark('M6 6l12 12M18 6L6 18'), 'Sharing failed, try again'); }
   finally { r.sharing = false; }
 };

@@ -986,13 +986,13 @@ button.n:active{transform:scale(.92)}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
 /* Finishing a workout: the screen fades in green, the bar is loaded and driven up, then the numbers. */
-#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 50%,#FFFDF3 50%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
+#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 50%,#6C9B77 50%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
 .fin{margin:auto;width:100%;max-width:560px;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 54px);text-align:center}
-.fstage{position:relative;max-width:420px;margin:44px auto 0;animation:finfade .5s .15s backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
+.fstage{position:relative;max-width:420px;margin:64px auto 0;animation:finfade .5s .15s backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
 /* The headline opens the screen at full size with the bar, then both shrink into place after lockout (finOpen). */
 #fin .fcheer span{display:inline-block;animation:finpop .45s cubic-bezier(.2,1.3,.4,1) calc(var(--k)*.13s + .05s) backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
-#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(136px,calc((min(100vw,660px) - 36px)/var(--cl)))/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6}
+#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(100px,calc((min(100vw,660px) - 36px)/var(--cl)*.86))/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6}
 .fstage svg{display:block;width:100%;overflow:visible}
 #fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
@@ -1000,23 +1000,23 @@ button.n:active{transform:scale(.92)}
 .fshaft{fill:none;stroke:#CBDAE8;stroke-width:5}
 .fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
 .fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
-/* Green at the top to cream at the bottom. The stops come from the layout (finGround). */
-.fground{position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(#196432,#1F6837 calc(var(--text) * 0.3),#2A6F40 calc(var(--text) * 0.6),#38794C calc(var(--text) * 0.82),#478359 calc(var(--text) + (100% - var(--text)) * 0),#578D66 calc(var(--text) + (100% - var(--text)) * 0.14),#709E7B calc(var(--text) + (100% - var(--text)) * 0.3),#91B496 calc(var(--text) + (100% - var(--text)) * 0.46),#B5CCB5 calc(var(--text) + (100% - var(--text)) * 0.62),#DFE8D8 calc(var(--text) + (100% - var(--text)) * 0.8),#FFFDF3 calc(var(--text) + (100% - var(--text)) * 1))}
+/* Emerald easing into a soft light green, with no edge anywhere. */
+.fground{position:absolute;top:0;left:0;right:0;height:100%;background:linear-gradient(#196432 0%,#196432 10%,#1B6533 20%,#1E6736 30%,#226A3A 40%,#296E3F 50%,#317446 60%,#3C7B50 70%,#49845B 80%,#598F68 90%,#6C9B77 100%)}
 .fconf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .fin{position:relative}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
 #fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
-#fin .fname{margin:4px 0 0;color:inherit;font-size:min(36px,8.6vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--show) + .5s) backwards}
+#fin .fname{margin:4px 0 0;color:inherit;font-size:min(30px,7.4vw);line-height:1.15;overflow-wrap:anywhere;animation:finrise .5s cubic-bezier(.2,.8,.3,1) calc(var(--show) + .5s) backwards}
 #fin .fhero{margin:10px 0 0;color:inherit;animation:finhit .5s cubic-bezier(.2,1.5,.4,1) var(--show) backwards}
-.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(180px,calc((min(100vw,660px) - 20px)/var(--em)))/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero{display:flex;justify-content:center;align-items:baseline;gap:.1em;font:700 min(132px,calc((min(100vw,660px) - 20px)/var(--em)*.86))/1 var(--num);font-variant-numeric:tabular-nums}
 .fhero b{display:flex;font:inherit}.fhero span+b{margin-left:.3em}
 /* The volume's figure is centred by itself; its unit hangs to the right and takes no room. */
 .fhero.vol{gap:0}.fhero.vol>span{width:0;margin:0 -.24em 0 .24em;white-space:nowrap}
 /* Figures are thickened and stand on a solid edge, so they read as cut from plate. */
 .fhero,#fin .num b{-webkit-text-stroke:.022em currentColor;text-shadow:0 .022em 0 #A9C1D6,0 .045em 0 #A9C1D6,0 .06em 0 #A9C1D6}
 #fin .num{font-family:var(--num);font-weight:700}
-#fin .num:not(.fhero) b{font:700 2.05em/1 var(--num)}
-#fin h2 .num b{font-size:1.75em}
+#fin .num:not(.fhero) b{font:700 1.8em/1 var(--num)}
+#fin h2 .num b{font-size:1.5em}
 .reel{display:block;height:1.1em;margin-bottom:-.1em;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 11%);mask:linear-gradient(transparent,#000 11%)}
 .reel i{display:block;font-style:normal;transform:translateY(calc(var(--n)*-1em))}
 .reel u{display:block;height:1em;text-decoration:none;text-align:center}
@@ -1024,45 +1024,45 @@ button.n:active{transform:scale(.92)}
 .fhero>span{font-size:.42em;color:#CBDAE8;text-shadow:none}
 .ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 26px;margin:16px 0 0}
 .ffacts>div{animation:finhit .45s cubic-bezier(.2,1.4,.4,1) var(--d) backwards}
-.ffacts .num{display:block;font-size:min(30px,6.9vw);white-space:nowrap}
+.ffacts .num{display:block;font-size:min(25px,6vw);white-space:nowrap}
 .frecs,.frec,.fgo{animation:prfade .4s var(--d) backwards}
-.frecs{margin-top:18px;text-align:left}
-#fin h2{margin:0 0 2px;color:inherit;font-size:33px}
+.frecs{margin-top:34px;text-align:left}
+#fin h2{margin:0 0 2px;color:inherit;font-size:27px}
 .frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(255,253,243,.28)}
 .frecs h2+.frec{border-top:0}
-.frec>span>b{font-size:22px;line-height:1.2}.frec small{display:block;font-size:17px}
-.frec .num{font-size:26px;white-space:nowrap}
-/* Back at the top left, Share at the top right. */
-#fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 12px);z-index:2;display:flex;align-items:center;gap:6px;width:auto;min-height:46px;margin:0;padding:0 16px;background:rgba(255,253,243,.14);border:0;border-radius:23px;color:#FFFDF3;font-size:18px;animation:finfade .4s var(--d) backwards}
-#fin .fback{left:calc(env(safe-area-inset-left) + 12px);padding-left:10px}#fin .fshare{right:calc(env(safe-area-inset-right) + 12px)}
-#fin .ftop:active{background:rgba(255,253,243,.32)}
+.frec>span>b{font-size:19px;line-height:1.2}.frec small{display:block;font-size:15px}
+.frec .num{font-size:21px;white-space:nowrap}
+/* Back at the top left, Share at the top right: plain icons. */
+#fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);z-index:2;display:grid;place-items:center;width:48px;min-height:48px;margin:0;padding:0;background:none;border:0;color:#FFFDF3;transition:transform .2s cubic-bezier(.3,1.6,.5,1);animation:finfade .4s var(--d) backwards}
+#fin .fback{left:calc(env(safe-area-inset-left) + 8px)}#fin .fshare{right:calc(env(safe-area-inset-right) + 8px)}
+#fin .ftop:active{transform:scale(.88);opacity:.7}
 /* What was trained: muscles as bars, movement types as a pie, side by side. */
-.fsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;margin:18px auto 0;max-width:520px;text-align:left;animation:prfade .4s var(--d) backwards}
+.fsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin:42px auto 0;max-width:520px;text-align:left;animation:prfade .4s var(--d) backwards}
 .fsplit.one{grid-template-columns:minmax(0,260px);justify-content:center}
-#fin .fsplit h3{margin:0 0 8px;color:inherit;font:700 22px/1.15 var(--num)}
-.fmus{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:8px;font-size:17px;line-height:1.2}
-#fin .fsplit .num{font-size:20px;line-height:1}
+#fin .fsplit h3{margin:0 0 8px;color:inherit;font:700 20px/1.15 var(--num)}
+.fmus{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:8px;font-size:15px;line-height:1.2}
+#fin .fsplit .num{font-size:17px;line-height:1}
 .fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,253,243,.2);overflow:hidden}
 .fmus i b{display:block;height:100%;border-radius:4px;background:#A9C1D6;transform-origin:0 50%;animation:finbar .7s cubic-bezier(.2,.8,.3,1) var(--d) backwards}
-.fpie{display:block;width:min(100%,130px);margin:2px auto 10px}
+.fpie{display:block;width:min(100%,118px);margin:2px auto 10px}
 .fpie circle{fill:none;stroke-width:50;animation:finpie var(--t) linear var(--d) backwards}
 .fpie path{stroke:#36774B;stroke-width:1.6}
 .fsplit ul{list-style:none;margin:0;padding:0}
-.fsplit li{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:17px;line-height:1.2}
+.fsplit li{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:15px;line-height:1.2}
 .fsplit li i{width:13px;height:13px;border-radius:4px;flex:none}.fsplit li span:nth-child(2){flex:1}
 @keyframes finbar{from{transform:scaleX(0)}}
 @keyframes finpie{from{stroke-dasharray:0 158}}
-#fin .fgo{width:100%;margin-top:24px;min-height:68px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:24px}
+#fin .fgo{width:100%;margin-top:24px;min-height:64px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:21px}
 #fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
-@media (hover:hover){#fin .ftop:hover{background:rgba(255,253,243,.24)}#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
+@media (hover:hover){#fin .ftop:hover{background:none;transform:scale(1.12)}#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
 #fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
 #fin .btn:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
 #fin.still *{animation:none!important}
-@media (max-height:700px){#fin .fcheer{font-size:min(80px,calc((100vw - 36px)/var(--cl)))}.fstage{max-width:290px;margin:38px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(118px,calc((min(100vw,660px) - 20px)/var(--em)))}#fin .fname{margin-top:4px;font-size:29px}}
+@media (max-height:700px){#fin .fcheer{font-size:min(66px,calc((100vw - 36px)/var(--cl)*.86))}.fstage{max-width:270px;margin:40px auto 0}#fin .fhero{margin-top:4px}.fhero{font-size:min(94px,calc((min(100vw,660px) - 20px)/var(--em)*.86))}#fin .fname{margin-top:4px;font-size:25px}}
 @media (min-width:700px){.fin{max-width:660px}.frecs,#fin .fgo{max-width:520px;margin-left:auto;margin-right:auto}#fin .fgo{display:block}}
-@media (min-width:700px) and (max-height:960px){#fin .fcheer{font-size:112px}.fstage{max-width:350px;margin-top:36px}.fhero{font-size:min(144px,calc(640px/var(--em)))}.ffacts .num{font-size:27px}}
-@media (max-width:899px){.fin{padding-top:calc(env(safe-area-inset-top) + 64px)}}
-@media (max-width:699px){.fin{padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}.fstage{margin-top:26px}.fstage{max-width:310px}.ffacts{margin-top:10px;gap:4px 24px}.frecs{margin-top:10px}#fin h2 .num b{font-size:1.5em}}
+@media (min-width:700px) and (max-height:960px){#fin .fcheer{font-size:90px}.fstage{max-width:340px;margin-top:56px}.fhero{font-size:min(114px,calc(550px/var(--em)))}.ffacts .num{font-size:23px}}
+@media (max-width:899px){.fin{padding-top:calc(env(safe-area-inset-top) + 58px)}}
+@media (max-width:699px){.fin{padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}.fstage{margin-top:48px;max-width:300px}.ffacts{margin-top:12px;gap:6px 24px}#fin h2 .num b{font-size:1.5em}}
 @keyframes finin{from{opacity:0}}
 @keyframes finrise{from{opacity:0;transform:translateY(26px)}}
 @keyframes finout{to{transform:translateY(-100%)}}
