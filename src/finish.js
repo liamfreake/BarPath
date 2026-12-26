@@ -119,7 +119,7 @@ function finFacts(s){
   const moves = MOVES.filter(k => n[k]).map(k => [k, n[k]]);
   return { vol, records, more, muscles, moves:moves.some(x => x[0] !== 'Other') ? moves : [] };
 }
-const MOVE_COLOR = { Push:'#E8C547', Pull:'#7FB2EA', Squat:'#F08A6C', Hinge:'#9BE0B2', Isolation:'#C9A2EA', Core:'#FFFDF3', Cardio:'#F59AC0', Other:'#A9C1D6' };
+const MOVE_COLOR = { Push:'#E8C547', Pull:'#7FB2EA', Squat:'#F08A6C', Hinge:'#9BE0B2', Isolation:'#C9A2EA', Core:'#FAF0D2', Cardio:'#F59AC0', Other:'#A9C1D6' };
 /* The muscles as bars beside a pie of the movement types. Slices sweep in one after another; the names and counts are in the key. */
 function finSplit(f, d){
   if (!f.muscles.length && !f.moves.length) return '';
@@ -135,7 +135,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000), show = after + 1000;          /* lockout; the numbers come once the headline and the bar have shrunk into place */
-  const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
+  const C = tier.gold ? ['#E8C547', '#FAF0D2', '#F4DE8B'] : ['#FAF0D2', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
   const secs = Math.max(0, Math.round((s.end - s.start) / 1000));
@@ -180,7 +180,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   at(after, () => { conf.burst(...mid('.fstage'), Math.round(80 * more), UPW, 2.6, 1500); guns(Math.round(34 * more)); conf.rain(Math.round(W / 7), 3.2); });
   at(after + 420, () => guns(Math.round(22 * more)));
   at(show + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
-  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
+  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FAF0D2']));
   at(d + 150, () => { run.end = true; });
 }
 /* Paper confetti on one canvas behind the text: discs, slips that tumble as they fall, and a few streamers. */
@@ -315,7 +315,7 @@ ACT.finback = () => {
   finClose();
 };
 async function finCard(c){
-  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
+  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FAF0D2', blue = '#A9C1D6', pale = '#CBDAE8';
   try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
   const font = z => { g.font = `700 ${z}px ${F}`; };
   /* A line of words, figures large on a light blue edge and their units small, centred on x or against one side. */
@@ -326,7 +326,7 @@ async function finCard(c){
   };
   const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + (c.muscles.length || c.moves.length ? 400 : 0) + 150);
   cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [0.1, '#196432'], [0.2, '#1B6533'], [0.3, '#1E6736'], [0.4, '#226A3A'], [0.5, '#296E3F'], [0.6, '#317446'], [0.7, '#3C7B50'], [0.8, '#49845B'], [0.9, '#598F68'], [1, '#6C9B77']].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 0, W, H); [[0, '#196432'], [0.1, '#1A6533'], [0.2, '#1D6635'], [0.3, '#216938'], [0.4, '#276D3C'], [0.5, '#307242'], [0.6, '#397849'], [0.7, '#457F51'], [0.8, '#53885B'], [0.9, '#629166'], [1, '#739C72']].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
   for (let j = 8; j; j--){ g.fillStyle = blue; g.fillText(c.cheer, W / 2, 285 + j * 2); } g.fillStyle = cream; g.fillText(c.cheer, W / 2, 285); g.textAlign = 'left';
   g.save(); g.translate(W / 2, 510); g.scale(2.75, 2.75);
@@ -345,7 +345,7 @@ async function finCard(c){
     const t = y + 95; y += 400;
     if (c.muscles.length){
       g.fillStyle = cream; font(46); g.fillText('Muscles trained', 90, t);
-      c.muscles.forEach(([l, v], k) => { const a = t + 54 + k * 58; g.fillStyle = cream; font(36); g.fillText(l, 90, a, 300); g.textAlign = 'right'; g.fillText(v.toFixed(1), 490, a); g.textAlign = 'left'; box(90, a + 9, 400, 10, 5, 'rgba(255,253,243,.2)'); box(90, a + 9, Math.max(10, 400 * v / c.muscles[0][1]), 10, 5, blue); });
+      c.muscles.forEach(([l, v], k) => { const a = t + 54 + k * 58; g.fillStyle = cream; font(36); g.fillText(l, 90, a, 300); g.textAlign = 'right'; g.fillText(v.toFixed(1), 490, a); g.textAlign = 'left'; box(90, a + 9, 400, 10, 5, 'rgba(250,240,210,.2)'); box(90, a + 9, Math.max(10, 400 * v / c.muscles[0][1]), 10, 5, blue); });
     }
     if (c.moves.length){
       const all = c.moves.reduce((n, x) => n + x[1], 0), px = 680, py = t + 165, R = 115; let a = -Math.PI / 2;

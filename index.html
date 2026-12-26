@@ -1026,22 +1026,22 @@ button.n:active{transform:scale(.92)}
 .aztip.on{opacity:1}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
-/* The green eases into a soft light green down the screen. It stays still while the page scrolls over it. */
+/* The green eases into a soft light green corner to corner. It stays still while the page scrolls over it. */
 /* Finishing a workout: the screen fades in green, the bar is loaded and driven up, then the numbers. */
-#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(#196432 0%,#196432 10%,#1B6533 20%,#1E6736 30%,#226A3A 40%,#296E3F 50%,#317446 60%,#3C7B50 70%,#49845B 80%,#598F68 90%,#6C9B77 100%);color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
+#fin{position:fixed;inset:0;z-index:200;overflow:hidden auto;overscroll-behavior:contain;background:linear-gradient(135deg,#196432 0%,#1A6533 10%,#1D6635 20%,#216938 30%,#276D3C 40%,#307242 50%,#397849 60%,#457F51 70%,#53885B 80%,#629166 90%,#739C72 100%);color:#FAF0D2;display:flex;-webkit-user-select:none;user-select:none;animation:finin .55s ease-out backwards}
 #fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
 .fin{margin:auto;width:100%;max-width:560px;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 54px);text-align:center}
 .fstage{position:relative;max-width:420px;margin:64px auto 0;animation:finfade .5s .15s backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
 /* The headline opens the screen at full size with the bar, then both shrink into place after lockout (finOpen). */
 #fin .fcheer span{display:inline-block;animation:finpop .45s cubic-bezier(.2,1.3,.4,1) calc(var(--k)*.13s + .05s) backwards,finshrink .7s cubic-bezier(.5,0,.15,1) calc(var(--after) + .4s) backwards}
-#fin .fcheer{margin:0;color:#FFFDF3;font:800 min(100px,calc((min(100vw,660px) - 36px)/var(--cl)*.86))/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6}
+#fin .fcheer{margin:0;color:#FAF0D2;font:800 min(100px,calc((min(100vw,660px) - 36px)/var(--cl)*.86))/1 var(--num);letter-spacing:-.01em;white-space:nowrap;-webkit-text-stroke:.02em currentColor;text-shadow:0 .02em 0 #A9C1D6,0 .04em 0 #A9C1D6,0 .06em 0 #A9C1D6,0 .08em 0 #A9C1D6}
 .fstage svg{display:block;width:100%;overflow:visible}
 #fin .fbar,.gbar .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 #fin.pulling,#fin.pulling .fbar{cursor:grabbing}
-.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}.fstage .g{fill:#E8C547;stroke:#B8932A;stroke-width:1}.fstage .clip{fill:#8FD3A6}
+.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FAF0D2}.fstage .b{fill:#A9C1D6}.fstage .g{fill:#E8C547;stroke:#B8932A;stroke-width:1}.fstage .clip{fill:#8FD3A6}
 .fshaft{fill:none;stroke:#CBDAE8;stroke-width:5}
-.fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
-.fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
+.fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FAF0D2;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
+.fring{fill:none;stroke:#FAF0D2;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
 .fconf{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 .fin{position:relative}
 #fin .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
@@ -1068,12 +1068,12 @@ button.n:active{transform:scale(.92)}
 .frecs,.frec,.fgo{animation:prfade .4s var(--d) backwards}
 .frecs{margin-top:34px;text-align:left}
 #fin h2{margin:0 0 2px;color:inherit;font-size:27px}
-.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(255,253,243,.28)}
+.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(250,240,210,.28)}
 .frecs h2+.frec{border-top:0}
 .frec>span>b{font-size:19px;line-height:1.2}.frec small{display:block;font-size:15px}
 .frec .num{font-size:21px;white-space:nowrap}
 /* Back at the top left, Share at the top right: plain icons. */
-#fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);z-index:2;display:grid;place-items:center;width:48px;min-height:48px;margin:0;padding:0;background:none;border:0;color:#FFFDF3;transition:transform .2s cubic-bezier(.3,1.6,.5,1);animation:finfade .4s var(--d) backwards}
+#fin .ftop{position:absolute;top:calc(env(safe-area-inset-top) + 8px);z-index:2;display:grid;place-items:center;width:48px;min-height:48px;margin:0;padding:0;background:none;border:0;color:#FAF0D2;transition:transform .2s cubic-bezier(.3,1.6,.5,1);animation:finfade .4s var(--d) backwards}
 #fin .fback{left:calc(env(safe-area-inset-left) + 8px)}#fin .fshare{right:calc(env(safe-area-inset-right) + 8px)}
 #fin .ftop:active{transform:scale(.88);opacity:.7}
 /* What was trained: muscles as bars, movement types as a pie, side by side. */
@@ -1082,7 +1082,7 @@ button.n:active{transform:scale(.92)}
 #fin .fsplit h3{margin:0 0 8px;color:inherit;font:700 20px/1.15 var(--num)}
 .fmus{display:grid;grid-template-columns:1fr auto;gap:3px 8px;margin-top:8px;font-size:15px;line-height:1.2}
 #fin .fsplit .num{font-size:17px;line-height:1}
-.fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(255,253,243,.2);overflow:hidden}
+.fmus i{grid-column:1/-1;height:8px;border-radius:4px;background:rgba(250,240,210,.2);overflow:hidden}
 .fmus i b{display:block;height:100%;border-radius:4px;background:#A9C1D6;transform-origin:0 50%;animation:finbar .7s cubic-bezier(.2,.8,.3,1) var(--d) backwards}
 .fpie{display:block;overflow:visible;width:min(100%,118px);margin:2px auto 10px}
 .fpie circle{fill:none;stroke-width:50;animation:finpie var(--t) linear var(--d) backwards}
@@ -1092,9 +1092,9 @@ button.n:active{transform:scale(.92)}
 .fsplit li i{width:13px;height:13px;border-radius:4px;flex:none}.fsplit li span:nth-child(2){flex:1}
 @keyframes finbar{from{transform:scaleX(0)}}
 @keyframes finpie{from{stroke-dasharray:0 158}}
-#fin .fgo{width:100%;margin-top:24px;min-height:64px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:21px}
+#fin .fgo{width:100%;margin-top:24px;min-height:64px;background:#FAF0D2;border-color:#FAF0D2;color:#196432;font-size:21px}
 #fin .fgo{transition:transform .28s cubic-bezier(.3,1.6,.5,1),box-shadow .28s,background-color .15s}
-@media (hover:hover){#fin .ftop:hover{background:none;transform:scale(1.12)}#fin .fgo:hover{background:#FFFDF3;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
+@media (hover:hover){#fin .ftop:hover{background:none;transform:scale(1.12)}#fin .fgo:hover{background:#FAF0D2;transform:scale(1.045);box-shadow:0 10px 26px rgba(6,38,18,.45)}}
 #fin .fgo:active{background:#CBDAE8;transform:scale(.98)}
 #fin .btn:focus-visible{outline:3px solid #A9C1D6;outline-offset:3px}
 #fin.still *{animation:none!important}
@@ -3592,7 +3592,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 3ac5cdb</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 101def6</p>`;
   }
 });
 
@@ -6103,7 +6103,7 @@ function finFacts(s){
   const moves = MOVES.filter(k => n[k]).map(k => [k, n[k]]);
   return { vol, records, more, muscles, moves:moves.some(x => x[0] !== 'Other') ? moves : [] };
 }
-const MOVE_COLOR = { Push:'#E8C547', Pull:'#7FB2EA', Squat:'#F08A6C', Hinge:'#9BE0B2', Isolation:'#C9A2EA', Core:'#FFFDF3', Cardio:'#F59AC0', Other:'#A9C1D6' };
+const MOVE_COLOR = { Push:'#E8C547', Pull:'#7FB2EA', Squat:'#F08A6C', Hinge:'#9BE0B2', Isolation:'#C9A2EA', Core:'#FAF0D2', Cardio:'#F59AC0', Other:'#A9C1D6' };
 /* The muscles as bars beside a pie of the movement types. Slices sweep in one after another; the names and counts are in the key. */
 function finSplit(f, d){
   if (!f.muscles.length && !f.moves.length) return '';
@@ -6119,7 +6119,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   finClose(false);
   const f = finFacts(s), sets = sets_(s);
   const tier = finTier(f.vol, u()), bar = finBar(tier), after = Math.round(bar.lock * 1000), show = after + 1000;          /* lockout; the numbers come once the headline and the bar have shrunk into place */
-  const C = tier.gold ? ['#E8C547', '#FFFDF3', '#F4DE8B'] : ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
+  const C = tier.gold ? ['#E8C547', '#FAF0D2', '#F4DE8B'] : ['#FAF0D2', '#CBDAE8', '#E8C547', '#8FD3A6'];
   const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
   const thick = t => esc(t).replace(/[+\d][\d,.]*/g, '<b>$&</b>');          /* figures large, their units small */
   const secs = Math.max(0, Math.round((s.end - s.start) / 1000));
@@ -6164,7 +6164,7 @@ function finShow(s, was){          /* `was`: the workout as it stood before it w
   at(after, () => { conf.burst(...mid('.fstage'), Math.round(80 * more), UPW, 2.6, 1500); guns(Math.round(34 * more)); conf.rain(Math.round(W / 7), 3.2); });
   at(after + 420, () => guns(Math.round(22 * more)));
   at(show + 800 + (reels.length - 1) * 130 - 120, () => conf.burst(...mid('.fhero'), 46, UPW, 3, 1200));
-  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FFFDF3']));
+  if (f.records.length) at(show + 1500, () => conf.burst(...mid('.frecs h2'), 44, UPW, 2.4, 1200, ['#E8C547', '#F4DE8B', '#FAF0D2']));
   at(d + 150, () => { run.end = true; });
 }
 /* Paper confetti on one canvas behind the text: discs, slips that tumble as they fall, and a few streamers. */
@@ -6299,7 +6299,7 @@ ACT.finback = () => {
   finClose();
 };
 async function finCard(c){
-  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FFFDF3', blue = '#A9C1D6', pale = '#CBDAE8';
+  const W = 1080, cv = document.createElement('canvas'), g = cv.getContext('2d'), F = getComputedStyle(document.documentElement).getPropertyValue('--num') || 'sans-serif', cream = '#FAF0D2', blue = '#A9C1D6', pale = '#CBDAE8';
   try { await document.fonts.load(`700 90px ${F}`); } catch (e) {}
   const font = z => { g.font = `700 ${z}px ${F}`; };
   /* A line of words, figures large on a light blue edge and their units small, centred on x or against one side. */
@@ -6310,7 +6310,7 @@ async function finCard(c){
   };
   const rows = c.records.length, H = Math.max(1350, 1120 + (c.facts.length ? 90 : 0) + (rows ? 100 + rows * 104 : 0) + (c.muscles.length || c.moves.length ? 400 : 0) + 150);
   cv.width = W; cv.height = H; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
-  const bg = g.createLinearGradient(0, 0, 0, H); [[0, '#196432'], [0.1, '#196432'], [0.2, '#1B6533'], [0.3, '#1E6736'], [0.4, '#226A3A'], [0.5, '#296E3F'], [0.6, '#317446'], [0.7, '#3C7B50'], [0.8, '#49845B'], [0.9, '#598F68'], [1, '#6C9B77']].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const bg = g.createLinearGradient(0, 0, W, H); [[0, '#196432'], [0.1, '#1A6533'], [0.2, '#1D6635'], [0.3, '#216938'], [0.4, '#276D3C'], [0.5, '#307242'], [0.6, '#397849'], [0.7, '#457F51'], [0.8, '#53885B'], [0.9, '#629166'], [1, '#739C72']].forEach(q => bg.addColorStop(...q)); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   let z = 230; font(z); z *= Math.min(1, 900 / g.measureText(c.cheer).width); font(z); g.textAlign = 'center';
   for (let j = 8; j; j--){ g.fillStyle = blue; g.fillText(c.cheer, W / 2, 285 + j * 2); } g.fillStyle = cream; g.fillText(c.cheer, W / 2, 285); g.textAlign = 'left';
   g.save(); g.translate(W / 2, 510); g.scale(2.75, 2.75);
@@ -6329,7 +6329,7 @@ async function finCard(c){
     const t = y + 95; y += 400;
     if (c.muscles.length){
       g.fillStyle = cream; font(46); g.fillText('Muscles trained', 90, t);
-      c.muscles.forEach(([l, v], k) => { const a = t + 54 + k * 58; g.fillStyle = cream; font(36); g.fillText(l, 90, a, 300); g.textAlign = 'right'; g.fillText(v.toFixed(1), 490, a); g.textAlign = 'left'; box(90, a + 9, 400, 10, 5, 'rgba(255,253,243,.2)'); box(90, a + 9, Math.max(10, 400 * v / c.muscles[0][1]), 10, 5, blue); });
+      c.muscles.forEach(([l, v], k) => { const a = t + 54 + k * 58; g.fillStyle = cream; font(36); g.fillText(l, 90, a, 300); g.textAlign = 'right'; g.fillText(v.toFixed(1), 490, a); g.textAlign = 'left'; box(90, a + 9, 400, 10, 5, 'rgba(250,240,210,.2)'); box(90, a + 9, Math.max(10, 400 * v / c.muscles[0][1]), 10, 5, blue); });
     }
     if (c.moves.length){
       const all = c.moves.reduce((n, x) => n + x[1], 0), px = 680, py = t + 165, R = 115; let a = -Math.PI / 2;
