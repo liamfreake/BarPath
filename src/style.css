@@ -667,7 +667,7 @@ body.on-live #toast{bottom:calc(env(safe-area-inset-bottom) + 96px)}
    and sideways over the timer or title. Not downwards, so taps on the progress bar still reach it. */
 .lvtop .lvicon{position:relative}
 .lvtop .lvicon::after{content:'';position:absolute;top:-14px;bottom:-2px;left:-14px;right:-14px;border-radius:12px}
-.lvtop .lvicon:last-child::after{right:-6px}          /* up to the screen edge and no further: past it the whole page could be pushed sideways */
+.lvtop .lvicon:last-child::after{right:-4px}          /* up to the screen edge and no further: past it the whole page could be pushed sideways */
 .lvtop .lvicon:first-child::after{left:-22px}
 @media (hover:hover){.lvicon:hover{background:var(--paper)}}
 
