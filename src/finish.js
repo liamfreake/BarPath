@@ -99,7 +99,8 @@ function finBar(tier, stand){          /* `stand`: it is loaded where it stands 
     get time(){ return now; }, get body(){ return body; }, get held(){ return !!hand; },
     still:() => !!body && !hand && now > lock + 1.8 && body.down > 1 && Math.abs(body.vy) + Math.abs(body.vx) + Math.abs(body.w) * 90 < 1.2 && Math.abs(b) + Math.abs(v) * .02 < .06,
     rest(){ now = Math.max(now, lock + 30); b = v = 0; hand = null; hits = []; body = { x:0, y:home, a:0, vx:0, vy:0, w:0, hit:now, down:4, lift:0 }; draw(now); },
-    hop(){ if (body && !hand){ body.vy = -Math.sqrt(2 * FIN_G * (5 + 34 / mass)); body.hit = now; } },
+    hop(){ if (body && !hand && body.y > home - 2 && body.vy > -20){          /* only off the floor: taps in the air do not add up */
+      body.vy = -Math.sqrt(2 * FIN_G * (5 + 34 / mass)); body.hit = now; } },
     /* Take hold where the pointer is; the hand then moves with the pointer, no further than its reach. */
     grab(x, y){ if (!body) return false; const a = finGrip(Math.max(-150, Math.min(150, (x - body.x) * Math.cos(body.a) + (y - body.y) * Math.sin(body.a)))); hand = { at:a, x0:body.x + a * Math.cos(body.a), y0:body.y + a * Math.sin(body.a), px:x, py:y }; hand.x = hand.x0; hand.y = hand.y0; return true; },
     pull(x, y){ if (!hand) return; const dx = x - hand.px, dy = y - hand.py, far = Math.hypot(dx, dy), k = far > FIN_REACH ? FIN_REACH / far : 1; hand.x = hand.x0 + dx * k; hand.y = hand.y0 + dy * k; },
