@@ -186,7 +186,7 @@ function liveRx(it){
 function liveLast(it){
   const ex = exOf(it.exId), prev = lastSets(it.exId).filter(x => !x.warm).slice(0, 6);
   if (!prev.length) return '';
-  const one = x => isCardio(ex) ? `${fmt(+x.min)} min` : isTimed(ex) ? `${+x.w ? fmt(+x.w) + ' ' + u() + ' for ' : ''}${x.r} s` : `${fmt(+x.w)} × ${x.r}`;
+  const one = x => isCardio(ex) ? `${fmt(+x.min)} min` : isTimed(ex) ? `${+x.w ? fmt(+x.w) + ' ' + u() + ' for ' : ''}${x.r} s` : ex.eq === 'bodyweight' && !+x.w ? `${x.r} reps` : `${fmt(+x.w)} × ${x.r}`;
   return 'Last time: ' + prev.map(one).join(', ');
 }
 /* The set to do now, in large type. */
@@ -203,7 +203,7 @@ function liveNow(it, bump){
     big = `${min !== '' ? fmt(+min) : '-'}<small>min</small>`;
     if (dist !== '' && dist != null) how = `${fmt(+dist)} ${distUnit()}`;
   } else {
-    const g = suggest(it, j), w = x.w !== '' ? x.w : g.w, r = x.r !== '' ? x.r : g.rp;
+    const g = suggest(it, j), w0 = x.w !== '' ? x.w : g.w, w = ex.eq === 'bodyweight' && !+w0 ? '' : w0, r = x.r !== '' ? x.r : g.rp;
     if (isTimed(ex)) big = `${r !== '' && r != null ? esc(r) : '-'}<small>s</small>${+w > 0 ? `<small class="plus">+${fmt(+w)} ${u()}</small>` : ''}`;
     else big = `${w !== '' && w != null ? `${fmt(+w)}<small>${u()}</small><i>×</i>` : ''}${r !== '' && r != null ? esc(r) : '-'}${w === '' || w == null ? '<small>reps</small>' : ''}`;
     if (!isTimed(ex)) how = howText(t).replace(/^ : /, '');

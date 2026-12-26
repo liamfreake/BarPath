@@ -425,7 +425,7 @@ function suggest(item, j){
   const ref = prior || last[j] || last[last.length - 1];
   let weight = prescribe(ex, aimed(ex.id, t), maxOf(ex.id), set_().bodyweight, incOf(ex));
   if (weight == null && ref) weight = ref.w;
-  if (weight == null && ex.bw) weight = 0;
+  if ((weight == null || weight === '') && (ex.bw || ex.eq === 'bodyweight')) weight = 0;          /* a bodyweight move needs no weight typed */
   const range = +t.repsHi > +t.reps;
   return { w: weight == null ? '' : weight, r: range ? '' : t.reps || (ref ? ref.r : ''), rp: range ? `${t.reps}-${t.repsHi}` : t.reps || (ref ? ref.r : '') };
 }

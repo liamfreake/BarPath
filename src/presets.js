@@ -23,7 +23,15 @@ const PRESET_EX = {
   p_pecstretch:['Doorway pec stretch (seconds each side)','bodyweight',{}],
   p_armcircle:['Arm circles','bodyweight',{}],
   p_hamstretch:['Standing hamstring stretch (seconds each side)','bodyweight',{}],
-  p_childs:["Child's pose (seconds)",'bodyweight',{}]
+  p_childs:["Child's pose (seconds)",'bodyweight',{}],
+  p_airplane:['Hip airplane (each side)','bodyweight',{glute:.5,abduct:.5}],
+  p_latbound:['Lateral bound, stick the landing (each side)','bodyweight',{glute:.75,quad:.5,abduct:.5,calf:.5}],
+  p_slhop:['Single-leg forward hop, stick the landing (each side)','bodyweight',{glute:.5,quad:.75,calf:.75,ham:.25}],
+  p_splithold:['Split squat hold, back foot on box (each side)','timed',{quad:1,glute:.75}],
+  p_slrdl:['Single-leg dumbbell Romanian deadlift (each side)','dumbbell',{ham:1,glute:.75,lback:.5,fore:.25}],
+  p_hkpress:['Half-kneeling dumbbell press (each side)','dumbbell',{fdelt:1,sdelt:.5,tri:.5,abs:.25}],
+  p_calfhold:['Single-leg calf raise hold (each side)','timed',{calf:1}],
+  p_copen:['Copenhagen side plank, top leg on box (each side)','timed',{adduct:1,abs:.75}]
 };
 /* Row shapes: W working sets at an effort, I isolation sets (8-12 at 8-10), B plain sets, C cardio intervals. */
 const pW = (sets, reps, val = 8) => ({ sets, setsHi:'', reps, repsHi:'', mode:'rpe', val, valHi:'', warm:false });
@@ -39,6 +47,12 @@ const PRESETS = [
   { id:'pr-power', cat:'primer', name:'Power primer', blurb:'Short, fast jumps and throws before heavy or explosive work.', min:8,
     items:[['p_pogo', pB(2,10,true)], ['p_broadjump', pB(3,3,true)], ['p_clappush', pB(2,3,true)]] },
 
+  /* Prep, then jumps while fresh (45 hard landings), then holds and single-leg strength in supersets, tendon and trunk holds, and a cool-down. */
+  { id:'lf-homeath', cat:'lift', name:'Home athletic lift', blurb:'Jumps, holds and single-leg strength with dumbbells and a box.', min:55,
+    items:[['p_wgs', pB(1,5,true)], ['p_ankle', pB(1,10,true)], ['p_airplane', pB(2,5,true)], ['p_pogo', pB(2,20,true)],
+      ['p_latbound', pB(3,3)], ['p_slhop', pB(3,3)], ['p_broadjump', pB(3,3)],
+      ['p_splithold', pB(3,30)], ['dbrow', pW(3,10), true], ['p_slrdl', pW(3,8,7)], ['p_hkpress', pW(3,8), true],
+      ['p_calfhold', pB(2,45)], ['p_copen', pB(2,20), true], ['p_9090', pB(1,8)], ['p_hipflex', pB(1,30)]] },
   { id:'lf-full', cat:'lift', name:'Full body strength', blurb:'Squat, bench, row and hinge in one session.', min:60,
     items:[['squat', pW(3,5)], ['bench', pW(3,5)], ['row', pW(3,8)], ['rdl', pW(2,8)], ['cablecrunch', pI(2)]] },
   { id:'lf-upper', cat:'lift', name:'Upper body', blurb:'Press, pull and arm work.', min:60,
@@ -78,7 +92,7 @@ function presetLift(pr){
   const have = S.workouts.find(w => !w.planOnly && w.preset === pr.id);
   if (have) return have;
   const type = PRESET_CATS.find(c => c[0] === pr.cat)[2];
-  const w = { id:uid(), name:pr.name, type, preset:pr.id, created:Date.now(), items:pr.items.map(([id, row]) => ({ exId:presetExId(id), ss:false, rows:[{ ...row }] })) };
+  const w = { id:uid(), name:pr.name, type, preset:pr.id, created:Date.now(), items:pr.items.map(([id, row, ss]) => ({ exId:presetExId(id), ss:!!ss, rows:[{ ...row }] })) };
   S.workouts.push(w); save();
   return w;
 }
@@ -108,14 +122,14 @@ function orderedLifts(){
   const rest = list.filter(w => !last.has(w.id)).reverse().sort((a, b) => (b.created || 0) - (a.created || 0));
   return [...next, ...used, ...rest];
 }
-/* Rough length of a saved lift: about 2.5 minutes for each working set (the rest is in that), 1 for a warm-up set, 1 for each set of a
+/* Rough length of a saved lift: about 2.5 minutes for each working set (the rest is in that), 1.5 for a hold or a bodyweight set with no effort set, 1 for a warm-up set, 1 for each set of a
    primer or mobility lift, and for cardio the minutes of each interval with as long a rest between. To the nearest 5 minutes. */
 function liftMinutes(w){
   const light = w.type === 'primer' || w.type === 'mobility';
   let m = 0;
   w.items.forEach(it => { const ex = exOf(it.exId); (it.rows || []).forEach(r => {
     const n = Math.max(1, +r.sets || 1);
-    m += isCardio(ex) ? Math.max(0, +r.min || 0) * (2 * n - 1) : n * (light || r.warm ? 1 : 2.5);
+    m += isCardio(ex) ? Math.max(0, +r.min || 0) * (2 * n - 1) : n * (light || r.warm ? 1 : ex.eq === 'timed' || (ex.eq === 'bodyweight' && r.mode === 'none') ? 1.5 : 2.5);
   }); });
   return Math.max(5, Math.round(m / 5) * 5);
 }
@@ -206,7 +220,8 @@ Object.assign(ACT, {
   },
   preset(d){
     const pr = PRESETS.find(p => p.id === d.id); if (!pr) return;
-    sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r]) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
+    const tags = supersetLabels(pr.items.map(x => ({ ss:!!x[2] })));
+    sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r], i) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${tags[i] ? `<span class="sstag">${tags[i]}</span> ` : ''}${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
       <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button>`);
   },
   startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; closeSheet(); if (!freeUp(pr.name, () => ACT.startpreset(d))) return; startSession({ workout:presetLift(pr) }); },
