@@ -997,6 +997,52 @@ button.n:active{transform:scale(.92)}
 .aztip.on{opacity:1}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
+/* Finishing a workout: green fills the screen, the bar is loaded and driven up, three white lights, then the numbers. */
+#fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .5s cubic-bezier(.3,.7,.2,1) backwards}
+#fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
+.fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
+.flights{display:flex;justify-content:center;gap:20px}
+.flights i{width:34px;height:34px;border-radius:50%;background:#FFFDF3;box-shadow:0 0 26px 5px rgba(255,253,243,.5);animation:finlight .42s cubic-bezier(.3,1.5,.5,1) var(--light) backwards}
+.flights i:nth-child(2){animation-delay:calc(var(--light) + .17s)}
+.flights i:nth-child(3){animation-delay:calc(var(--light) + .34s)}
+.fstage{position:relative;margin:26px 0 14px}
+.fstage svg{display:block;width:100%;overflow:visible}
+.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}
+.fstage rect.a,.fstage rect.b{animation:finplate .26s cubic-bezier(.5,0,.8,.6) var(--d) backwards}
+.fshake{animation:finclank .13s linear calc(var(--load) + .24s) var(--n)}
+.frise{animation:finrise .95s cubic-bezier(.4,0,.2,1) var(--drive) backwards}
+.fhalf{transform-origin:0 0;animation:finwhip 1.15s ease-out var(--drive) backwards}
+.fburst{position:absolute;left:50%;top:50%;width:0;height:0}
+.fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
+#fin h1{margin:0;color:inherit;font-size:60px;line-height:1;animation:finpop .5s cubic-bezier(.3,1.5,.5,1) var(--after) backwards}
+.fname{margin:6px 0 0;color:#CBDAE8;font-weight:600;overflow-wrap:anywhere;animation:prfade .35s calc(var(--after) + .15s) backwards}
+.fhero{margin:16px 0 0;color:inherit;animation:prfade .35s calc(var(--after) + .1s) backwards}
+.fhero b{display:block;font:700 72px/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
+.fhero span{font-size:17px;font-weight:600;color:#CBDAE8}
+.ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;color:inherit;font-weight:600}
+.ffacts,.frecs,.frec,.fstreak,.fgo{animation:prfade .4s var(--d) backwards}
+.frecs{margin-top:18px;text-align:left}
+#fin h2{margin:0 0 2px;color:#E8C547;font-size:24px}
+.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(203,218,232,.35)}
+.frec small{display:block;font-size:13px;color:#CBDAE8}
+.frec b.num{font:700 24px var(--num);white-space:nowrap}
+.fstreak{margin:14px 0 0;color:inherit;font-weight:600}
+.fstreak.up{color:#E8C547}
+#fin .fgo{width:100%;margin-top:22px;min-height:52px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:17px}
+#fin .fgo:active{background:#CBDAE8}
+#fin .fgo:focus-visible{outline:3px solid #E8C547;outline-offset:3px}
+#fin.still *{animation:none!important}
+@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin h1{font-size:46px}.fhero{margin-top:8px}.fhero b{font-size:54px}.flights i{width:26px;height:26px}}
+@keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
+@keyframes finout{to{transform:translateY(-100%)}}
+@keyframes finplate{from{opacity:0;transform:translateX(110px)}35%{opacity:1}to{transform:none}}
+@keyframes finclank{35%{transform:translateY(2.5px)}70%{transform:translateY(-1px)}}
+@keyframes finrise{0%{transform:translateY(150px)}22%{transform:translateY(168px)}62%{transform:translateY(-9px)}80%{transform:translateY(2px)}100%{transform:none}}
+@keyframes finwhip{0%{transform:none}18%{transform:rotate(-1deg)}34%{transform:rotate(5deg)}54%{transform:rotate(-3.5deg)}70%{transform:rotate(2deg)}85%{transform:rotate(-.8deg)}100%{transform:none}}
+@keyframes finlight{from{opacity:.16;transform:scale(.72);box-shadow:none}}
+@keyframes finpop{from{opacity:0;transform:scale(.5)}}
+@keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
 </style>
 </head>
 <body>
@@ -2962,7 +3008,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = null; closeSheet(false); finClose(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -3178,8 +3224,9 @@ function finish(){
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
+    const streak = weekStreak(S, mainPlan(), today()).current;
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; go('summary', a.id);
+    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a, streak);
   }, false);
 }
 
@@ -3365,7 +3412,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${s.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 8f8fb01</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version b6c8e00</p>`;
   }
 });
 
@@ -5697,6 +5744,88 @@ if (typeof document !== 'undefined' && typeof matchMedia !== 'undefined'){
   thumb.addEventListener('pointerup', drop); thumb.addEventListener('pointercancel', drop);
   addEventListener('resize', () => { if (bar.classList.contains('on')) place(); });
 }
+/* ---------- finishing a workout ----------
+   The screen fills with green, a bar is loaded (a pair of plates for each exercise, up to five), driven up to lockout, and gets
+   three white lights, the way a good lift is judged. Then what was done: volume counting up, records, the week streak.
+   A tap skips to the end; the button lifts the green away from the summary, which is already open underneath. */
+const FIN_PLATES = [[12, 100], [12, 100], [11, 82], [10, 64], [9, 48]];
+const FIN = { load:420, gap:130 };          /* ms: when the first plates slide on, and the time between pairs */
+let finRun = null;
+
+/* What the finish screen says. `prev` is the last time this same workout was done. */
+function finFacts(s, streakBefore){
+  const by = exMap(), vol = Math.round(sessionVolume(by, s)), rank = { max:0, weight:1, reps:2 }, seen = new Set();
+  const records = sessionRecords(by, S.sessions, s).sort((a, b) => rank[a.kind] - rank[b.kind]).filter(r => !seen.has(r.exId) && seen.add(r.exId));
+  const prev = [...S.sessions].reverse().find(o => o.id !== s.id && o.start < s.start && (s.workoutId ? o.workoutId === s.workoutId : s.name !== 'Open workout' && o.name === s.name));
+  const more = prev && vol ? vol - Math.round(sessionVolume(by, prev)) : 0, streak = weekStreak(S, mainPlan(), today()).current;
+  return { vol, records, more, streak, up:streak > streakBefore };
+}
+function finShow(s, streakBefore){
+  finClose(false);
+  const f = finFacts(s, streakBefore), sets = sets_(s), lift = !['cardio', 'mobility', 'primer'].includes(s.type || 'workout');
+  const n = Math.min(FIN_PLATES.length, Math.max(2, new Set(s.items.map(i => i.exId)).size));
+  const drive = FIN.load + n * FIN.gap + 330, light = drive + 640, after = light + 3 * 170;
+  let x = 80;
+  const plates = FIN_PLATES.slice(0, n).map(([w, h], k) => { const p = `<rect class="${k % 2 ? 'b' : 'a'}" style="--d:${FIN.load + k * FIN.gap}ms" x="${x}" y="${-h / 2}" width="${w}" height="${h}" rx="3"/>`; x += w + 2; return p; }).join('');
+  const half = side => `<g transform="scale(${side} 1)"><g class="fhalf"><rect class="shaft" x="-4" y="-2.5" width="80" height="5"/><rect class="shaft" x="74" y="-7" width="5" height="14" rx="1.5"/><rect class="shaft" x="78" y="-4" width="74" height="8" rx="2"/>${plates}</g></g>`;
+  const C = ['#FFFDF3', '#CBDAE8', '#E8C547', '#8FD3A6'];
+  const bits = Array.from({ length:44 }, (_, k) => {
+    const a = -Math.PI * (.08 + .84 * Math.random()), r = 130 + Math.random() * 200;
+    return `<i style="--x:${Math.round(Math.cos(a) * r)}px;--y:${Math.round(Math.sin(a) * r)}px;--r:${Math.round(Math.random() * 900 - 450)}deg;--d:${after + Math.round(Math.random() * 90)}ms;--c:${C[k % C.length]};${k % 4 ? '' : 'border-radius:50%'}"></i>`;
+  }).join('');
+  const hero = f.vol ? [f.vol, u() + ' lifted'] : [sets, sets === 1 ? 'set done' : 'sets done'];
+  const rec = r => `${r.kind === 'reps' ? `Best for ${r.reps} ${r.reps === 1 ? 'rep' : 'reps'}` : r.kind === 'max' ? 'Best estimated max' : 'Heaviest weight'}`;
+  const facts = [span_(minutes(s)), f.vol ? `${sets} ${sets === 1 ? 'set' : 'sets'}` : '', f.more > 0 ? `+${big(f.more)} ${u()} on last time` : ''].filter(Boolean);
+  let d = after + 420; const later = () => `style="--d:${d += 130}ms"`;
+  const el = document.createElement('div');
+  el.id = 'fin'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fint');
+  el.style.cssText = `--drive:${drive}ms;--light:${light}ms;--after:${after}ms;--load:${FIN.load}ms;--n:${n}`;
+  el.innerHTML = `<div class="fin">
+    <div class="flights" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="fstage" aria-hidden="true"><div class="fburst">${bits}</div><svg viewBox="-160 -62 320 124"><g class="frise"><g class="fshake">${half(-1)}${half(1)}</g></g></svg></div>
+    <h1 id="fint">${lift ? 'Good lift!' : 'Nice work!'}</h1><p class="fname">${esc(s.name)}</p>
+    <p class="fhero num"><b data-fin="${hero[0]}" aria-label="${big(hero[0])}">0</b><span>${esc(hero[1])}</span></p>
+    <p class="ffacts" ${later()}>${facts.map(t => `<span>${esc(t)}</span>`).join('')}</p>
+    ${f.records.length ? `<div class="frecs" ${later()}><h2>${f.records.length} new ${f.records.length === 1 ? 'record' : 'records'}</h2>${f.records.slice(0, 3).map(r => `<div class="frec" ${later()}><span><b>${esc(exOf(r.exId).name)}</b><small>${rec(r)}</small></span><b class="num">${whole(r.value)} ${u()}</b></div>`).join('')}</div>` : ''}
+    ${f.streak ? `<p class="fstreak ${f.up ? 'up' : ''}" ${later()}>${f.streak} week streak${f.up ? ', up one' : ''}</p>` : ''}
+    <button class="btn fgo" data-act="finclose" ${later()}>See summary</button></div>`;
+  document.body.appendChild(el);
+  const go = el.querySelector('.fgo'); go.focus({ preventScroll:true });
+  finRun = { el, timers:[], end:false };
+  const at = (ms, fn) => finRun.timers.push(setTimeout(fn, ms)), buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} };
+  if (lvReduced.matches) return finSkip();
+  for (let k = 0; k < n; k++) at(FIN.load + k * FIN.gap + 230, () => buzz(8));
+  at(drive + 420, () => buzz(30));
+  at(light, () => buzz([14, 156, 14, 156, 50]));
+  const run = finRun, num = el.querySelector('[data-fin]'), t0 = performance.now() + after + 120, len = 1000;
+  const step = now => {
+    if (run.end || finRun !== run) return;
+    const p = Math.max(0, Math.min(1, (now - t0) / len));
+    num.textContent = big(hero[0] * (1 - Math.pow(1 - p, 4)));
+    if (p < 1) requestAnimationFrame(step); else num.parentNode.classList.add('land');
+  };
+  requestAnimationFrame(step);
+  at(d + 150, () => { run.end = true; });
+}
+/* Straight to the end: everything in place, nothing moving. */
+function finSkip(){
+  const r = finRun; if (!r || r.end) return;
+  r.end = true; r.timers.forEach(clearTimeout); r.el.classList.add('still');
+  const n = r.el.querySelector('[data-fin]'); n.textContent = big(+n.dataset.fin);
+}
+function finClose(animate = true){
+  const r = finRun; if (!r) return;
+  finRun = null; r.end = true; r.timers.forEach(clearTimeout);
+  if (!animate || lvReduced.matches) return r.el.remove();
+  r.el.classList.add('leaving'); setTimeout(() => r.el.remove(), 460);
+}
+document.addEventListener('pointerdown', ev => { if (finRun && !finRun.end && finRun.el.contains(ev.target) && !ev.target.closest('.fgo')) finSkip(); });
+document.addEventListener('keydown', ev => {
+  if (!finRun) return;
+  if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopImmediatePropagation(); finClose(); }
+  else if (ev.key === 'Tab'){ ev.preventDefault(); finRun.el.querySelector('.fgo').focus(); }          /* the one button there is */
+}, true);
+ACT.finclose = () => finRun && !finRun.end ? finSkip() : finClose();          /* before the button has come in, a tap there skips too */
 /* ---------- Analyze: bar speed from a video ----------
    Choose or record a video filmed from the side, tap the biggest plate, and each rep's mean speed on the way up comes out
    (the measuring is in speed.js). The video is read on this device and is never kept or sent anywhere; only the numbers

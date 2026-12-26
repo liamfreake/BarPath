@@ -264,7 +264,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = null; closeSheet(false); finClose(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -480,8 +480,9 @@ function finish(){
   ask('Finish workout?', `${done} ${done === 1 ? 'set' : 'sets'} will be saved.${open ? ` ${open} unchecked will be left out.` : ''}`, 'Save workout', () => {
     a.items.forEach(it => { it.sets = it.sets.filter(x => x.done); delete it.k; delete it.skip; }); delete a.at;
     a.items = a.items.filter(it => it.sets.length);
+    const streak = weekStreak(S, mainPlan(), today()).current;
     a.end = Date.now(); S.sessions.push(a); S.active = null;
-    save(); trail = []; view = { name:'train' }; go('summary', a.id);
+    save(); trail = []; view = { name:'train' }; go('summary', a.id); finShow(a, streak);
   }, false);
 }
 

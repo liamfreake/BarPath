@@ -975,3 +975,49 @@ button.n:active{transform:scale(.92)}
 .aztip.on{opacity:1}
 .aztip b{display:block;font:700 17px var(--num)}
 @media (max-width:420px){.azrange{grid-template-columns:1fr;gap:4px}.azstats b{font-size:21px}}
+/* Finishing a workout: green fills the screen, the bar is loaded and driven up, three white lights, then the numbers. */
+#fin{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#196432;color:#FFFDF3;display:flex;-webkit-user-select:none;user-select:none;animation:finin .5s cubic-bezier(.3,.7,.2,1) backwards}
+#fin.leaving{animation:finout .44s cubic-bezier(.6,0,.8,.3) forwards;pointer-events:none}
+.fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
+.flights{display:flex;justify-content:center;gap:20px}
+.flights i{width:34px;height:34px;border-radius:50%;background:#FFFDF3;box-shadow:0 0 26px 5px rgba(255,253,243,.5);animation:finlight .42s cubic-bezier(.3,1.5,.5,1) var(--light) backwards}
+.flights i:nth-child(2){animation-delay:calc(var(--light) + .17s)}
+.flights i:nth-child(3){animation-delay:calc(var(--light) + .34s)}
+.fstage{position:relative;margin:26px 0 14px}
+.fstage svg{display:block;width:100%;overflow:visible}
+.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}
+.fstage rect.a,.fstage rect.b{animation:finplate .26s cubic-bezier(.5,0,.8,.6) var(--d) backwards}
+.fshake{animation:finclank .13s linear calc(var(--load) + .24s) var(--n)}
+.frise{animation:finrise .95s cubic-bezier(.4,0,.2,1) var(--drive) backwards}
+.fhalf{transform-origin:0 0;animation:finwhip 1.15s ease-out var(--drive) backwards}
+.fburst{position:absolute;left:50%;top:50%;width:0;height:0}
+.fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
+#fin h1{margin:0;color:inherit;font-size:60px;line-height:1;animation:finpop .5s cubic-bezier(.3,1.5,.5,1) var(--after) backwards}
+.fname{margin:6px 0 0;color:#CBDAE8;font-weight:600;overflow-wrap:anywhere;animation:prfade .35s calc(var(--after) + .15s) backwards}
+.fhero{margin:16px 0 0;color:inherit;animation:prfade .35s calc(var(--after) + .1s) backwards}
+.fhero b{display:block;font:700 72px/1 var(--num);font-variant-numeric:tabular-nums}
+.fhero.land b{animation:prland .45s cubic-bezier(.3,1.6,.5,1)}
+.fhero span{font-size:17px;font-weight:600;color:#CBDAE8}
+.ffacts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:12px 0 0;color:inherit;font-weight:600}
+.ffacts,.frecs,.frec,.fstreak,.fgo{animation:prfade .4s var(--d) backwards}
+.frecs{margin-top:18px;text-align:left}
+#fin h2{margin:0 0 2px;color:#E8C547;font-size:24px}
+.frec{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-top:1px solid rgba(203,218,232,.35)}
+.frec small{display:block;font-size:13px;color:#CBDAE8}
+.frec b.num{font:700 24px var(--num);white-space:nowrap}
+.fstreak{margin:14px 0 0;color:inherit;font-weight:600}
+.fstreak.up{color:#E8C547}
+#fin .fgo{width:100%;margin-top:22px;min-height:52px;background:#FFFDF3;border-color:#FFFDF3;color:#196432;font-size:17px}
+#fin .fgo:active{background:#CBDAE8}
+#fin .fgo:focus-visible{outline:3px solid #E8C547;outline-offset:3px}
+#fin.still *{animation:none!important}
+@media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin h1{font-size:46px}.fhero{margin-top:8px}.fhero b{font-size:54px}.flights i{width:26px;height:26px}}
+@keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
+@keyframes finout{to{transform:translateY(-100%)}}
+@keyframes finplate{from{opacity:0;transform:translateX(110px)}35%{opacity:1}to{transform:none}}
+@keyframes finclank{35%{transform:translateY(2.5px)}70%{transform:translateY(-1px)}}
+@keyframes finrise{0%{transform:translateY(150px)}22%{transform:translateY(168px)}62%{transform:translateY(-9px)}80%{transform:translateY(2px)}100%{transform:none}}
+@keyframes finwhip{0%{transform:none}18%{transform:rotate(-1deg)}34%{transform:rotate(5deg)}54%{transform:rotate(-3.5deg)}70%{transform:rotate(2deg)}85%{transform:rotate(-.8deg)}100%{transform:none}}
+@keyframes finlight{from{opacity:.16;transform:scale(.72);box-shadow:none}}
+@keyframes finpop{from{opacity:0;transform:scale(.5)}}
+@keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}
