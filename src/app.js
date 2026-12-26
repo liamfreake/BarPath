@@ -106,7 +106,11 @@ const effortName = () => set_().effort === 'rir' ? 'RIR' : 'RPE';
 const effortLabel = rpe => set_().effort === 'rir' ? fmt(10 - rpe) : fmt(rpe);
 
 /* ---------- small UI helpers ---------- */
-function toast(msg){ const t = $('#toast'); t.textContent = msg; clearTimeout(t._t); t._t = setTimeout(() => t.textContent = '', 3200); }
+function toast(msg, undo){          /* `undo` adds a button that takes it back, and leaves the message up longer */
+  const t = $('#toast'); t.textContent = msg; clearTimeout(t._t); t._undo = undo || null;
+  if (undo) t.insertAdjacentHTML('beforeend', '<button data-act="toastundo">Undo</button>');
+  t._t = setTimeout(() => { t.textContent = ''; t._undo = null; }, undo ? 7000 : 3200);
+}
 let sheetCtx = null;
 let sheetTimer = 0;
 /* A pop-up rises and fades in, and fades out when it closes. Redrawing the one that is open does not replay the opening. */
@@ -264,7 +268,7 @@ const ICON = {
 };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICON[k]}</svg>`;
 async function gate(){
-  S = KEY = null; draft = null; closeSheet(false); finClose(false); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
+  S = KEY = null; draft = null; closeSheet(false); finClose(false); toast(''); $('#app').classList.remove('wide', 'mid', 'narrow'); document.body.classList.remove('signed-in'); $('#livebar').innerHTML = ''; document.body.classList.remove('has-live');
   const blob = await readBlob();
   if (!blob) return gateAccount();
   let who = ''; try { who = localStorage.getItem('liftlog.who') || ''; } catch (e) {}
@@ -962,6 +966,7 @@ const ACT = {
     if (!e){ e = { id:'c_' + uid(), name, eq, m:eq === 'cardio' ? {} : m, bw:eq === 'bodyweight' }; S.exercises.push(e); cache.clear(); save(); }
     const f = sheetCtx.fn; closeSheet(); f(e.id);
   },
+  toastundo(){ const t = $('#toast'), f = t._undo; t.textContent = ''; t._undo = null; if (f) f(); },
   delsession(d){ ask('Delete this workout?', 'It is removed from your history and your maxes are recalculated. This cannot be undone.', 'Delete workout', () => { S.sessions = S.sessions.filter(s => s.id !== d.id); save(); back(); }); },
   setmax(d){
     sheet(`<h2>Set max</h2><p class="mute">The estimate restarts from this number and keeps adjusting from your next sets.</p><label class="field"><span>${exOf(d.id).bw ? 'Total load including bodyweight' : '1 rep max'}, ${u()}</span><input id="mv" inputmode="decimal"></label><button class="btn pri wide" data-act="savemax" data-id="${esc(d.id)}">Save max</button><button class="btn wide" data-act="close">Cancel</button>`);

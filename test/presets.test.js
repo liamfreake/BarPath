@@ -77,3 +77,13 @@ const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id,
 }
 
 console.log('presets ok');
+/* what is on the bar at the end of a workout */
+{
+  const c2 = vm.createContext({ ACT:{}, document:{ addEventListener(){} } });
+  vm.runInContext(fs.readFileSync('src/finish.js', 'utf8') + '\nthis.t = finTier;', c2);
+  const load = (v, un = 'lb') => c2.t(v, un).load;
+  assert.deepStrictEqual([0, 2499, 2500, 5000, 7500, 9999, 10000, 15000, 20000, 30000, 40000, 50000, 99999].map(v => load(v)), [95, 95, 135, 185, 225, 225, 275, 315, 405, 495, 585, 675, 675]);
+  assert.deepStrictEqual([0, 1000, 3500, 7000, 23000].map(v => load(v, 'kg')), [40, 60, 100, 140, 300]);
+  assert.strictEqual(c2.t(60000, 'lb').next, null); assert(c2.t(60000, 'lb').gold);
+  console.log('finish bar ok');
+}

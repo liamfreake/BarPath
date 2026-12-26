@@ -355,8 +355,18 @@ td.num{font-size:17px}
 .swrow+.swrow{border-top:1px dashed var(--line);padding-top:6px}
 .swrow.swiping{overflow:hidden}
 .swfront{touch-action:pan-y;will-change:transform}
+/* A workout in History swipes right, so its trash grows in from the left. */
+.list.hswipe{display:block}
+.hswipe .swrow{margin:0 0 8px}.hswipe .swrow:last-child{margin-bottom:0}
+.hswipe .swrow+.swrow{border-top:0;padding-top:0}
+.hswipe .swfront{position:relative;width:100%}
+.hswipe .swrow.back .swfront{animation:histin .34s cubic-bezier(.2,.8,.3,1)}
+@keyframes histin{from{opacity:0;transform:translateX(60%)}}
+#toast button{margin:-6px -6px -6px 12px;padding:8px 10px;border:0;background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .swbg{position:absolute;top:0;right:0;bottom:0;width:0;background:var(--bad,#A3261D);color:#fff;display:flex;align-items:center;justify-content:flex-end;overflow:hidden;border-radius:0 8px 8px 0}
 .swbg svg{width:22px;height:22px;margin-right:18px;flex:none;opacity:var(--p,0);transform:scale(calc(.6 + var(--p,0) * .4));transition:transform .15s}
+.hswipe .swbg{left:0;right:auto;justify-content:flex-start;border-radius:var(--r3)}
+.hswipe .swbg svg{margin:0 0 0 18px}
 .swbg.armed svg{transform:scale(1.25)}
 .addrow{margin-top:8px}
 .addset{width:100%;display:flex;align-items:center;justify-content:center}
@@ -981,11 +991,15 @@ button.n:active{transform:scale(.92)}
 .fin{margin:auto;width:100%;max-width:460px;padding:calc(env(safe-area-inset-top) + 20px) 24px calc(env(safe-area-inset-bottom) + 20px);text-align:center}
 .fstage{position:relative;margin:26px 0 14px}
 .fstage svg{display:block;width:100%;overflow:visible}
-.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}
-.fstage rect.a,.fstage rect.b{animation:finplate .26s cubic-bezier(.5,0,.8,.6) var(--d) backwards}
-.fshake{animation:finclank .13s linear calc(var(--load) + .24s) var(--n)}
-.frise{animation:finrise .95s cubic-bezier(.4,0,.2,1) var(--drive) backwards}
-.fhalf{transform-origin:0 0;animation:finwhip 1.15s ease-out var(--drive) backwards}
+#fin .fbar{display:block;position:relative;width:100%;padding:0;border:0;background:none;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:12px}
+#fin .fbar:focus-visible{outline:3px solid #E8C547;outline-offset:6px}
+.fstage .shaft{fill:#CBDAE8}.fstage .a{fill:#FFFDF3}.fstage .b{fill:#A9C1D6}.fstage .g{fill:#E8C547;stroke:#B8932A;stroke-width:1}.fstage .clip{fill:#8FD3A6}
+.fshaft{fill:none;stroke:#CBDAE8;stroke-width:5}
+.fchalk circle{transform-box:fill-box;transform-origin:center;fill:#FFFDF3;opacity:0;animation:finchalk .75s cubic-bezier(.1,.7,.3,1) var(--d)}
+.fring{fill:none;stroke:#FFFDF3;stroke-width:3;opacity:0;animation:finring .7s cubic-bezier(.1,.7,.3,1) var(--after)}
+.fglow{position:absolute;inset:-70% -20%;background:radial-gradient(closest-side,rgba(143,211,166,.42),rgba(143,211,166,0));animation:finglow .6s cubic-bezier(.2,.8,.3,1) var(--after) backwards}
+.fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)}
+#fin.still .fname.swap{animation:numup .3s cubic-bezier(.2,.8,.3,1)!important}
 .fburst{position:absolute;left:50%;top:50%;width:0;height:0}
 .fburst i{position:absolute;left:-5px;top:-4px;width:10px;height:7px;border-radius:1px;background:var(--c);opacity:0;animation:finbit 1.7s cubic-bezier(.12,.7,.3,1) var(--d)}
 #fin h1{margin:0;color:inherit;font-size:60px;line-height:1;animation:finpop .5s cubic-bezier(.3,1.5,.5,1) var(--after) backwards}
@@ -1010,9 +1024,8 @@ button.n:active{transform:scale(.92)}
 @media (max-height:700px){.fstage{max-width:290px;margin:16px auto 8px}#fin h1{font-size:46px}.fhero{margin-top:8px}.fhero b{font-size:54px}}
 @keyframes finin{from{clip-path:circle(0 at 50% 92%)}to{clip-path:circle(150% at 50% 92%)}}
 @keyframes finout{to{transform:translateY(-100%)}}
-@keyframes finplate{from{opacity:0;transform:translateX(110px)}35%{opacity:1}to{transform:none}}
-@keyframes finclank{35%{transform:translateY(2.5px)}70%{transform:translateY(-1px)}}
-@keyframes finrise{0%{transform:translateY(150px)}22%{transform:translateY(168px)}62%{transform:translateY(-9px)}80%{transform:translateY(2px)}100%{transform:none}}
-@keyframes finwhip{0%{transform:none}18%{transform:rotate(-1deg)}34%{transform:rotate(5deg)}54%{transform:rotate(-3.5deg)}70%{transform:rotate(2deg)}85%{transform:rotate(-.8deg)}100%{transform:none}}
+@keyframes finchalk{0%{opacity:.75;transform:scale(.4)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(2.2)}}
+@keyframes finring{0%{opacity:.8;transform:scale(.3)}100%{opacity:0;transform:scale(3.4)}}
+@keyframes finglow{from{opacity:0;transform:scale(.3)}}
 @keyframes finpop{from{opacity:0;transform:scale(.5)}}
 @keyframes finbit{0%{opacity:1;transform:scale(.5)}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),calc(var(--y) + 150px)) rotate(var(--r))}}

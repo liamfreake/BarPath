@@ -369,17 +369,19 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
 });
 
 /* Swipe a set to the left to remove it: it follows the finger (or the mouse), a red trash grows in behind it, and letting go past
-   the line takes the set out with the row closing up; short of the line it springs back. */
+   the line takes the set out with the row closing up; short of the line it springs back.
+   A row with data-dir="right" (a workout in History) goes to the right instead. */
 let rowSwipe = null, noClickUntil = 0;
 document.addEventListener('pointerdown', ev => {
   if (rowSwipe || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
   const row = ev.target.closest && ev.target.closest('.swrow'); if (!row) return;
-  if (ev.pointerType === 'mouse' && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
-  rowSwipe = { row, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
+  const dir = row.dataset.dir === 'right' ? 1 : -1;
+  if (ev.pointerType === 'mouse' && dir < 0 && ev.target.closest('input,select,textarea,button')) return;      /* a mouse drag in a box selects text */
+  rowSwipe = { row, dir, front:row.querySelector('.swfront'), bg:row.querySelector('.swbg'), id:ev.pointerId, x:ev.clientX, y:ev.clientY, on:false, off:0, th:Math.min(110, row.offsetWidth * .35) };
 });
 document.addEventListener('pointermove', ev => {
   const s = rowSwipe; if (!s || ev.pointerId !== s.id) return;
-  const dx = ev.clientX - s.x, dy = ev.clientY - s.y;
+  const dx = (ev.clientX - s.x) * -s.dir, dy = ev.clientY - s.y;          /* negative is the way this row swipes */
   if (!s.on){
     if (Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)){ rowSwipe = null; return; }       /* scrolling */
     if (dx > 8 && dx > Math.abs(dy)){ rowSwipe = null; return; }
@@ -390,7 +392,7 @@ document.addEventListener('pointermove', ev => {
   }
   ev.preventDefault();
   s.off = Math.max(-s.row.offsetWidth, Math.min(0, dx + 10));
-  s.front.style.transform = `translateX(${s.off}px)`; s.bg.style.width = -s.off + 'px';
+  s.front.style.transform = `translateX(${s.off * -s.dir}px)`; s.bg.style.width = -s.off + 'px';
   s.bg.style.setProperty('--p', Math.min(1, -s.off / s.th)); s.bg.classList.toggle('armed', -s.off >= s.th);
 });
 const endRowSwipe = ev => {
@@ -400,10 +402,10 @@ const endRowSwipe = ev => {
   const { row, front, bg } = s, T = 'transform .2s cubic-bezier(.4,0,.2,1), width .2s cubic-bezier(.4,0,.2,1)';
   front.style.transition = bg.style.transition = T;
   if (ev.type === 'pointerup' && -s.off >= s.th){
-    front.style.transform = 'translateX(-105%)'; bg.style.width = '100%';
+    front.style.transform = `translateX(${s.dir * 105}%)`; bg.style.width = '100%';
     const h = row.offsetHeight; row.style.height = h + 'px'; row.getBoundingClientRect();
     row.style.transition = 'height .22s .12s cubic-bezier(.4,0,.2,1), padding .22s .12s, margin .22s .12s, opacity .22s .12s';
-    row.style.height = '0'; row.style.paddingTop = row.style.marginTop = '0'; row.style.opacity = '0';
+    row.style.height = '0'; row.style.paddingTop = row.style.marginTop = row.style.marginBottom = '0'; row.style.opacity = '0';
     setTimeout(() => ACT[row.dataset.del || 'pwrm']({ ...row.dataset }), 360);
   } else {
     front.style.transform = ''; bg.style.width = '0';
