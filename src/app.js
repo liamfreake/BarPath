@@ -438,6 +438,7 @@ const RPES = [5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10];
 const clip = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.5l-8.6 8.4a5.5 5.5 0 0 1-7.8-7.8l9-8.9a3.7 3.7 0 0 1 5.2 5.2l-9 8.9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.2"/></svg>';
 const distUnit = () => u() === 'kg' ? 'km' : 'mi';
 function setRows(item, i, sid){
+  const ex = exOf(item.exId);
   const live = sid === 'active', cardio = isCardio(exOf(item.exId)), timed = isTimed(exOf(item.exId));
   let n = 0;
   return `<div class="sets"><div class="set head"><span>Set</span><span>${cardio ? 'Min' : u()}</span><span>${cardio ? distUnit() : timed ? 'Sec' : 'Reps'}</span><span>${effortName()}</span><span></span><span>Done</span></div>${item.sets.map((x, j) => {
