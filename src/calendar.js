@@ -249,7 +249,7 @@ Object.assign(ACT, {
     const p = curBlockPlan(), o = occAt(p, d.e, +d.n), ov = o.override, done = doneSession(p.id, d.e, +d.n);
     const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, repeats = o.entry.repeat !== 'none', skipped = ov && ov.skip;
     sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
-      <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
+      <ul class="lifts">${workOnly(itemsOn(S, o)).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxShort(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
       <div class="sessrow">${repeats && !done && !skipped
         ? `<div class="editmenu"><button class="btn dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
           <button class="btn opt" data-act="sessedit">Whole block</button><button class="btn opt" data-act="editocc" ${at}>This date only</button></div>`

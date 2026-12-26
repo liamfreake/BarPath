@@ -12,7 +12,7 @@ ctx.mainPlan = () => ctx.S.plans && ctx.S.plans[0];
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync('src/schedule.js', 'utf8').split('if (typeof module')[0], ctx);
 vm.runInContext(`currentBlock = p => { const now = today(), r = blockRanges(p); return p.blocks.find(b => r[b.id].start <= now && now <= r[b.id].end) || p.blocks.find(b => r[b.id].start > now) || null; };`, ctx);
-vm.runInContext(fs.readFileSync('src/presets.js', 'utf8') + '\nthis.api = { liftMinutes, PRESETS, PRESET_EX, PRESET_CATS, presetLift, orderedLifts, liftFromSession, yourLifts };', ctx);
+vm.runInContext(fs.readFileSync('src/presets.js', 'utf8') + '\nthis.api = { liftMinutes, PRESETS, PRESET_EX, PRESET_CATS, presetLift, orderedLifts, liftFromSession, yourLifts, workOnly };', ctx);
 const api = ctx.api, loc = x => JSON.parse(JSON.stringify(x));   /* values from the sandbox, as plain objects here */
 const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id, name, eq, m, bw:!!bw })), workouts:[], sessions:[] });
 
@@ -76,6 +76,12 @@ const fresh = () => ({ exercises:core.SEED.map(([id, name, eq, m, bw]) => ({ id,
   assert.strictEqual(api.liftMinutes({ type:'cardio', items:[{ exId:'run1', rows:[{ sets:4, min:4 }] }] }), 30, '4 x 4 min with rests: 28 to 30');
 }
 
+{ /* previews leave warm-ups out, except in a lift that is all warm-up */
+  const it = (id, ...rows) => ({ exId:id, rows:rows.map(w => ({ sets:1, warm:w })) }), ids = l => loc(api.workOnly(l).map(x => x.exId + x.rows.length));
+  assert.deepStrictEqual(ids([it('a', true), it('b', true, false), it('c', false)]), ['b1', 'c1']);
+  assert.deepStrictEqual(ids([it('a', true), it('b', true)]), ['a1', 'b1']);
+  assert.deepStrictEqual(ids([it('a'), it('b', false)]), ['a0', 'b1']);
+}
 console.log('presets ok');
 /* what is on the bar at the end of a workout */
 {

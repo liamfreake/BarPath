@@ -3700,7 +3700,7 @@ Object.assign(SCREENS, {
       ${syncCard()}
       <div class="card"><h3>Backup</h3><p class="mute">${S.sync ? 'Your data is also kept in your sync account.' : 'Your data lives only on this device.'} Save a backup file to iCloud Drive now and then. It is encrypted with your password. ${s.lastBackup ? 'Last backup ' + dstr(s.lastBackup) + '.' : 'No backup yet.'}</p>
       <button class="btn pri wide" data-act="export">Back up now</button><button class="btn wide" data-act="csv">Export sets as a spreadsheet</button><p class="mute small">The spreadsheet is not encrypted. Anyone you send it to can read it.</p><label class="field" style="margin-top:12px"><span>Restore from a backup file</span><input type="file" id="restore" accept=".json,application/json"></label></div>
-      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 9ea75d7</p>`;
+      <button class="btn wide" data-act="lock">Lock now</button><button class="btn wide" data-act="changepw">Change password</button><p class="mute" style="text-align:center;margin-top:14px">Version 490bb34</p>`;
   }
 });
 
@@ -4621,7 +4621,7 @@ Object.assign(ACT, {
     const p = curBlockPlan(), o = occAt(p, d.e, +d.n), ov = o.override, done = doneSession(p.id, d.e, +d.n);
     const at = `data-pid="${p.id}" data-e="${d.e}" data-n="${d.n}"`, repeats = o.entry.repeat !== 'none', skipped = ov && ov.skip;
     sheet(`<h2>${esc(nameOf(o))}</h2><p class="mute">${day(o.date, { weekday:'long', month:'long', day:'numeric' })}${done ? ', done' : skipped ? ', skipped' : ov && ov.items && !ov.frozen ? ', changed for this date' : ''}</p>
-      <ul class="lifts">${itemsOn(S, o).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
+      <ul class="lifts">${workOnly(itemsOn(S, o)).map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxShort(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
       <div class="sessrow">${repeats && !done && !skipped
         ? `<div class="editmenu"><button class="btn dd" data-act="editmenu" aria-haspopup="true" aria-expanded="false">Edit</button>
           <button class="btn opt" data-act="sessedit">Whole block</button><button class="btn opt" data-act="editocc" ${at}>This date only</button></div>`
@@ -5146,6 +5146,14 @@ const PRESETS = [
   { id:'cd-rope', cat:'cardio', name:'Jump rope, 10 × 1 min', blurb:'One minute on, then rest 30 seconds.', min:15, items:[['p_rope', pC(10,1,8)]] }
 ];
 
+/* What a preview or overview lists: the work, without its warm-ups. A lift that is nothing but warm-up (a primer) is shown whole, as plain sets. */
+function workOnly(items){
+  const work = items.map(it => ({ ...it, rows:(it.rows || []).filter(r => !r.warm) })).filter((it, i) => it.rows.length || !(items[i].rows || []).length);
+  return work.some(it => it.rows.length) ? work : items.map(it => ({ ...it, rows:(it.rows || []).map(r => ({ ...r, warm:false })) }));
+}
+
+const rxShort = it => rxText(it).split('; ').map(t => t.replace(/ /g, '\u00a0')).join('; ');          /* breaks between groups of sets, never inside one */
+
 /* ---- turning a preset into the person's own saved lift ---- */
 function presetExId(id){
   if (S.exercises.some(e => e.id === id)) return id;
@@ -5275,9 +5283,9 @@ function liftFromSession(s, name){
 if (typeof SCREENS !== 'undefined') SCREENS.liftinfo = id => {
   const w = workoutById(id);
   if (!w) return head('Lift') + '<p class="mute">That lift no longer exists.</p>';
-  const n = w.items.length;
+  const items = workOnly(w.items), n = items.length;
   return head(w.name || 'Untitled lift') + `<p class="mute">${esc(typeName(w.type))}, ${n} ${n === 1 ? 'exercise' : 'exercises'}, about ${liftTime(w).slice(1)}</p>
-    <ul class="lifts">${w.items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxText(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
+    <ul class="lifts">${items.map(it => `<li><span>${esc(exOf(it.exId).name)}</span><span>${esc(rxShort(it))}</span></li>`).join('') || '<li class="mute">No exercises yet</li>'}</ul>
     <button class="btn pri wide" data-act="startw" data-id="${esc(w.id)}">Start</button>`;
 };
 Object.assign(ACT, {
@@ -5287,8 +5295,8 @@ Object.assign(ACT, {
   },
   preset(d){
     const pr = PRESETS.find(p => p.id === d.id); if (!pr) return;
-    const tags = supersetLabels(pr.items.map(x => ({ ss:!!x[2] })));
-    sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${pr.items.map(([id, r], i) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${tags[i] ? `<span class="sstag">${tags[i]}</span> ` : ''}${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
+    const items = workOnly(pr.items.map(([id, row, ss]) => ({ id, ss:!!ss, rows:[row] }))), tags = supersetLabels(items);
+    sheet(`<h2>${esc(pr.name)}</h2><p class="mute">${pr.min} min. ${esc(pr.blurb)}</p><div class="list">${items.map(({ id, rows:[r] }, i) => { const e = PRESET_EX[id] && !S.exercises.some(x => x.id === id) ? { id, name:PRESET_EX[id][0], eq:PRESET_EX[id][1] } : exOf(id); return `<div class="item"><span class="grow"><b>${tags[i] ? `<span class="sstag">${tags[i]}</span> ` : ''}${esc(e.name)}</b><span class="mute">${esc(rowText(e, r))}</span></span></div>`; }).join('')}</div>
       <button class="btn pri wide" data-act="startpreset" data-id="${pr.id}" style="margin-top:12px">Start now</button><button class="btn wide" data-act="addpreset" data-id="${pr.id}">Add to my lifts</button>`);
   },
   startpreset(d){ const pr = PRESETS.find(p => p.id === d.id); if (!pr) return; closeSheet(); if (!freeUp(pr.name, () => ACT.startpreset(d))) return; startSession({ workout:presetLift(pr) }); },
