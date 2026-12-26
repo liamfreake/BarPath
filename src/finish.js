@@ -181,7 +181,7 @@ function finPlay(run){
   };
   requestAnimationFrame(tick);
 }
-/* The same bar on the sign-in screens: 225 lb, the plates slide on, then it is there to be pulled or tapped. */
+/* The same bar on the sign-in screens: 225 lb, already loaded and standing still, there to be pulled or tapped. */
 let gateRun = null;
 const barRun = () => finRun || (gateRun && gateRun.el.isConnected ? gateRun : null);
 const GATE_BAR = '<div class="gbar"></div>';
@@ -191,7 +191,7 @@ function gateBar(){
   const h = el.closest('.gate').querySelector('h1'); el.style.top = h.offsetTop + h.offsetHeight + 'px';          /* stands level with the name */
   el.innerHTML = `<div class="fbar" data-act="gatebar" aria-hidden="true">${bar.html}</div>`;
   gateRun = { el, bar }; bar.mount(el.firstChild);
-  if (lvReduced.matches) bar.rest(); else finPlay(gateRun);
+  bar.rest();          /* it is simply there: nothing plays until it is touched */
 }
 ACT.gatebar = () => { const r = gateRun; if (!r) return; if (r.pulled){ r.pulled = false; return; } if (!lvReduced.matches){ r.bar.hop(); finPlay(r); } };
 /* Pulling the bar, with the mouse or a finger. A press that does not move is a tap. */
